@@ -1,0 +1,162 @@
+package app.stemlab
+
+import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.localization.ContentCountry
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.stream.AudioTrackType
+import org.schabi.newpipe.extractor.stream.DeliveryMethod
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Search and audio download through the NewPipe extractor. */
+object YouTube {
+    data class Album(val title: String, val artist: String, val url: String, val thumb: String?)
+
+    data class Result(val title: String, val uploader: String, val url: String, val durationSec: Long, val thumb: String?)
+
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+    private const val CHUNK = 2L shl 20
+    private var ready = false
+
+    @Synchronized
+    private fun init() {
+        if (!ready) {
+            NewPipe.init(Http, Localization("pt", "BR"), ContentCountry("BR"))
+            ready = true
+        }
+    }
+
+    /** [music] searches the YouTube Music song catalogue (studio audio) instead of regular videos. */
+    fun search(query: String, music: Boolean): List<Result> {
+        init()
+        val yt = ServiceList.YouTube
+        val info = SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery(query, listOf(if (music) "music_songs" else "videos"), ""))
+        return info.relatedItems.filterIsInstance<StreamInfoItem>().filter { it.duration > 0 }.map {
+            Result(
+                it.name, it.uploaderName ?: "", it.url, it.duration,
+                it.thumbnails.maxByOrNull { t -> t.height }?.url,
+            )
+        }
+    }
+
+    fun searchAlbums(query: String): List<Album> {
+        init()
+        val yt = ServiceList.YouTube
+        val info = SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery(query, listOf("music_albums"), ""))
+        return info.relatedItems.filterIsInstance<PlaylistInfoItem>().map {
+            Album(it.name, it.uploaderName ?: "", it.url, it.thumbnails.maxByOrNull { t -> t.height }?.url)
+        }
+    }
+
+    /** Tracks of an album, in album order. */
+    fun albumTracks(album: Album): List<Result> {
+        init()
+        val yt = ServiceList.YouTube
+        val info = PlaylistInfo.getInfo(yt, album.url)
+        val items = ArrayList(info.relatedItems)
+        var page = info.nextPage
+        while (page != null && items.size < 300) {
+            val more = PlaylistInfo.getMoreItems(yt, album.url, page)
+            items.addAll(more.items)
+            page = more.nextPage
+        }
+        return items.filterIsInstance<StreamInfoItem>().filter { it.duration > 0 }.distinctBy { it.url }.map {
+            Result(it.name, it.uploaderName?.ifEmpty { null } ?: album.artist, it.url, it.duration, album.thumb)
+        }
+    }
+
+    /** Downloads the best audio-only stream of [pageUrl] into [dst]. */
+    fun download(pageUrl: String, dst: File, onProgress: (Float) -> Unit) {
+        init()
+        val info = StreamInfo.getInfo(ServiceList.YouTube, pageUrl)
+        var streams = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+        streams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }.takeIf { it.isNotEmpty() }?.let { streams = it }
+        val best = streams.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
+            ?: streams.maxByOrNull { it.averageBitrate }
+            ?: error("Nenhuma faixa de áudio disponível para este vídeo")
+
+        // Ranged requests: a single open-ended request gets throttled by the server.
+        var total = -1L
+        var done = 0L
+        dst.outputStream().use { out ->
+            val buf = ByteArray(1 shl 16)
+            while (total < 0 || done < total) {
+                val c = URL(best.content).openConnection() as HttpURLConnection
+                c.connectTimeout = 30_000
+                c.readTimeout = 30_000
+                c.setRequestProperty("User-Agent", UA)
+                c.setRequestProperty("Range", "bytes=$done-${done + CHUNK - 1}")
+                try {
+                    val code = c.responseCode
+                    if (code != 206 && code != 200) error("Falha no download (HTTP $code)")
+                    if (total < 0) {
+                        total = if (code == 200) c.contentLengthLong
+                        else c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1
+                        if (total <= 0) error("Tamanho do áudio desconhecido")
+                    }
+                    val before = done
+                    c.inputStream.use { input ->
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            onProgress(done.toFloat() / total)
+                        }
+                    }
+                    if (done == before) error("Download interrompido")
+                } finally {
+                    c.disconnect()
+                }
+            }
+        }
+    }
+
+    fun fetchBytes(url: String): ByteArray {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 15_000
+        c.setRequestProperty("User-Agent", UA)
+        return try { c.inputStream.use { it.readBytes() } } finally { c.disconnect() }
+    }
+
+    private object Http : Downloader() {
+        override fun execute(request: Request): Response {
+            val c = URL(request.url()).openConnection() as HttpURLConnection
+            c.requestMethod = request.httpMethod()
+            c.connectTimeout = 30_000
+            c.readTimeout = 30_000
+            c.setRequestProperty("User-Agent", UA)
+            request.headers().forEach { (k, vs) ->
+                vs.forEachIndexed { i, v -> if (i == 0) c.setRequestProperty(k, v) else c.addRequestProperty(k, v) }
+            }
+            try {
+                request.dataToSend()?.let { data ->
+                    c.doOutput = true
+                    c.outputStream.use { it.write(data) }
+                }
+                val code = c.responseCode
+                if (code == 429) throw ReCaptchaException("reCaptcha Challenge requested", request.url())
+                val body = (if (code >= 400) c.errorStream else c.inputStream)
+                    ?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+                val headers = HashMap<String, List<String>>()
+                c.headerFields.forEach { (k, v) -> if (k != null) headers[k] = v }
+                return Response(code, c.responseMessage ?: "", headers, body, c.url.toString())
+            } finally {
+                c.disconnect()
+            }
+        }
+    }
+}

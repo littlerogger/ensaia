@@ -1,0 +1,302 @@
+package app.stemlab
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+
+enum class Screen(val label: String, val icon: ImageVector) {
+    Player("Tocando", Icons.Rounded.Tune),
+    Library("Biblioteca", Icons.Rounded.LibraryMusic),
+    Setlists("Setlists", Icons.Rounded.QueueMusic),
+    Queue("Fila", Icons.Rounded.Download),
+    Search("Buscar", Icons.Rounded.Search),
+    Settings("Configurações", Icons.Rounded.Settings),
+}
+
+/** Navigation shared by the screens. */
+object Nav {
+    var screen by mutableStateOf(Screen.Library)
+    var setlistId by mutableStateOf<String?>(null)
+    var album by mutableStateOf<YouTube.Album?>(null)
+    /** Full-screen stage view. */
+    var stage by mutableStateOf(false)
+    /** Export dialog of the open song. */
+    var export by mutableStateOf(false)
+}
+
+/** Lets a second launch (Start menu, desktop shortcut) bring the running app to the front instead. */
+private object SingleInstance {
+    private const val PORT = 8756
+    var onShow: () -> Unit = {}
+
+    /** Returns false when another Ensaia is already running (and was asked to show itself). */
+    fun claim(): Boolean {
+        val server = try {
+            java.net.ServerSocket(PORT, 4, java.net.InetAddress.getLoopbackAddress())
+        } catch (_: Exception) {
+            runCatching { java.net.Socket(java.net.InetAddress.getLoopbackAddress(), PORT).use { it.getOutputStream().write("show".toByteArray()) } }
+            return false
+        }
+        kotlin.concurrent.thread(name = "single-instance", isDaemon = true) {
+            while (true) runCatching { server.accept().use { onShow() } }
+        }
+        return true
+    }
+}
+
+fun main(args: Array<String>) {
+    if (!SingleInstance.claim()) return
+    // Started with Windows: stay as an icon by the clock, the server and the queue keep working.
+    val startHidden = "--minimized" in args
+    Library.load()
+    Setlists.load()
+    Worker.start()
+    SyncServer.start()
+    application {
+        val state = rememberWindowState(size = DpSize(1440.dp, 900.dp), position = WindowPosition(Alignment.Center))
+        var visible by remember { mutableStateOf(!startHidden) }
+        val trayState = androidx.compose.ui.window.rememberTrayState()
+        var toldAboutTray by remember { mutableStateOf(false) }
+        SingleInstance.onShow = { visible = true; java.awt.EventQueue.invokeLater { state.isMinimized = false } }
+        fun quit() { Playback.save(); exitApplication() }
+
+        Tray(
+            icon = androidx.compose.ui.res.painterResource("tray.png"),
+            state = trayState,
+            tooltip = "Ensaia",
+            onAction = { visible = true; state.isMinimized = false },
+            menu = {
+                Item("Abrir Ensaia", onClick = { visible = true; state.isMinimized = false })
+                Separator()
+                Item("Sair", onClick = ::quit)
+            },
+        )
+        Window(
+            onCloseRequest = {
+                // Closing only hides the window: the phone sync and the separation queue keep running.
+                Playback.save()
+                visible = false
+                if (!toldAboutTray) {
+                    toldAboutTray = true
+                    trayState.sendNotification(
+                        androidx.compose.ui.window.Notification(
+                            "O Ensaia continua aberto",
+                            "Ele fica perto do relógio para o celular sincronizar. Para fechar de vez, use \"Sair\" no ícone.",
+                        ),
+                    )
+                }
+            },
+            visible = visible,
+            state = state,
+            title = "Ensaia",
+            icon = androidx.compose.ui.res.painterResource("icon.png"),
+            onPreviewKeyEvent = { handleKey(it) },
+        ) {
+            window.minimumSize = java.awt.Dimension(1100, 680)
+            androidx.compose.runtime.LaunchedEffect(Unit) { DarkTitleBar.apply(window) }
+            androidx.compose.runtime.LaunchedEffect(visible) { if (visible) { window.toFront(); DarkTitleBar.apply(window) } }
+            // Stage mode takes the whole screen; leaving it restores the window.
+            androidx.compose.runtime.LaunchedEffect(Nav.stage) {
+                state.placement = if (Nav.stage) androidx.compose.ui.window.WindowPlacement.Fullscreen
+                else androidx.compose.ui.window.WindowPlacement.Floating
+            }
+            MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Surface)) {
+                androidx.compose.material3.Surface(color = Bg, contentColor = Color.White) { App() }
+            }
+        }
+    }
+}
+
+/** Global shortcuts. Ignored while typing in a text field is handled by the fields themselves. */
+private fun handleKey(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+    if (e.type != KeyEventType.KeyDown) return false
+    if (FocusState.typing) return false
+    if (e.key == Key.Escape && Nav.stage) { Nav.stage = false; return true }
+    if (e.key == Key.P && !e.isCtrlPressed) { Nav.stage = !Nav.stage; return true }
+    val eng = Playback.engine ?: return false
+    if (e.key == Key.E && e.isCtrlPressed) { Nav.export = true; return true }
+    if (Nav.stage && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) {
+        Playback.skip(e.key == Key.DirectionRight); return true
+    }
+    when (e.key) {
+        Key.PageDown -> { Playback.skip(true); return true }
+        Key.PageUp -> { Playback.skip(false); return true }
+        Key.L -> {
+            if (eng.loopA in 0 until eng.loopB) { eng.loopA = -1; eng.loopB = -1 } else {
+                val g = eng.grid?.beats
+                val p = eng.position
+                if (g != null && g.size > 16) {
+                    val i = (g.binarySearch(p).let { if (it < 0) -it - 2 else it }.coerceAtLeast(0) / 4) * 4
+                    eng.loopA = g[i]; eng.loopB = g[minOf(i + 16, g.size - 1)]
+                } else { eng.loopA = p; eng.loopB = minOf(eng.totalFrames, p + SAMPLE_RATE * 10L) }
+            }
+            Playback.revision++; Playback.save(); return true
+        }
+        Key.DirectionUp -> { eng.params.master = (eng.params.master + 0.05f).coerceAtMost(1.5f); Playback.revision++; return true }
+        Key.DirectionDown -> { eng.params.master = (eng.params.master - 0.05f).coerceAtLeast(0f); Playback.revision++; return true }
+        Key.Spacebar -> { eng.toggle(); return true }
+        Key.DirectionLeft -> { eng.seek(eng.position - SAMPLE_RATE * 5L); return true }
+        Key.DirectionRight -> { eng.seek(eng.position + SAMPLE_RATE * 5L); return true }
+        Key.Home -> { eng.seek(0); return true }
+        Key.M -> if (!e.isCtrlPressed) { eng.metroOn = !eng.metroOn; Playback.revision++; return true }
+        else -> {
+            val n = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).indexOf(e.key)
+            if (n >= 0 && n < eng.params.stems.size) {
+                eng.params.muted[n] = !eng.params.muted[n]
+                Playback.revision++
+                return true
+            }
+        }
+    }
+    return false
+}
+
+/** Set by text fields while they have focus so shortcuts do not steal key presses. */
+object FocusState { @Volatile var typing = false }
+
+@Composable
+fun App() {
+    val loading = Playback.loading
+    LaunchedEffect(Playback.engine) { if (Playback.engine != null) Nav.screen = Screen.Player }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                NavRail()
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    when (Nav.screen) {
+                        Screen.Player -> if (Playback.engine != null) PlayerScreen() else EmptyPlayer()
+                        Screen.Library -> LibraryScreen()
+                        Screen.Setlists -> SetlistsScreen()
+                        Screen.Queue -> QueueScreen()
+                        Screen.Search -> SearchScreen()
+                        Screen.Settings -> SettingsScreen()
+                    }
+                }
+            }
+            TransportBar()
+        }
+        if (Nav.export) {
+            val e = Playback.engine
+            val s = Playback.song
+            if (e != null && s != null) ExportDialog(s, e) { Nav.export = false } else Nav.export = false
+        }
+        if (Nav.stage) StageScreen()
+        if (loading != null) {
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.clip(RoundedCornerShape(12.dp)).background(Surface).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("Abrindo ${loading.first}", fontSize = 16.sp)
+                    Spacer(Modifier.height(12.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { loading.second }, modifier = Modifier.width(260.dp), color = Accent, trackColor = Panel,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavRail() {
+    val progress by Library.progress.collectAsState()
+    val songs by Library.songs.collectAsState()
+    val pending = songs.count { it.status == "queued" || it.status == "processing" }
+    Column(
+        Modifier.width(76.dp).fillMaxHeight().background(Rail).padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("Ensaia", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Accent)
+        Spacer(Modifier.height(14.dp))
+        Screen.entries.forEach { s ->
+            if (s == Screen.Settings) Spacer(Modifier.weight(1f))
+            val selected = Nav.screen == s
+            Column(
+                Modifier.width(64.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Panel else Color.Transparent)
+                    .clickable { Nav.screen = s; if (s == Screen.Setlists) Nav.setlistId = null; if (s == Screen.Search) Nav.album = null }
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    Icon(s.icon, s.label, Modifier.size(22.dp), tint = if (selected) Accent else Muted)
+                    if (s == Screen.Queue && pending > 0) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(start = 14.dp).size(15.dp).clip(RoundedCornerShape(8.dp)).background(Accent),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("$pending", fontSize = 9.sp, color = Color(0xFF06343A), fontWeight = FontWeight.Bold) }
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(s.label, fontSize = 10.sp, color = if (selected) Color.White else Muted, maxLines = 1)
+            }
+        }
+        if (progress.isEmpty()) Unit
+    }
+}
+
+@Composable
+private fun EmptyPlayer() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Nenhuma música aberta", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text("Escolha uma música na biblioteca ou busque uma nova.", color = Muted)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Pill("Biblioteca", { Nav.screen = Screen.Library }, icon = Icons.Rounded.LibraryMusic)
+                Pill("Buscar música", { Nav.screen = Screen.Search }, icon = Icons.Rounded.Search, primary = true)
+            }
+        }
+    }
+}

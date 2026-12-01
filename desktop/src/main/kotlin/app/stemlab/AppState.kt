@@ -1,0 +1,127 @@
+package app.stemlab
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/** App preferences in settings.json. */
+object Prefs {
+    private var json: JSONObject = runCatching { JSONObject(Paths.settings.readText()) }.getOrDefault(JSONObject())
+
+    private fun write() = runCatching { Paths.settings.writeText(json.toString(2)) }
+
+    var output: String?
+        get() = json.optString("output").ifEmpty { null }
+        set(v) { json.put("output", v ?: ""); write() }
+
+    var autoPlay: Boolean
+        get() = json.optBoolean("autoPlay", true)
+        set(v) { json.put("autoPlay", v); write() }
+
+    var lastId: String?
+        get() = json.optString("lastId").ifEmpty { null }
+        set(v) { json.put("lastId", v ?: ""); write() }
+
+    var lastPos: Long
+        get() = json.optLong("lastPos")
+        set(v) { json.put("lastPos", v); write() }
+}
+
+/** What is loaded in the player, shared by every screen. */
+object Playback {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    var engine by mutableStateOf<PlayerEngine?>(null)
+        private set
+    var song by mutableStateOf<Song?>(null)
+        private set
+
+    /** Non-null while the stems of a song are being prepared: (title, fraction). */
+    var loading by mutableStateOf<Pair<String, Float>?>(null)
+        private set
+
+    /** Songs to play in order (a setlist); empty when a single song was opened. */
+    var queue by mutableStateOf<List<String>>(emptyList())
+    var queueName by mutableStateOf("")
+
+    /** Bumped whenever the mixer settings change from outside the player screen. */
+    var revision by mutableStateOf(0)
+
+    fun open(id: String, queue: List<String> = emptyList(), queueName: String = "", startAt: Long = 0, play: Boolean? = null) {
+        val s = Library.get(id)?.takeIf { it.status == "done" && it.stems.isNotEmpty() } ?: return
+        scope.launch {
+            close()
+            loading = s.title to 0f
+            val e = try {
+                withContext(Dispatchers.IO) {
+                    StemCache.prepare(s) { f -> scope.launch { loading = s.title to f } }
+                    // Songs that came without a beat grid get one now.
+                    val grid = Beats.load(Library.dir(s.id)) ?: runCatching { Beats.analyze(s) }.getOrNull()?.also { g ->
+                        Library.get(s.id)?.let { Library.save(it.copy(bpm = g.bpm)) }
+                    }
+                    PlayerEngine(s, Prefs.output).also { e ->
+                        SongSettings.load(Library.dir(s.id), e)
+                        e.setGrid(grid)
+                        if (startAt > 0) e.seek(startAt)
+                    }
+                }
+            } catch (t: Throwable) {
+                loading = null
+                return@launch
+            }
+            this@Playback.queue = queue
+            this@Playback.queueName = queueName
+            song = s
+            engine = e
+            loading = null
+            Prefs.lastId = s.id
+            if (play ?: Prefs.autoPlay) e.play()
+        }
+    }
+
+    fun close() {
+        val e = engine ?: return
+        save()
+        engine = null
+        song = null
+        Thread { e.release() }.start()
+    }
+
+    fun save() {
+        val e = engine ?: return
+        val s = song ?: return
+        SongSettings.save(Library.dir(s.id), e)
+        Prefs.lastPos = e.position
+    }
+
+    /** Re-reads mix.json of the open song after the phone changed it. */
+    fun reloadSettings() {
+        val e = engine ?: return
+        val s = song ?: return
+        scope.launch {
+            SongSettings.load(Library.dir(s.id), e)
+            revision++
+        }
+    }
+
+    fun nextId(): String? {
+        val i = queue.indexOf(song?.id)
+        return if (i >= 0 && i < queue.size - 1) queue[i + 1] else null
+    }
+
+    fun prevId(): String? {
+        val i = queue.indexOf(song?.id)
+        return if (i > 0) queue[i - 1] else null
+    }
+
+    fun skip(next: Boolean) {
+        val id = (if (next) nextId() else prevId()) ?: return
+        open(id, queue, queueName, play = true)
+    }
+}

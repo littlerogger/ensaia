@@ -1,0 +1,174 @@
+package app.stemlab
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+@Composable
+fun SettingsScreen(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    BackHandler(onBack = onClose)
+    var usePc by remember { mutableStateOf(Prefs.usePc(ctx)) }
+    var chosen by remember { mutableStateOf(Prefs.pc(ctx)) }
+    var found by remember { mutableStateOf<List<Remote.Pc>>(emptyList()) }
+    var searched by remember { mutableStateOf(false) }
+
+    // Keep looking for computers while this screen is open in computer mode.
+    LaunchedEffect(usePc) {
+        while (usePc) {
+            found = withContext(Dispatchers.IO) { runCatching { Remote.discover() }.getOrDefault(emptyList()) }
+            searched = true
+            delay(2500)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(32.dp), tint = Color.White)
+            }
+            Text("Configurações", Modifier.padding(start = 6.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+        var autoPlay by remember { mutableStateOf(Prefs.autoPlay(ctx)) }
+        Text(
+            "Ao abrir uma música", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+            fontSize = 16.sp, color = Muted,
+        )
+        ChoiceCard(Icons.Rounded.PlayArrow, "Tocar automaticamente", "A música começa assim que abre.", selected = autoPlay) {
+            autoPlay = true; Prefs.setAutoPlay(ctx, true)
+        }
+        Spacer(Modifier.height(12.dp))
+        ChoiceCard(Icons.Rounded.Pause, "Começar pausada", "A música abre parada e você dá o play.", selected = !autoPlay) {
+            autoPlay = false; Prefs.setAutoPlay(ctx, false)
+        }
+        Text(
+            "Onde separar as faixas", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+            fontSize = 16.sp, color = Muted,
+        )
+        ChoiceCard(
+            Icons.Rounded.PhoneAndroid, "Celular", "Funciona em qualquer lugar. Mais lento.",
+            selected = !usePc,
+        ) { usePc = false; Prefs.setUsePc(ctx, false) }
+        Spacer(Modifier.height(12.dp))
+        ChoiceCard(
+            Icons.Rounded.Computer, "Computador",
+            "O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi.",
+            selected = usePc,
+        ) { usePc = true; Prefs.setUsePc(ctx, true) }
+
+        if (usePc) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Computadores na rede", Modifier.weight(1f), fontSize = 16.sp, color = Muted)
+                CircularProgressIndicator(Modifier.size(18.dp), color = Muted, strokeWidth = 2.dp)
+            }
+            // The chosen computer stays listed even when it is not answering right now.
+            val rows = found + listOfNotNull(chosen?.takeIf { c -> found.none { it.host == c.host } })
+            if (rows.isEmpty()) {
+                Text(
+                    if (searched) "Nenhum computador encontrado. Abra o Ensaia no PC e confira se " +
+                        "o celular está no mesmo Wi-Fi." else "Procurando…",
+                    Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 15.sp, color = Muted,
+                )
+            }
+            rows.forEach { pc ->
+                val online = found.any { it.host == pc.host }
+                val isChosen = chosen?.host == pc.host
+                Row(
+                    Modifier.fillMaxWidth().clickable { chosen = pc; Prefs.setPc(ctx, pc) }
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)).background(Panel),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Computer, null, Modifier.size(30.dp), tint = if (online) Color.White else Muted) }
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(pc.name, fontSize = 17.sp, color = if (online) Color.White else Muted)
+                        Text(
+                            if (online) "Disponível · ${pc.host}" else "Sem resposta · ${pc.host}",
+                            fontSize = 14.sp, color = if (online) Accent else Muted,
+                        )
+                    }
+                    if (isChosen) Icon(Icons.Rounded.Check, "Selecionado", tint = Accent)
+                }
+            }
+            if (chosen == null && rows.isNotEmpty()) {
+                Text(
+                    "Toque no computador que deve fazer a separação.",
+                    Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 15.sp, color = Muted,
+                )
+            }
+            Text(
+                "Se o computador não responder na hora de separar, o app avisa e faz a separação no celular. As músicas e setlists do PC aparecem na biblioteca mesmo no modo Celular.",
+                Modifier.padding(horizontal = 24.dp, vertical = 16.dp), fontSize = 14.sp, color = Muted.copy(alpha = 0.8f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceCard(icon: ImageVector, title: String, text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 24.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
+            .border(2.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(34.dp), tint = if (selected) Accent else Color.White)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
+        }
+        if (selected) Icon(Icons.Rounded.Check, null, tint = Accent)
+    }
+}

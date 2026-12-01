@@ -1,0 +1,30 @@
+# Ensaia separation engine (Python 3.14, NVIDIA GPU with CUDA 12.8).
+# Install PyTorch first from its CUDA index, then the rest:
+#   python -m venv .tools/pyenv-sep
+#   .tools/pyenv-sep/Scripts/pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#   .tools/pyenv-sep/Scripts/pip install --no-deps audio-separator==0.49.1
+#   .tools/pyenv-sep/Scripts/pip install -r engine/requirements.txt
+# audio-separator is installed without its dependencies because diffq (only used by quantized
+# Demucs models, not by Ensaia) has no build for Python 3.14; engine.py stubs it.
+audioop-lts==0.2.2
+audioread==3.1.0
+av==19.0.2
+beartype==0.23.1
+einops==0.8.2
+julius==0.2.8
+librosa==1.0.1
+ml_collections==1.1.0
+numpy==2.5.5
+onnx==1.23.2
+onnx2torch-py313==1.6.0
+onnxruntime-gpu==1.32.0
+pydub==0.25.1
+PyYAML==6.0.4
+requests==2.34.2
+resampy==0.4.3
+rotary-embedding-torch==0.6.5
+samplerate==0.2.4
+scipy==1.18.1
+six==1.17.0
+soundfile==0.14.0
+tqdm==4.70.1

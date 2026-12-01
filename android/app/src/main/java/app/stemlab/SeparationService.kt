@@ -1,0 +1,212 @@
+package app.stemlab
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Foreground service that separates queued songs one at a time. */
+class SeparationService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val queue = Channel<String>(Channel.UNLIMITED)
+    private val pending = AtomicInteger(0)
+    private var separator: Separator? = null
+    private var lastNotify = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        Sync.init(this)
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Separação de faixas", NotificationManager.IMPORTANCE_LOW)
+        )
+        val n = notification("Preparando…", 0f)
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(NOTIF_ID, n)
+        }
+        scope.launch {
+            val wake = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stemlab:separation")
+            for (id in queue) {
+                wake.acquire(60 * 60 * 1000L)
+                try {
+                    if (id.startsWith(DL)) downloadFromPc(id.removePrefix(DL)) else process(id)
+                } finally {
+                    wake.release()
+                }
+                if (pending.decrementAndGet() == 0) break
+            }
+            separator?.close()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.getStringExtra(EXTRA_ID)?.let {
+            val key = if (intent.getBooleanExtra(EXTRA_DOWNLOAD, false)) DL + it else it
+            synchronized(queued) { if (!queued.add(key)) return START_NOT_STICKY }
+            pending.incrementAndGet()
+            queue.trySend(key)
+        }
+        return START_NOT_STICKY
+    }
+
+    private val queued = HashSet<String>()
+
+    private fun downloadFromPc(id: String) {
+        val title = Library.get(id)?.title ?: return
+        try {
+            report(id, title, "Baixando do computador", 0f)
+            Sync.download(id) { stage, f -> report(id, title, stage, f) }
+        } catch (t: Throwable) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(this, "Falha ao baixar \"$title\": ${t.message}", android.widget.Toast.LENGTH_LONG).show()
+            }
+        } finally {
+            Library.clearProgress(id)
+            synchronized(queued) { queued.remove(DL + id) }
+        }
+    }
+
+    /** Gives the song to the PC app; it shows up as "separating on the PC" and downloads when ready. */
+    private fun handToPc(id: String, song: Song): Boolean {
+        val dir = Library.dir(this, id)
+        val pcId = Sync.sendToPc(song, File(dir, Library.SOURCE)) ?: return false
+        val cover = File(dir, Library.COVER).takeIf { it.exists() }?.readBytes()
+        Library.delete(this, id)
+        val moved = song.copy(id = pcId, status = "pc", origin = "pc", autoDownload = true, error = null, url = song.url)
+        Library.dir(this, pcId).mkdirs()
+        cover?.let { File(Library.dir(this, pcId), Library.COVER).writeBytes(it) }
+        Library.save(this, moved)
+        Library.setProgress(pcId, "Na fila do computador", 0f)
+        Setlists.replaceSong(this, id, pcId)
+        if (Playback.currentId == id) Playback.currentId = null
+        Sync.startLoop()
+        return true
+    }
+
+    private fun process(id: String) {
+        try { processInner(id) } finally { synchronized(queued) { queued.remove(id) } }
+    }
+
+    private fun processInner(id: String) {
+        val song = Library.get(id) ?: return
+        if (Prefs.usePc(this)) {
+            report(id, song.title, "Enviando ao computador", 0f)
+            if (handToPc(id, song)) { Library.clearProgress(id); return }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(this, "Computador não encontrado. Separando no celular.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+        val dir = Library.dir(this, id)
+        val mix = File(dir, "mix.pcm")
+        try {
+            Library.save(this, song.copy(status = "processing", error = null))
+            val source = File(dir, Library.SOURCE)
+            if (!source.exists() && song.url != null) {
+                report(id, song.title, "Baixando", 0f)
+                val part = File(dir, "source.part")
+                YouTube.download(song.url, part) { report(id, song.title, "Baixando", it) }
+                part.renameTo(source)
+            }
+            report(id, song.title, "Lendo áudio", 0f)
+            val frames = Decoder.decodeToPcm(source, mix) { report(id, song.title, "Lendo áudio", it) }
+            val durationMs = frames * 1000 / SAMPLE_RATE
+
+            run {
+                report(id, song.title, "Carregando modelo", 0f)
+                val sep = separator ?: Separator(modelFile().absolutePath).also { separator = it }
+
+                report(id, song.title, "Separando", 0f)
+                sep.separate(mix, dir) { report(id, song.title, "Separando", it) }
+            }
+
+            source.delete()
+            report(id, song.title, "Analisando batidas", 0f)
+            runCatching { Beats.analyze(dir) }
+            Library.save(this, song.copy(status = "done", durationMs = durationMs, error = null))
+        } catch (t: Throwable) {
+            STEM_FILES.forEach { File(dir, "$it.wav").delete() }
+            Library.save(this, song.copy(status = "error", error = t.message ?: t.javaClass.simpleName))
+        } finally {
+            mix.delete()
+            Library.clearProgress(id)
+        }
+    }
+
+    /** The model ships inside the APK; ONNX Runtime needs it as a regular file. */
+    private fun modelFile(): File {
+        val f = File(filesDir, MODEL)
+        val expected = assets.openFd(MODEL).use { it.length }
+        if (!f.exists() || f.length() != expected) {
+            val tmp = File(filesDir, "$MODEL.tmp")
+            assets.open(MODEL).use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
+            tmp.renameTo(f)
+        }
+        return f
+    }
+
+    private fun report(id: String, title: String, stage: String, fraction: Float) {
+        Library.setProgress(id, stage, fraction)
+        val now = System.currentTimeMillis()
+        if (now - lastNotify > 1000 || fraction == 0f) {
+            lastNotify = now
+            getSystemService(NotificationManager::class.java)
+                .notify(NOTIF_ID, notification("$stage: $title", fraction))
+        }
+    }
+
+    private fun notification(text: String, fraction: Float): Notification =
+        Notification.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Ensaia")
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(100, (fraction * 100).toInt(), false)
+            .build()
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL = "separation"
+        private const val NOTIF_ID = 1
+        private const val EXTRA_ID = "songId"
+        private const val EXTRA_DOWNLOAD = "download"
+        private const val DL = "dl:"
+        private const val MODEL = "htdemucs.onnx"
+
+        fun enqueue(ctx: Context, songId: String) {
+            ctx.startForegroundService(Intent(ctx, SeparationService::class.java).putExtra(EXTRA_ID, songId))
+        }
+
+        /** Downloads a song from the PC library. */
+        fun download(ctx: Context, songId: String) {
+            ctx.startForegroundService(
+                Intent(ctx, SeparationService::class.java).putExtra(EXTRA_ID, songId).putExtra(EXTRA_DOWNLOAD, true),
+            )
+        }
+    }
+}

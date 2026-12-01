@@ -1,0 +1,185 @@
+package app.stemlab
+
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import java.io.BufferedOutputStream
+import java.io.Closeable
+import java.io.File
+import java.io.FileOutputStream
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+const val SAMPLE_RATE = 44100
+const val WAV_HEADER = 44
+
+/** Stems produced by the separation on the phone. */
+val STEM_FILES = listOf("drums", "bass", "other", "vocals")
+
+/** Every stem id a song can have (songs separated on the PC have up to 7), in mixer order. */
+val STEM_ORDER_IDS = listOf("vocals", "backing", "drums", "bass", "guitar", "piano", "other")
+
+/** Songs separated on the phone call the guitar track "other"; PC songs have a real "guitar". */
+fun stemLabel(id: String, stems: List<String>): String = when (id) {
+    "vocals" -> "Vocais"
+    "backing" -> "Backing"
+    "drums" -> "Bateria"
+    "bass" -> "Baixo"
+    "guitar" -> "Guitarra"
+    "piano" -> "Teclado"
+    "other" -> if ("guitar" in stems) "Outros" else "Guitarra"
+    else -> id
+}
+
+/** Sorts stem ids into the mixer order. */
+fun orderedStems(stems: List<String>): List<String> = stems.sortedBy { STEM_ORDER_IDS.indexOf(it).let { i -> if (i < 0) 99 else i } }
+
+/** Writes 16-bit stereo 44.1 kHz WAV, patching the header sizes on close. */
+class WavWriter(private val file: File) : Closeable {
+    private val out = BufferedOutputStream(FileOutputStream(file), 1 shl 16)
+    private var dataBytes = 0L
+
+    init {
+        out.write(ByteArray(WAV_HEADER))
+    }
+
+    fun write(bytes: ByteArray, off: Int = 0, len: Int = bytes.size) {
+        out.write(bytes, off, len)
+        dataBytes += len
+    }
+
+    override fun close() {
+        out.close()
+        val h = ByteBuffer.allocate(WAV_HEADER).order(ByteOrder.LITTLE_ENDIAN)
+        h.put("RIFF".toByteArray()).putInt((36 + dataBytes).toInt()).put("WAVE".toByteArray())
+        h.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2)
+        h.putInt(SAMPLE_RATE).putInt(SAMPLE_RATE * 4).putShort(4).putShort(16)
+        h.put("data".toByteArray()).putInt(dataBytes.toInt())
+        RandomAccessFile(file, "rw").use { it.write(h.array()) }
+    }
+}
+
+fun floatToPcm16(v: Float): Int {
+    val s = (v * 32767f).toInt()
+    return if (s > 32767) 32767 else if (s < -32768) -32768 else s
+}
+
+/**
+ * Decodes any audio file Android can read into raw interleaved
+ * 16-bit stereo PCM at 44.1 kHz. Returns the number of frames written.
+ */
+object Decoder {
+    fun decodeToPcm(src: File, dst: File, onProgress: (Float) -> Unit): Long {
+        val extractor = MediaExtractor()
+        extractor.setDataSource(src.absolutePath)
+        var trackIndex = -1
+        var format: MediaFormat? = null
+        for (i in 0 until extractor.trackCount) {
+            val f = extractor.getTrackFormat(i)
+            if (f.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
+                trackIndex = i
+                format = f
+                break
+            }
+        }
+        if (trackIndex < 0 || format == null) {
+            extractor.release()
+            throw IllegalArgumentException("O arquivo não contém áudio")
+        }
+        extractor.selectTrack(trackIndex)
+        val durationUs =
+            if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
+        val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+        codec.configure(format, null, null, 0)
+        codec.start()
+
+        var inRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        var inCh = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        var isFloat = false
+        val info = MediaCodec.BufferInfo()
+        var inputDone = false
+        var frames = 0L
+
+        // Linear-interpolation resampler state.
+        var prevL = 0f
+        var prevR = 0f
+        var havePrev = false
+        var t = 0.0
+
+        val out = BufferedOutputStream(FileOutputStream(dst), 1 shl 16)
+        val two = ByteArray(4)
+        fun emit(l: Float, r: Float) {
+            val a = floatToPcm16(l)
+            val b = floatToPcm16(r)
+            two[0] = a.toByte(); two[1] = (a shr 8).toByte()
+            two[2] = b.toByte(); two[3] = (b shr 8).toByte()
+            out.write(two)
+            frames++
+        }
+
+        try {
+            while (true) {
+                if (!inputDone) {
+                    val idx = codec.dequeueInputBuffer(10_000)
+                    if (idx >= 0) {
+                        val buf = codec.getInputBuffer(idx)!!
+                        val n = extractor.readSampleData(buf, 0)
+                        if (n < 0) {
+                            codec.queueInputBuffer(idx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            codec.queueInputBuffer(idx, 0, n, extractor.sampleTime, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+                val o = codec.dequeueOutputBuffer(info, 10_000)
+                if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val f = codec.outputFormat
+                    inRate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                    inCh = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                    isFloat = f.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                        f.getInteger(MediaFormat.KEY_PCM_ENCODING) == android.media.AudioFormat.ENCODING_PCM_FLOAT
+                } else if (o >= 0) {
+                    val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
+                    buf.position(info.offset).limit(info.offset + info.size)
+                    val step = inRate.toDouble() / SAMPLE_RATE
+                    val bytesPerSample = if (isFloat) 4 else 2
+                    val n = info.size / (bytesPerSample * inCh)
+                    for (i in 0 until n) {
+                        var l = 0f
+                        var r = 0f
+                        for (c in 0 until inCh) {
+                            val v = if (isFloat) buf.float else buf.short / 32768f
+                            if (c == 0) { l = v; r = v } else if (c == 1) r = v
+                        }
+                        if (inRate == SAMPLE_RATE) {
+                            emit(l, r)
+                        } else if (!havePrev) {
+                            prevL = l; prevR = r; havePrev = true
+                        } else {
+                            while (t < 1.0) {
+                                val ft = t.toFloat()
+                                emit(prevL + (l - prevL) * ft, prevR + (r - prevR) * ft)
+                                t += step
+                            }
+                            t -= 1.0
+                            prevL = l; prevR = r
+                        }
+                    }
+                    if (durationUs > 0) onProgress((info.presentationTimeUs.toFloat() / durationUs).coerceIn(0f, 1f))
+                    codec.releaseOutputBuffer(o, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                }
+            }
+        } finally {
+            out.close()
+            runCatching { codec.stop() }
+            codec.release()
+            extractor.release()
+        }
+        if (frames == 0L) throw IllegalStateException("Não foi possível decodificar o áudio")
+        return frames
+    }
+}

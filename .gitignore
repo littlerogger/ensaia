@@ -1,0 +1,33 @@
+# Only the Ensaia sources are versioned; everything else in this folder is local.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/android/
+!/desktop/
+!/engine/
+!/cloud/
+!/docs/
+
+# Build output and local settings
+.gradle/
+build/
+.kotlin/
+local.properties
+*.log
+*.apk
+*.aab
+
+# Large or third-party files that are downloaded, not committed
+android/app/src/main/assets/*.onnx
+*.onnx
+*.ckpt
+*.th
+engine/test/
+
+# Python
+__pycache__/
+*.pyc
+
+# Generated icon files (made by desktop/icon/make_icon.py)
+desktop/icon/out/
