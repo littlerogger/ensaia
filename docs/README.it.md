@@ -1,0 +1,166 @@
+<p align="center"><img src="icone.png" width="96" alt="Icona di Ensaia"></p>
+
+<h1 align="center">Ensaia</h1>
+<p align="center"><b>Separa qualsiasi brano in tracce e suonaci sopra.</b></p>
+<p align="center">
+<a href="../README.md">Português</a> ·
+<a href="README.en.md">English</a> ·
+<a href="README.es.md">Español</a> ·
+<a href="README.fr.md">Français</a> ·
+<a href="README.de.md">Deutsch</a> ·
+<b>Italiano</b> ·
+<a href="README.ja.md">日本語</a> ·
+<a href="README.zh-CN.md">中文</a>
+</p>
+
+---
+
+**Ensaia** ("prova" in portoghese brasiliano) è un'app per musicisti, per Android e Windows. Prende qualsiasi brano e mette ogni strumento su una traccia separata: voce, batteria, basso, chitarra, tastiere. Togli il tuo strumento e suona sopra il resto, come se fossi con la band.
+
+Tutto gira sui tuoi dispositivi. Niente abbonamento, niente account, e la tua musica non viene mai caricata su server di terzi.
+
+> Per ora l'interfaccia dell'app è in portoghese.
+
+<p align="center"><img src="pc-player.jpg" alt="Player di Ensaia su Windows con 7 tracce separate"></p>
+
+## In evidenza
+
+- 🎚️ **7 tracce sul PC:** voce principale, cori, batteria, basso, chitarra, piano/tastiere e altro. Sul telefono, senza PC, sono 4.
+- 🥁 **Metronomo intelligente:** rileva i BPM e i battiti del brano stesso e li segue, con un conteggio di 4 o 8 battiti prima di partire.
+- 🐢 **Velocità e tonalità indipendenti:** rallenta un assolo senza cambiare tonalità, o cambia tonalità senza cambiare velocità.
+- 🔁 **Loop di passaggi** per ripetere la stessa parte quante volte vuoi.
+- 📋 **Setlist e modalità palco:** prepara la scaletta del concerto e suonala in ordine, con una schermata intera pensata per il live.
+- 💾 **Ogni brano ricorda come l'hai lasciato:** volumi, mute, metronomo, tonalità, velocità e loop.
+- 🔎 **Ricerca su YouTube Music**, anche di album interi (l'album diventa una setlist).
+- 🔄 **PC e telefono sincronizzati** tramite il Wi-Fi di casa.
+- 📤 **Esportazione** in WAV, FLAC o MP3, oppure trascina una traccia direttamente nella tua DAW.
+
+## App per Windows
+
+L'app per PC sembra uno studio: una traccia per strumento con la forma d'onda colorata, e un righello delle battute costruito dai battiti rilevati.
+
+**Player in stile DAW**
+- Ogni traccia ha volume, **M** (mute), **S** (solo), **pan** e indicatore di livello.
+- Clicca sulla forma d'onda o sul righello per saltare in quel punto. Trascina sul righello per impostare un loop.
+- La barra in basso ha riproduzione, brano precedente e successivo, loop, metronomo, tonalità, velocità e volume generale.
+- Scegli l'uscita audio nelle Impostazioni, con un pulsante **Prova** che emette un bip. Ensaia usa l'audio normale di Windows, quindi può suonare sulla stessa interfaccia audio che Superior Drummer, Addictive Drums o un altro VST usa tramite ASIO.
+
+**Libreria, ricerca e coda**
+
+<p align="center"><img src="pc-biblioteca.jpg" alt="Libreria di Ensaia su Windows"></p>
+
+- **Libreria** in elenco, con BPM, numero di tracce, durata e filtro.
+- **Cerca** Brani, Album o Video. Un clic scarica e separa il brano.
+- **Aggiungi un file** dal computer: MP3, M4A, WAV, FLAC, OGG, MP4 e altri.
+- **Coda** con l'avanzamento di ogni separazione. I brani vengono separati uno alla volta, sulla scheda video.
+
+**Esportare**
+
+<p align="center"><img src="pc-exportar.jpg" width="420" alt="Finestra di esportazione"></p>
+
+- **Tracce separate** (un file per traccia, scegli tu quali) o **Mix attuale** (un file con quello che stai ascoltando).
+- **WAV** e **FLAC** a 24 bit, **MP3** a 320 kbps. Se hai cambiato tonalità o velocità, puoi applicarle al file.
+- Trascina la maniglia **⋮⋮** di una traccia per rilasciarla direttamente in Reaper, FL Studio, Ableton o in una cartella.
+
+**Modalità palco**
+
+<p align="center"><img src="pc-palco.jpg" alt="Modalità palco a schermo intero"></p>
+
+Schermo intero per suonare dal vivo, con:
+- il titolo del brano in grande;
+- i BPM (adattati alla velocità) e il tempo rimanente;
+- una luce che lampeggia a ogni battito, più forte sul primo battito della battuta, con i numeri del conteggio;
+- il brano successivo della setlist.
+
+Le frecce cambiano brano ed Esc esce.
+
+**Sempre a portata di mano:** Ensaia si avvia con Windows, ridotto a icona vicino all'orologio. Chiudere la finestra la nasconde soltanto: l'app continua a separare brani e a servire il telefono. Per chiuderla davvero, usa **Sair** (Esci) sull'icona.
+
+**Scorciatoie da tastiera**
+
+| Tasto | Azione |
+|---|---|
+| Spazio | Riproduci / pausa |
+| ← / → | Indietro / avanti di 5 secondi |
+| Home | Torna all'inizio |
+| Da 1 a 7 | Silenzia quella traccia |
+| M | Metronomo acceso / spento |
+| L | Loop di 4 battute / togli il loop |
+| ↑ / ↓ | Volume generale |
+| PagSu / PagGiù | Brano precedente / successivo della setlist |
+| P | Modalità palco (Esc esce) |
+| Ctrl+E | Esporta |
+
+## App per Android
+
+<p align="center"><img src="celular-player.png" width="280" alt="Player di Ensaia sul telefono"></p>
+
+- Mixer con fader, indicatori di livello, **M** e **S** per traccia. Con più di 4 tracce il mixer scorre di lato.
+- Metronomo intelligente, conteggio, velocità, tonalità, loop ed esportazione in WAV.
+- Libreria, setlist riordinabili trascinando, coda e ricerca su YouTube Music.
+- **Separa sul telefono stesso**, anche senza PC vicino. Ci vogliono alcuni minuti per brano, in 4 tracce.
+
+## Come comunicano PC e telefono
+
+Con entrambi sullo stesso Wi-Fi ed Ensaia aperto sul PC:
+
+1. Il telefono trova il PC da solo. Il nome del computer compare in cima alla libreria.
+2. I brani del PC compaiono sul telefono con **"Sul computer · tocca per scaricare"**. Scarica solo quelli che vuoi. In una setlist, un pulsante li scarica tutti, comodo prima di un concerto.
+3. Le **setlist** e le **impostazioni di ogni brano** restano uguali su entrambi. Se modifichi su tutti e due i dispositivi, vale la modifica più recente.
+4. In modalità **Computer** (Impostazioni del telefono), i brani che aggiungi sul telefono vanno nella coda del PC, che li separa in 7 tracce e li rimanda indietro.
+
+## Come funziona la separazione
+
+| Dove | Modelli | Tracce |
+|---|---|---|
+| PC (GPU NVIDIA) | BS-Roformer separa la voce → Mel-Roformer divide voce principale e cori → HT-Demucs 6 separa gli strumenti | 7, in FLAC a 24 bit |
+| Telefono | HT-Demucs in ONNX, sul processore del telefono | 4 |
+
+Su una RTX 3060, un brano da 3 a 5 minuti richiede da 1 a 2 minuti. BPM e battiti vengono rilevati dalle tracce stesse, soprattutto batteria e basso.
+
+## Installare
+
+Le versioni pronte sono nella pagina [Releases](https://github.com/littlerogger/ensaia/releases):
+
+- **Android:** `Ensaia-Android-x.y.z.apk`. Richiede Android 8 o successivo con processore a 64 bit. Consenti l'installazione di app esterne allo store quando Android lo chiede.
+- **Windows:** `Ensaia-Windows-x.y.z.zip`. Per ora l'app per PC ha bisogno del motore di separazione installato come descritto in [Compilare](#compilare). Senza di esso, l'app si apre e riproduce i brani già in libreria, ma non ne separa di nuovi.
+
+## Compilare
+
+Requisiti: JDK 21, Android SDK (API 36), Python 3.14 e una GPU NVIDIA con CUDA per il motore del PC.
+
+| Cartella | Cos'è |
+|---|---|
+| `android/` | App Android (Kotlin, Jetpack Compose, ONNX Runtime) |
+| `desktop/` | App per Windows (Kotlin, Compose for Desktop) e il server di sincronizzazione |
+| `engine/` | Motore di separazione e convertitore per l'esportazione (Python, PyTorch, audio-separator) |
+| `cloud/` | Esperimento in pausa di separazione nel cloud |
+
+**Android**
+1. Scarica il modello HT-Demucs in ONNX (`htdemucs_fp16weights.onnx`, licenza MIT) e salvalo come `android/app/src/main/assets/htdemucs.onnx`.
+2. `cd android && ./gradlew assembleDebug`
+
+**Motore del PC:** segui i comandi all'inizio di [`engine/requirements.txt`](../engine/requirements.txt). I modelli vengono scaricati da soli alla prima separazione.
+
+**App per Windows**
+1. `cd desktop && ./gradlew createDistributable`
+2. Esegui `desktop/Instalar Ensaia.ps1`. Installa l'app per il tuo utente, crea i collegamenti e la avvia insieme a Windows.
+
+## Domande frequenti
+
+**Serve una scheda video?** Solo per separare sul PC. Il telefono separa da solo, più lentamente e in 4 tracce.
+
+**Funziona con un'interfaccia audio?** Sì. Scegli l'uscita nelle Impostazioni. Ensaia usa l'audio normale di Windows (non ASIO), quindi può condividere l'interfaccia con un VST di batteria in ASIO.
+
+**Può separare chitarra ritmica e solista?** Non ancora. Non esiste un modello aperto affidabile per farlo, quindi la chitarra esce in un'unica traccia.
+
+**La mia musica finisce su qualche server?** No. La separazione avviene sul tuo PC o sul tuo telefono, e la sincronizzazione passa direttamente tra i due attraverso la tua rete.
+
+## Avvertenze
+
+- Ensaia è uno strumento di **studio musicale**. Rispetta i diritti dei brani e i termini dei servizi da cui provengono.
+- Il server di sincronizzazione del PC **non chiede ancora un'autorizzazione**: qualsiasi telefono con Ensaia sullo stesso Wi-Fi può sincronizzarsi con esso.
+
+## Licenza
+
+[GPL-3.0](../LICENSE). Ensaia usa, tra gli altri, [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD) e [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0).

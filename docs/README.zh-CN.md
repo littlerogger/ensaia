@@ -1,0 +1,166 @@
+<p align="center"><img src="icone.png" width="96" alt="Ensaia 图标"></p>
+
+<h1 align="center">Ensaia</h1>
+<p align="center"><b>把任何歌曲分离成多条音轨，跟着一起练。</b></p>
+<p align="center">
+<a href="../README.md">Português</a> ·
+<a href="README.en.md">English</a> ·
+<a href="README.es.md">Español</a> ·
+<a href="README.fr.md">Français</a> ·
+<a href="README.de.md">Deutsch</a> ·
+<a href="README.it.md">Italiano</a> ·
+<a href="README.ja.md">日本語</a> ·
+<b>中文</b>
+</p>
+
+---
+
+**Ensaia**（巴西葡萄牙语，意为“排练吧”）是一款面向音乐人的应用，支持 Android 和 Windows。它能把任何歌曲里的每件乐器分到单独的音轨：人声、鼓、贝斯、吉他、键盘。把你自己的乐器静音，跟着其余部分演奏，就像和乐队一起排练。
+
+所有处理都在你自己的设备上完成。无需订阅，无需账号，你的音乐也不会上传到任何第三方服务器。
+
+> 目前应用界面只有葡萄牙语。
+
+<p align="center"><img src="pc-player.jpg" alt="Windows 版 Ensaia 播放器，显示 7 条分离音轨"></p>
+
+## 亮点
+
+- 🎚️ **电脑上分离 7 条音轨：** 主唱、和声、鼓、贝斯、吉他、钢琴/键盘和其他。没有电脑时，手机可分离 4 条。
+- 🥁 **智能节拍器：** 识别歌曲本身的 BPM 和节拍并跟着打点，开始前可预备 4 拍或 8 拍。
+- 🐢 **速度和音调互不影响：** 放慢一段独奏而不改变音调，或者改变音调而不改变速度。
+- 🔁 **段落循环**，同一段想练多少遍就练多少遍。
+- 📋 **歌单和舞台模式：** 排好演出曲目并按顺序演奏，还有专为现场设计的全屏界面。
+- 💾 **每首歌都记得你的设置：** 音量、静音、节拍器、音调、速度和循环。
+- 🔎 **搜索 YouTube Music**，也能导入整张专辑（专辑会变成一个歌单）。
+- 🔄 **电脑和手机** 通过家里的 Wi-Fi **同步**。
+- 📤 **导出** 为 WAV、FLAC 或 MP3，或者把音轨直接拖进你的宿主软件（DAW）。
+
+## Windows 应用
+
+电脑版看起来像录音棚：每件乐器一条带彩色波形的音轨，上方是根据识别出的节拍生成的小节标尺。
+
+**DAW 风格的播放器**
+- 每条音轨都有音量、**M**（静音）、**S**（独奏）、**声像** 和电平表。
+- 点击波形或标尺即可跳到该位置；在标尺上拖动可设置循环。
+- 底部栏有播放、上一首/下一首、循环、节拍器、音调、速度和总音量。
+- 在设置中选择音频输出，**测试** 按钮会在该输出上播放提示音。Ensaia 使用普通的 Windows 音频，因此可以和通过 ASIO 运行的 Superior Drummer、Addictive Drums 等 VST 共用同一个声卡。
+
+**曲库、搜索和队列**
+
+<p align="center"><img src="pc-biblioteca.jpg" alt="Windows 版 Ensaia 的曲库"></p>
+
+- 列表形式的 **曲库**，显示 BPM、音轨数、时长，并可筛选。
+- **搜索** 歌曲、专辑或视频，点一下就会下载并分离。
+- 从电脑 **添加文件**：MP3、M4A、WAV、FLAC、OGG、MP4 等。
+- **队列** 显示每次分离的进度。歌曲在显卡上逐首分离。
+
+**导出**
+
+<p align="center"><img src="pc-exportar.jpg" width="420" alt="导出窗口"></p>
+
+- **分轨导出**（每条音轨一个文件，可自选导出哪些）或 **当前混音**（把你正在听的效果导出为一个文件）。
+- **WAV** 和 **FLAC** 为 24 位，**MP3** 为 320 kbps。如果改过音调或速度，可以把改动应用到文件里。
+- 拖动音轨左侧的 **⋮⋮** 把手，可以把它直接放进 Reaper、FL Studio、Ableton 或文件夹。
+
+**舞台模式**
+
+<p align="center"><img src="pc-palco.jpg" alt="全屏舞台模式"></p>
+
+用于现场演出的全屏界面，显示：
+- 大字的歌名；
+- BPM（已按速度调整）和剩余时间；
+- 随节拍闪烁的灯（每小节第一拍更亮），以及预备拍的数字；
+- 歌单中的下一首。
+
+方向键切换歌曲，Esc 退出。
+
+**随时待命：** Ensaia 随 Windows 启动，以图标形式待在时钟旁。关闭窗口只是把它隐藏，应用会继续分离歌曲并为手机提供同步。要彻底退出，请在图标上选择 **Sair**（退出）。
+
+**键盘快捷键**
+
+| 按键 | 功能 |
+|---|---|
+| 空格 | 播放 / 暂停 |
+| ← / → | 后退 / 前进 5 秒 |
+| Home | 回到开头 |
+| 1 到 7 | 静音对应音轨 |
+| M | 开 / 关节拍器 |
+| L | 循环 4 小节 / 取消循环 |
+| ↑ / ↓ | 总音量 |
+| PgUp / PgDn | 歌单中的上一首 / 下一首 |
+| P | 舞台模式（Esc 退出） |
+| Ctrl+E | 导出 |
+
+## Android 应用
+
+<p align="center"><img src="celular-player.png" width="280" alt="手机版 Ensaia 播放器"></p>
+
+- 调音台，带推子、电平表，以及每条音轨的 **M** 和 **S**。超过 4 条音轨时，调音台可以左右滑动。
+- 智能节拍器、预备拍、速度、音调、循环和 WAV 导出。
+- 曲库、可拖动排序的歌单、队列和 YouTube Music 搜索。
+- 即使附近没有电脑，也能 **直接在手机上分离**，每首需要几分钟，分为 4 条音轨。
+
+## 电脑和手机如何协作
+
+两台设备连在同一个 Wi-Fi 上，并且电脑上开着 Ensaia 时：
+
+1. 手机会自动找到电脑，曲库顶部会显示电脑的名字。
+2. 电脑上的歌曲会出现在手机上，标着 **“在电脑上 · 点按下载”**。只下载你想要的。在歌单里，一个按钮就能全部下载，演出前很方便。
+3. **歌单** 和 **每首歌的设置** 在两边保持一致。如果在两台设备上都做了修改，以最新的修改为准。
+4. 在 **电脑** 模式下（手机设置中），在手机上添加的歌曲会进入电脑的队列，由电脑分离成 7 条音轨后再传回手机。
+
+## 分离原理
+
+| 位置 | 模型 | 音轨数 |
+|---|---|---|
+| 电脑（NVIDIA 显卡） | BS-Roformer 分离人声 → Mel-Roformer 拆分主唱与和声 → HT-Demucs 6 分离乐器 | 7 条，24 位 FLAC |
+| 手机 | ONNX 版 HT-Demucs，在手机处理器上运行 | 4 条 |
+
+在 RTX 3060 上，一首 3 到 5 分钟的歌需要 1 到 2 分钟。BPM 和节拍主要根据鼓和贝斯音轨识别。
+
+## 安装
+
+现成的版本在 [Releases](https://github.com/littlerogger/ensaia/releases) 页面：
+
+- **Android：** `Ensaia-Android-x.y.z.apk`。需要 Android 8 或更高版本、64 位处理器。安装时如果 Android 询问，请允许安装来自应用商店以外的应用。
+- **Windows：** `Ensaia-Windows-x.y.z.zip`。目前电脑版需要先按 [编译](#编译) 一节安装分离引擎。没有引擎时，应用可以打开并播放曲库里已有的歌曲，但无法分离新歌。
+
+## 编译
+
+需要：JDK 21、Android SDK（API 36）、Python 3.14，以及供电脑引擎使用的支持 CUDA 的 NVIDIA 显卡。
+
+| 文件夹 | 内容 |
+|---|---|
+| `android/` | Android 应用（Kotlin、Jetpack Compose、ONNX Runtime） |
+| `desktop/` | Windows 应用（Kotlin、Compose for Desktop）和同步服务器 |
+| `engine/` | 分离引擎和导出转换器（Python、PyTorch、audio-separator） |
+| `cloud/` | 已暂停的云端分离实验 |
+
+**Android**
+1. 下载 HT-Demucs 的 ONNX 模型（`htdemucs_fp16weights.onnx`，MIT 许可证），保存为 `android/app/src/main/assets/htdemucs.onnx`。
+2. `cd android && ./gradlew assembleDebug`
+
+**电脑引擎：** 按照 [`engine/requirements.txt`](../engine/requirements.txt) 开头的命令操作。模型会在第一次分离时自动下载。
+
+**Windows 应用**
+1. `cd desktop && ./gradlew createDistributable`
+2. 运行 `desktop/Instalar Ensaia.ps1`。它会为当前用户安装应用、创建快捷方式，并设置为随 Windows 启动。
+
+## 常见问题
+
+**需要显卡吗？** 只有在电脑上分离时需要。手机可以独立分离，速度较慢，分为 4 条音轨。
+
+**能配合声卡使用吗？** 可以，在设置中选择输出即可。Ensaia 使用普通的 Windows 音频（不是 ASIO），因此可以和通过 ASIO 运行的鼓 VST 共用同一个声卡。
+
+**能把节奏吉他和主音吉他分开吗？** 暂时不能。目前还没有可靠的开源模型能做到，所以吉他会分在同一条音轨里。
+
+**我的音乐会被传到服务器吗？** 不会。分离在你的电脑或手机上完成，同步也只在两台设备之间通过你的网络直接进行。
+
+## 注意事项
+
+- Ensaia 是用于 **音乐练习** 的工具。请尊重歌曲的版权，以及歌曲来源服务的使用条款。
+- 电脑上的同步服务器 **目前还不需要授权**：同一 Wi-Fi 下装有 Ensaia 的任何手机都能与它同步。
+
+## 许可证
+
+[GPL-3.0](../LICENSE)。Ensaia 使用了 [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)（GPL-3.0）、[audio-separator](https://github.com/nomadkaraoke/python-audio-separator)（MIT）、[Demucs](https://github.com/facebookresearch/demucs)（MIT）、[ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）、[PyTorch](https://github.com/pytorch/pytorch)（BSD）、[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)（Apache-2.0）等项目。

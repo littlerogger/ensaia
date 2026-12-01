@@ -1,49 +1,158 @@
 <p align="center"><img src="docs/icone.png" width="96" alt="Ícone do Ensaia"></p>
 
 <h1 align="center">Ensaia</h1>
-<p align="center"><b>Separe qualquer música em faixas e ensaie junto.</b><br>
-App para Android e Windows feito para músicos: tire a bateria, o baixo ou a voz de uma música e toque por cima.</p>
+<p align="center"><b>Separe qualquer música em faixas e ensaie junto.</b></p>
+<p align="center">
+<b>Português</b> ·
+<a href="docs/README.en.md">English</a> ·
+<a href="docs/README.es.md">Español</a> ·
+<a href="docs/README.fr.md">Français</a> ·
+<a href="docs/README.de.md">Deutsch</a> ·
+<a href="docs/README.it.md">Italiano</a> ·
+<a href="docs/README.ja.md">日本語</a> ·
+<a href="docs/README.zh-CN.md">中文</a>
+</p>
 
 ---
 
-## O que ele faz
+O **Ensaia** é um app para músicos, para Android e Windows. Ele pega qualquer música e separa cada instrumento numa faixa própria: voz, bateria, baixo, guitarra, teclado. Aí você tira o seu instrumento e toca por cima, como se estivesse com a banda.
 
-- **Separa a música em faixas.** No PC (com placa de vídeo NVIDIA) são 7: voz, backing vocals, bateria, baixo, guitarra, piano/teclado e outros. No celular, sem PC, são 4.
-- **Mesa de som:** volume, mute e solo por faixa (e pan no PC), com medidores de nível.
-- **Metrônomo inteligente:** detecta o BPM e as batidas da música, com contagem de 4 ou 8 antes de começar.
-- **Velocidade e tom** sem mudar um do outro, e **loop** de um trecho.
-- **Setlists** para tocar em ordem, como num show, e **modo palco** em tela cheia no PC.
-- **Configurações por música:** cada música lembra como você deixou o mix.
-- **Busca no YouTube Music**, inclusive álbuns inteiros (o álbum vira uma setlist).
-- **Exportar** faixas ou a mixagem em WAV, FLAC (24 bits) ou MP3 (320 kbps), ou arrastar a faixa direto para o seu programa de música.
-- **PC e celular sincronizados pelo Wi-Fi de casa:** a biblioteca do PC aparece no celular, você baixa só as músicas que quiser, e setlists e configurações ficam iguais nos dois (vale a alteração mais recente).
+Tudo roda no seu aparelho. Não tem assinatura, conta nem envio das suas músicas para servidores de terceiros.
 
-<p align="center"><img src="docs/celular-player.png" width="300" alt="Player do Ensaia no celular com 7 faixas"></p>
+<p align="center"><img src="docs/pc-player.jpg" alt="Player do Ensaia no Windows com 7 faixas separadas"></p>
 
-## Como está organizado
+## Destaques
 
-| Pasta | O que é |
+- 🎚️ **7 faixas no PC:** voz principal, backing vocals, bateria, baixo, guitarra, piano/teclado e outros. No celular, sem PC, são 4.
+- 🥁 **Metrônomo inteligente:** detecta o BPM e as batidas da própria música e toca junto, com contagem de 4 ou 8 antes de começar.
+- 🐢 **Velocidade e tom independentes:** desacelere um solo sem mudar o tom, ou mude o tom sem mudar a velocidade.
+- 🔁 **Loop de trechos** para treinar a mesma parte quantas vezes precisar.
+- 📋 **Setlists e modo palco:** monte o repertório do show e toque em ordem, com uma tela cheia feita para usar ao vivo.
+- 💾 **Cada música lembra como você deixou:** volumes, mute, metrônomo, tom, velocidade e loop.
+- 🔎 **Busca no YouTube Music**, inclusive álbuns inteiros (o álbum vira uma setlist).
+- 🔄 **PC e celular sincronizados** pelo Wi-Fi de casa.
+- 📤 **Exportação** em WAV, FLAC ou MP3, ou arraste a faixa direto para o seu programa de música.
+
+## App do Windows
+
+O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de onda colorida, e uma régua de compassos baseada nas batidas detectadas.
+
+**Player estilo DAW**
+- Cada trilha tem volume, **M** (mute), **S** (solo), **pan** (esquerda/direita) e medidor de nível.
+- Clique na forma de onda ou na régua para pular para aquele ponto. Arraste na régua para marcar um loop.
+- A barra de baixo tem play, música anterior e próxima, loop, metrônomo, tom, velocidade e volume geral.
+- Escolha a saída de som em Configurações, com um botão **Testar** que toca um bipe nela. O Ensaia usa o som normal do Windows, então pode tocar na mesma interface de áudio que o Superior Drummer, o Addictive Drums ou outro VST usa pelo ASIO.
+
+**Biblioteca, busca e fila**
+
+<p align="center"><img src="docs/pc-biblioteca.jpg" alt="Biblioteca do Ensaia no Windows"></p>
+
+- **Biblioteca** em lista, com BPM, número de faixas, duração e filtro.
+- **Buscar** em Músicas, Álbuns ou Vídeos. Um clique baixa e separa a música.
+- **Adicionar arquivo** do computador: MP3, M4A, WAV, FLAC, OGG, MP4 e outros formatos.
+- **Fila** mostrando o andamento de cada separação. As músicas são separadas uma por vez, na placa de vídeo.
+
+**Exportar**
+
+<p align="center"><img src="docs/pc-exportar.jpg" width="420" alt="Janela de exportação"></p>
+
+- **Faixas separadas** (um arquivo por faixa, você escolhe quais) ou **Mixagem atual** (um arquivo com o que você está ouvindo).
+- **WAV** e **FLAC** em 24 bits, **MP3** em 320 kbps. Se você mudou o tom ou a velocidade, dá para aplicar a mudança no arquivo.
+- Arraste o pegador **⋮⋮** de uma trilha para soltar a faixa direto no Reaper, FL Studio, Ableton ou numa pasta.
+
+**Modo palco**
+
+<p align="center"><img src="docs/pc-palco.jpg" alt="Modo palco em tela cheia"></p>
+
+Tela cheia para usar ao vivo, com:
+- o nome da música bem grande;
+- o BPM (já ajustado pela velocidade) e o tempo restante;
+- uma luz que pisca no tempo, mais forte na primeira batida de cada compasso, e os números da contagem;
+- a próxima música da setlist.
+
+As setas trocam de música e Esc sai.
+
+**Sempre por perto:** o Ensaia abre junto com o Windows, minimizado como ícone perto do relógio. Fechar a janela só esconde o app: ele continua separando músicas e atendendo o celular. Para fechar de vez, use **Sair** no ícone.
+
+**Atalhos de teclado**
+
+| Tecla | O que faz |
 |---|---|
-| `android/` | App Android (Kotlin, Jetpack Compose). Separa no próprio celular com HT-Demucs em ONNX. |
-| `desktop/` | App do Windows (Kotlin, Compose for Desktop): player estilo DAW, biblioteca, fila, setlists e o servidor que o celular usa para sincronizar. |
-| `engine/` | Motor de separação do PC em Python (PyTorch + CUDA): BS-Roformer para a voz, Mel-Roformer para separar voz principal e backing, HT-Demucs 6 para os instrumentos. Também converte as exportações. |
-| `cloud/` | Experimento (pausado) para separar na nuvem pelo Modal. |
+| Espaço | Tocar / pausar |
+| ← / → | Voltar / avançar 5 segundos |
+| Home | Voltar ao começo |
+| 1 a 7 | Mutar a faixa correspondente |
+| M | Ligar / desligar o metrônomo |
+| L | Repetir 4 compassos / tirar o loop |
+| ↑ / ↓ | Volume geral |
+| PgUp / PgDn | Música anterior / próxima da setlist |
+| P | Modo palco (Esc sai) |
+| Ctrl+E | Exportar |
+
+## App do Android
+
+<p align="center"><img src="docs/celular-player.png" width="280" alt="Player do Ensaia no celular"></p>
+
+- Mesa de som com faders, medidores de nível, **M** e **S** por faixa. Com mais de 4 faixas, a mesa rola para o lado.
+- Metrônomo inteligente, contagem, velocidade, tom, loop e exportação em WAV.
+- Biblioteca, setlists com arrastar para reordenar, fila e busca no YouTube Music.
+- **Separa no próprio celular**, mesmo sem PC por perto. Leva alguns minutos por música, em 4 faixas.
+
+## Como o PC e o celular conversam
+
+Com os dois no mesmo Wi-Fi e o Ensaia aberto no PC:
+
+1. O celular encontra o PC sozinho. Aparece o nome do computador no topo da biblioteca.
+2. As músicas do PC aparecem no celular com **"No computador · toque para baixar"**. Você baixa só as que quiser. Numa setlist, um botão baixa todas de uma vez, útil antes de um show.
+3. **Setlists** e **configurações de cada música** ficam iguais nos dois. Se você mudar nos dois aparelhos, vale a alteração mais recente.
+4. No modo **Computador** (Configurações do celular), as músicas que você adiciona no celular vão para a fila do PC, que separa em 7 faixas e devolve.
+
+## Como funciona a separação
+
+| Onde | Modelos | Faixas |
+|---|---|---|
+| PC (placa NVIDIA) | BS-Roformer separa a voz → Mel-Roformer divide a voz em principal e backing → HT-Demucs 6 separa os instrumentos | 7, em FLAC 24 bits |
+| Celular | HT-Demucs em ONNX, rodando no processador do celular | 4 |
+
+Numa RTX 3060, uma música de 3 a 5 minutos leva de 1 a 2 minutos. O BPM e as batidas são detectados a partir das próprias faixas, principalmente da bateria e do baixo.
+
+## Instalar
+
+As versões prontas ficam na página de [Releases](https://github.com/littlerogger/ensaia/releases):
+
+- **Android:** `Ensaia-Android-x.y.z.apk`. Precisa de Android 8 ou mais novo, com processador de 64 bits. Permita a instalação de apps fora da loja quando o Android pedir.
+- **Windows:** `Ensaia-Windows-x.y.z.zip`. Por enquanto o app do PC precisa do motor de separação instalado como descrito em [Compilar](#compilar). Sem ele, o app abre e toca as músicas que já estão na biblioteca, mas não separa músicas novas.
 
 ## Compilar
 
-Requisitos: JDK 21, Android SDK (API 36), Python 3.14 e uma placa NVIDIA para o motor do PC.
+Requisitos: JDK 21, Android SDK (API 36), Python 3.14 e uma placa NVIDIA com CUDA para o motor do PC.
+
+| Pasta | O que é |
+|---|---|
+| `android/` | App Android (Kotlin, Jetpack Compose, ONNX Runtime) |
+| `desktop/` | App do Windows (Kotlin, Compose for Desktop) e o servidor de sincronização |
+| `engine/` | Motor de separação e conversão de exportação (Python, PyTorch, audio-separator) |
+| `cloud/` | Experimento (pausado) de separação na nuvem |
 
 **Android**
-1. Baixe o modelo `htdemucs_fp16weights.onnx` (HT-Demucs em ONNX, licença MIT) e salve como `android/app/src/main/assets/htdemucs.onnx`.
+1. Baixe o modelo HT-Demucs em ONNX (`htdemucs_fp16weights.onnx`, licença MIT) e salve como `android/app/src/main/assets/htdemucs.onnx`.
 2. `cd android && ./gradlew assembleDebug`
 
-**Motor do PC**: siga os comandos no topo de [`engine/requirements.txt`](engine/requirements.txt). Os modelos são baixados sozinhos na primeira separação, para `.tools/sep-models`.
+**Motor do PC:** siga os comandos no topo de [`engine/requirements.txt`](engine/requirements.txt). Os modelos são baixados sozinhos na primeira separação.
 
 **App do Windows**
 1. `cd desktop && ./gradlew createDistributable`
-2. Rode `desktop/Instalar Ensaia.ps1`: instala para o seu usuário, cria os atalhos e deixa o app abrindo junto com o Windows, minimizado perto do relógio.
+2. Rode `desktop/Instalar Ensaia.ps1`. Ele instala o app para o seu usuário, cria os atalhos e configura o app para abrir junto com o Windows.
 
-O app do PC procura o motor na pasta do projeto (passada em `-Dstemlab.engine` no `build.gradle.kts`).
+## Perguntas frequentes
+
+**Preciso de placa de vídeo?** Só para separar no PC. O celular separa sozinho, mais devagar e em 4 faixas.
+
+**Funciona com interface de áudio?** Funciona. Escolha a saída em Configurações. O Ensaia usa o som normal do Windows (não o ASIO), então dá para usar junto com um VST de bateria no ASIO na mesma interface.
+
+**Dá para separar guitarra base e guitarra solo?** Ainda não. Não há um modelo aberto confiável para isso. A guitarra sai numa faixa só.
+
+**Minhas músicas vão para algum servidor?** Não. A separação acontece no seu PC ou no seu celular, e a sincronização é direta entre os dois, pela sua rede.
 
 ## Avisos
 
@@ -52,4 +161,4 @@ O app do PC procura o motor na pasta do projeto (passada em `-Dstemlab.engine` n
 
 ## Licença
 
-[GPL-3.0](LICENSE). O Ensaia usa o [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor), que é GPL-3.0.
+[GPL-3.0](LICENSE). O Ensaia usa, entre outros, [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD) e [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0).

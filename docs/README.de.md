@@ -1,0 +1,166 @@
+<p align="center"><img src="icone.png" width="96" alt="Ensaia-Symbol"></p>
+
+<h1 align="center">Ensaia</h1>
+<p align="center"><b>Zerlege jeden Song in Spuren und übe dazu.</b></p>
+<p align="center">
+<a href="../README.md">Português</a> ·
+<a href="README.en.md">English</a> ·
+<a href="README.es.md">Español</a> ·
+<a href="README.fr.md">Français</a> ·
+<b>Deutsch</b> ·
+<a href="README.it.md">Italiano</a> ·
+<a href="README.ja.md">日本語</a> ·
+<a href="README.zh-CN.md">中文</a>
+</p>
+
+---
+
+**Ensaia** („probe“ auf brasilianischem Portugiesisch) ist eine App für Musikerinnen und Musiker, für Android und Windows. Sie nimmt jeden Song und legt jedes Instrument auf eine eigene Spur: Gesang, Schlagzeug, Bass, Gitarre, Keyboard. Schalte dein Instrument stumm und spiel zum Rest, als wärst du mit der Band im Proberaum.
+
+Alles läuft auf deinen eigenen Geräten. Kein Abo, kein Konto, und deine Musik wird nie auf fremde Server hochgeladen.
+
+> Die Oberfläche der App ist vorerst auf Portugiesisch.
+
+<p align="center"><img src="pc-player.jpg" alt="Ensaia-Player unter Windows mit 7 getrennten Spuren"></p>
+
+## Highlights
+
+- 🎚️ **7 Spuren am PC:** Leadgesang, Backgroundgesang, Schlagzeug, Bass, Gitarre, Piano/Keys und Sonstiges. Auf dem Handy ohne PC sind es 4.
+- 🥁 **Intelligentes Metronom:** erkennt BPM und Schläge des Songs selbst und klickt mit, mit 4 oder 8 Schlägen Einzähler.
+- 🐢 **Tempo und Tonhöhe unabhängig:** ein Solo verlangsamen, ohne die Tonart zu ändern, oder die Tonart ändern, ohne das Tempo zu ändern.
+- 🔁 **Loops** für Passagen, die du so oft wiederholen kannst, wie du willst.
+- 📋 **Setlists und Bühnenmodus:** stell das Konzertprogramm zusammen und spiel es der Reihe nach, mit einer Vollbildansicht für die Bühne.
+- 💾 **Jeder Song merkt sich deine Einstellungen:** Lautstärken, Mutes, Metronom, Tonhöhe, Tempo und Loop.
+- 🔎 **Suche in YouTube Music**, auch ganze Alben (ein Album wird zur Setlist).
+- 🔄 **PC und Handy synchron** über das WLAN zu Hause.
+- 📤 **Export** als WAV, FLAC oder MP3, oder zieh eine Spur direkt in deine DAW.
+
+## Windows-App
+
+Die PC-App sieht aus wie ein Studio: eine Spur pro Instrument mit farbiger Wellenform und ein Takt-Lineal, das aus den erkannten Schlägen entsteht.
+
+**Player im DAW-Stil**
+- Jede Spur hat Lautstärke, **M** (Mute), **S** (Solo), **Panorama** und Pegelanzeige.
+- Klick auf die Wellenform oder das Lineal springt an diese Stelle. Ziehen auf dem Lineal setzt einen Loop.
+- Die untere Leiste hat Play, vorheriger und nächster Song, Loop, Metronom, Tonhöhe, Tempo und Gesamtlautstärke.
+- Den Audioausgang wählst du in den Einstellungen, mit einem **Testen**-Knopf, der dort einen Piepton abspielt. Ensaia nutzt das normale Windows-Audio und kann daher über dasselbe Audio-Interface laufen, das Superior Drummer, Addictive Drums oder ein anderes VST per ASIO nutzt.
+
+**Bibliothek, Suche und Warteschlange**
+
+<p align="center"><img src="pc-biblioteca.jpg" alt="Ensaia-Bibliothek unter Windows"></p>
+
+- **Bibliothek** als Liste mit BPM, Anzahl der Spuren, Dauer und Filter.
+- **Suche** nach Songs, Alben oder Videos. Ein Klick lädt den Song herunter und trennt ihn.
+- **Datei hinzufügen** vom Computer: MP3, M4A, WAV, FLAC, OGG, MP4 und mehr.
+- **Warteschlange** mit dem Fortschritt jeder Trennung. Die Songs werden nacheinander auf der Grafikkarte getrennt.
+
+**Export**
+
+<p align="center"><img src="pc-exportar.jpg" width="420" alt="Export-Dialog"></p>
+
+- **Einzelne Spuren** (eine Datei pro Spur, du wählst welche) oder **Aktueller Mix** (eine Datei mit dem, was du gerade hörst).
+- **WAV** und **FLAC** mit 24 Bit, **MP3** mit 320 kbit/s. Wenn du Tonhöhe oder Tempo geändert hast, kannst du das auf die Datei anwenden.
+- Zieh den Griff **⋮⋮** einer Spur, um sie direkt in Reaper, FL Studio, Ableton oder einen Ordner abzulegen.
+
+**Bühnenmodus**
+
+<p align="center"><img src="pc-palco.jpg" alt="Bühnenmodus im Vollbild"></p>
+
+Vollbild für den Live-Einsatz, mit:
+- dem Songtitel in großer Schrift;
+- dem BPM (an das Tempo angepasst) und der Restzeit;
+- einem Licht, das auf jedem Schlag blinkt, stärker auf der Eins jedes Takts, dazu die Zahlen des Einzählers;
+- dem nächsten Song der Setlist.
+
+Die Pfeiltasten wechseln den Song, Esc beendet den Modus.
+
+**Immer griffbereit:** Ensaia startet mit Windows, minimiert als Symbol neben der Uhr. Das Fenster zu schließen versteckt es nur: Die App trennt weiter Songs und versorgt das Handy. Zum wirklichen Beenden **Sair** (Beenden) am Symbol wählen.
+
+**Tastenkürzel**
+
+| Taste | Funktion |
+|---|---|
+| Leertaste | Abspielen / Pause |
+| ← / → | 5 Sekunden zurück / vor |
+| Pos1 | Zum Anfang |
+| 1 bis 7 | Diese Spur stummschalten |
+| M | Metronom an / aus |
+| L | 4 Takte loopen / Loop entfernen |
+| ↑ / ↓ | Gesamtlautstärke |
+| Bild↑ / Bild↓ | Vorheriger / nächster Song der Setlist |
+| P | Bühnenmodus (Esc beendet) |
+| Strg+E | Exportieren |
+
+## Android-App
+
+<p align="center"><img src="celular-player.png" width="280" alt="Ensaia-Player auf dem Handy"></p>
+
+- Mischpult mit Fadern, Pegelanzeigen, **M** und **S** pro Spur. Bei mehr als 4 Spuren lässt sich das Pult seitlich scrollen.
+- Intelligentes Metronom, Einzähler, Tempo, Tonhöhe, Loop und WAV-Export.
+- Bibliothek, Setlists mit Umsortieren per Ziehen, Warteschlange und Suche in YouTube Music.
+- **Trennt direkt auf dem Handy**, auch ohne PC in der Nähe. Das dauert einige Minuten pro Song, in 4 Spuren.
+
+## Wie PC und Handy zusammenarbeiten
+
+Wenn beide im selben WLAN sind und Ensaia auf dem PC läuft:
+
+1. Das Handy findet den PC von selbst. Der Name des Computers erscheint oben in der Bibliothek.
+2. Die Songs des PCs erscheinen auf dem Handy mit **„Auf dem Computer · zum Herunterladen tippen“**. Lade nur die herunter, die du willst. In einer Setlist lädt ein Knopf alle auf einmal, praktisch vor einem Auftritt.
+3. **Setlists** und die **Einstellungen jedes Songs** bleiben auf beiden gleich. Änderst du auf beiden Geräten etwas, gilt die neueste Änderung.
+4. Im Modus **Computer** (Einstellungen am Handy) landen Songs, die du am Handy hinzufügst, in der Warteschlange des PCs, der sie in 7 Spuren trennt und zurückschickt.
+
+## So funktioniert die Trennung
+
+| Wo | Modelle | Spuren |
+|---|---|---|
+| PC (NVIDIA-Grafikkarte) | BS-Roformer trennt den Gesang → Mel-Roformer teilt Lead- und Backgroundgesang → HT-Demucs 6 trennt die Instrumente | 7, als 24-Bit-FLAC |
+| Handy | HT-Demucs in ONNX, auf dem Prozessor des Handys | 4 |
+
+Auf einer RTX 3060 braucht ein Song von 3 bis 5 Minuten 1 bis 2 Minuten. BPM und Schläge werden aus den Spuren selbst erkannt, vor allem aus Schlagzeug und Bass.
+
+## Installieren
+
+Fertige Versionen gibt es auf der Seite [Releases](https://github.com/littlerogger/ensaia/releases):
+
+- **Android:** `Ensaia-Android-x.y.z.apk`. Benötigt Android 8 oder neuer mit 64-Bit-Prozessor. Erlaube die Installation von Apps außerhalb des Stores, wenn Android danach fragt.
+- **Windows:** `Ensaia-Windows-x.y.z.zip`. Vorerst braucht die PC-App die Trenn-Engine, installiert wie unter [Bauen](#bauen) beschrieben. Ohne sie öffnet die App und spielt Songs aus der Bibliothek, trennt aber keine neuen.
+
+## Bauen
+
+Voraussetzungen: JDK 21, Android SDK (API 36), Python 3.14 und eine NVIDIA-Grafikkarte mit CUDA für die PC-Engine.
+
+| Ordner | Inhalt |
+|---|---|
+| `android/` | Android-App (Kotlin, Jetpack Compose, ONNX Runtime) |
+| `desktop/` | Windows-App (Kotlin, Compose for Desktop) und der Sync-Server |
+| `engine/` | Trenn-Engine und Export-Konverter (Python, PyTorch, audio-separator) |
+| `cloud/` | Pausiertes Experiment zur Trennung in der Cloud |
+
+**Android**
+1. Lade das HT-Demucs-ONNX-Modell (`htdemucs_fp16weights.onnx`, MIT-Lizenz) herunter und speichere es als `android/app/src/main/assets/htdemucs.onnx`.
+2. `cd android && ./gradlew assembleDebug`
+
+**PC-Engine:** folge den Befehlen oben in [`engine/requirements.txt`](../engine/requirements.txt). Die Modelle werden bei der ersten Trennung automatisch heruntergeladen.
+
+**Windows-App**
+1. `cd desktop && ./gradlew createDistributable`
+2. Führe `desktop/Instalar Ensaia.ps1` aus. Es installiert die App für deinen Benutzer, legt Verknüpfungen an und startet sie mit Windows.
+
+## Häufige Fragen
+
+**Brauche ich eine Grafikkarte?** Nur zum Trennen am PC. Das Handy trennt selbst, langsamer und in 4 Spuren.
+
+**Funktioniert es mit einem Audio-Interface?** Ja. Wähle den Ausgang in den Einstellungen. Ensaia nutzt das normale Windows-Audio (nicht ASIO) und kann sich das Interface daher mit einem Schlagzeug-VST unter ASIO teilen.
+
+**Kann es Rhythmus- und Leadgitarre trennen?** Noch nicht. Dafür gibt es kein verlässliches offenes Modell, die Gitarre kommt daher als eine Spur.
+
+**Geht meine Musik an einen Server?** Nein. Die Trennung passiert auf deinem PC oder Handy, und die Synchronisierung läuft direkt zwischen beiden über dein Netzwerk.
+
+## Hinweise
+
+- Ensaia ist ein Werkzeug zum **Üben**. Achte die Rechte an den Songs und die Bedingungen der Dienste, aus denen sie stammen.
+- Der Sync-Server des PCs **fragt noch nicht nach einer Freigabe**: Jedes Handy mit Ensaia im selben WLAN kann sich mit ihm synchronisieren.
+
+## Lizenz
+
+[GPL-3.0](../LICENSE). Ensaia nutzt unter anderem [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD) und [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0).
