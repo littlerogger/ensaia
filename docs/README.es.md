@@ -104,7 +104,7 @@ Las flechas cambian de canción y Esc sale.
 
 Con los dos en el mismo Wi-Fi y Ensaia abierto en el PC:
 
-1. El móvil encuentra el PC solo. El nombre del ordenador aparece arriba en la biblioteca.
+1. El móvil encuentra el PC solo. La primera vez, toca **"Conectar al PC"** arriba en la biblioteca: el PC muestra una ventana con un código de 4 dígitos, el mismo que aparece en el móvil, y eliges **Permitir** o **Rechazar**. Solo los móviles autorizados sincronizan, y puedes quitar cualquiera en Configuración.
 2. Las canciones del PC aparecen en el móvil como **"En el ordenador · toca para descargar"**. Descarga solo las que quieras. En un setlist, un botón las descarga todas, útil antes de un concierto.
 3. Los **setlists** y la **configuración de cada canción** quedan iguales en los dos. Si cambias algo en ambos dispositivos, gana el cambio más reciente.
 4. En el modo **Ordenador** (Configuración del móvil), las canciones que añades en el móvil van a la cola del PC, que las separa en 7 pistas y las devuelve.
@@ -159,7 +159,7 @@ Requisitos: JDK 21, Android SDK (API 36), Python 3.14 y una GPU NVIDIA con CUDA 
 ## Avisos
 
 - Ensaia es una herramienta de **estudio musical**. Respeta los derechos de las canciones y los términos de los servicios de donde vienen.
-- El servidor de sincronización del PC **todavía no pide autorización**: cualquier móvil con Ensaia en el mismo Wi-Fi puede sincronizar con él.
+- El servidor de sincronización solo funciona en tu red local y **solo atiende a los móviles que autorizaste**. Los archivos enviados desde el móvil tienen un límite de 300 MB.
 
 ## Licencia
 

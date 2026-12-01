@@ -104,7 +104,7 @@ Les flèches changent de morceau et Échap quitte.
 
 Avec les deux sur le même Wi-Fi et Ensaia ouvert sur le PC :
 
-1. Le téléphone trouve le PC tout seul. Le nom de l'ordinateur apparaît en haut de la bibliothèque.
+1. Le téléphone trouve le PC tout seul. La première fois, touchez **« Se connecter au PC »** en haut de la bibliothèque : le PC affiche une fenêtre avec un code à 4 chiffres, le même que sur le téléphone, et vous choisissez **Autoriser** ou **Refuser**. Seuls les téléphones autorisés se synchronisent, et vous pouvez en retirer un dans les Réglages.
 2. Les morceaux du PC apparaissent sur le téléphone avec **« Sur l'ordinateur · touchez pour télécharger »**. Téléchargez seulement ceux que vous voulez. Dans une setlist, un bouton les télécharge tous, pratique avant un concert.
 3. Les **setlists** et les **réglages de chaque morceau** restent identiques sur les deux. Si vous modifiez sur les deux appareils, la modification la plus récente l'emporte.
 4. En mode **Ordinateur** (Réglages du téléphone), les morceaux ajoutés sur le téléphone vont dans la file du PC, qui les sépare en 7 pistes et les renvoie.
@@ -159,7 +159,7 @@ Prérequis : JDK 21, Android SDK (API 36), Python 3.14 et une carte NVIDIA avec 
 ## Remarques
 
 - Ensaia est un outil de **travail musical**. Respectez les droits des morceaux et les conditions des services d'où ils viennent.
-- Le serveur de synchronisation du PC **ne demande pas encore d'autorisation** : n'importe quel téléphone avec Ensaia sur le même Wi-Fi peut se synchroniser avec lui.
+- Le serveur de synchronisation ne fonctionne que sur votre réseau local et **ne répond qu'aux téléphones que vous avez autorisés**. Les fichiers envoyés depuis le téléphone sont limités à 300 Mo.
 
 ## Licence
 

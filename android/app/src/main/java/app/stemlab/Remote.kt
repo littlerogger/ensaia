@@ -34,6 +34,15 @@ object Prefs {
         return Remote.Pc(sp(ctx).getString("pcName", host) ?: host, host, sp(ctx).getInt("pcPort", Remote.HTTP_PORT))
     }
 
+    /** Random id of this phone, sent when pairing and with every request to the PC. */
+    fun deviceId(ctx: Context): String = sp(ctx).getString("deviceId", null)
+        ?: java.util.UUID.randomUUID().toString().also { sp(ctx).edit().putString("deviceId", it).apply() }
+
+    /** Token the PC gave this phone when the user allowed it, per PC name. */
+    fun token(ctx: Context, pcName: String): String? = sp(ctx).getString("token:$pcName", null)
+    fun setToken(ctx: Context, pcName: String, token: String?) =
+        sp(ctx).edit().apply { if (token == null) remove("token:$pcName") else putString("token:$pcName", token) }.apply()
+
     fun setPc(ctx: Context, pc: Remote.Pc) =
         sp(ctx).edit().putString("pcHost", pc.host).putString("pcName", pc.name).putInt("pcPort", pc.port).apply()
 }

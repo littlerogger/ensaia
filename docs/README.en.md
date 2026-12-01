@@ -104,7 +104,7 @@ The arrow keys change songs and Esc leaves.
 
 With both on the same Wi-Fi and Ensaia open on the PC:
 
-1. The phone finds the PC by itself. The computer's name shows at the top of the library.
+1. The phone finds the PC by itself. The first time, tap **"Connect to PC"** at the top of the library: the PC shows a window with a 4-digit code, the same one the phone shows, and you choose **Allow** or **Refuse**. Only allowed phones can sync, and you can remove any of them in Settings.
 2. PC songs show up on the phone as **"On the computer · tap to download"**. Download only the ones you want. In a setlist, one button downloads them all, handy before a gig.
 3. **Setlists** and **per-song settings** stay the same on both. If you change them on both devices, the most recent change wins.
 4. In **Computer** mode (phone Settings), songs you add on the phone go to the PC queue, which separates them into 7 stems and sends them back.
@@ -159,7 +159,7 @@ Requirements: JDK 21, Android SDK (API 36), Python 3.14 and an NVIDIA GPU with C
 ## Notes
 
 - Ensaia is a **music practice** tool. Respect the rights of the songs and the terms of the services they come from.
-- The PC sync server **does not ask for authorization yet**: any phone with Ensaia on the same Wi-Fi can sync with it.
+- The sync server only works on your local network and **only serves phones you have allowed**. Files sent from the phone are limited to 300 MB.
 
 ## License
 

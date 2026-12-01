@@ -16,8 +16,12 @@ import kotlin.concurrent.thread
 /**
  * The PC side of the phone sync, on the home network.
  *
- *   UDP 8758  "STEMLAB_DISCOVER" -> {"name", "port", "sync": 2}
+ *   UDP 8758  "STEMLAB_DISCOVER" -> {"name", "port", "sync": 3}
  *   GET  /info
+ *   POST /pair                         {deviceId, name} -> {requestId, code}; the PC asks the user
+ *   GET  /pair/<requestId>             -> {status: waiting|approved|refused|expired, token}
+ *
+ * Everything below needs the headers X-Ensaia-Device and X-Ensaia-Token of a paired phone.
  *   GET  /library                      songs (done ones with stems) + setlists + deleted setlists
  *   GET  /songs/<id>/<file>            cover.jpg, beats2.bin, mix.json, <stem>.flac
  *   POST /sync                         {setlists, deleted, mixes:{id: mix}} -> merged setlists + newer PC mixes
@@ -26,6 +30,10 @@ import kotlin.concurrent.thread
  */
 object SyncServer {
     const val HTTP_PORT = 8757
+    /** Largest audio file a phone may send for separation. */
+    private const val MAX_UPLOAD = 300L * 1024 * 1024
+    /** Largest JSON body (sync, pairing, new song). */
+    private const val MAX_JSON = 4L * 1024 * 1024
     private const val DISCOVERY_PORT = 8758
     private val name: String = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("PC")
 
@@ -41,7 +49,6 @@ object SyncServer {
             server.executor = Executors.newFixedThreadPool(6)
             server.createContext("/") { ex ->
                 try {
-                    phones.value = phones.value + (ex.remoteAddress.address.hostAddress to System.currentTimeMillis())
                     route(ex)
                 } catch (t: Throwable) {
                     runCatching { sendJson(ex, 500, JSONObject().put("error", t.message ?: t.javaClass.simpleName)) }
@@ -62,7 +69,7 @@ object SyncServer {
             DatagramSocket(null).use { sock ->
                 sock.reuseAddress = true
                 sock.bind(InetSocketAddress(DISCOVERY_PORT))
-                val reply = JSONObject().put("name", name).put("port", HTTP_PORT).put("sync", 2).toString().toByteArray()
+                val reply = JSONObject().put("name", name).put("port", HTTP_PORT).put("sync", 3).toString().toByteArray()
                 val buf = ByteArray(256)
                 while (true) {
                     val p = DatagramPacket(buf, buf.size)
@@ -77,9 +84,35 @@ object SyncServer {
 
     private fun route(ex: HttpExchange) {
         val path = ex.requestURI.path.trim('/').split('/')
+        // Open to anyone on the network: who this PC is, and asking to pair.
         when {
             ex.requestMethod == "GET" && path == listOf("info") ->
-                sendJson(ex, 200, JSONObject().put("name", name).put("sync", 2).put("stems", JSONArray(ALL_STEMS.map { it.id })))
+                return sendJson(ex, 200, JSONObject().put("name", name).put("sync", 3).put("stems", JSONArray(ALL_STEMS.map { it.id }))
+                    .put("paired", Devices.check(ex.requestHeaders.getFirst("X-Ensaia-Device"), ex.requestHeaders.getFirst("X-Ensaia-Token"))))
+            ex.requestMethod == "POST" && path == listOf("pair") -> {
+                val j = JSONObject(body(ex))
+                val r = Devices.request(j.getString("deviceId").take(64), j.optString("name"), ex.remoteAddress.address.hostAddress)
+                    ?: return sendJson(ex, 429, JSONObject().put("error", "busy"))
+                PairPrompt.show()
+                return sendJson(ex, 200, JSONObject().put("requestId", r.id).put("code", r.code).put("name", name))
+            }
+            ex.requestMethod == "GET" && path.size == 2 && path[0] == "pair" -> {
+                val a = Devices.answer(path[1])
+                val st = when {
+                    a == null && Devices.isWaiting(path[1]) -> JSONObject().put("status", "waiting")
+                    a == null -> JSONObject().put("status", "expired")
+                    a.isEmpty() -> JSONObject().put("status", "refused")
+                    else -> JSONObject().put("status", "approved").put("token", a)
+                }
+                return sendJson(ex, 200, st)
+            }
+        }
+        // Everything else only for paired phones.
+        if (!Devices.check(ex.requestHeaders.getFirst("X-Ensaia-Device"), ex.requestHeaders.getFirst("X-Ensaia-Token"))) {
+            return sendJson(ex, 401, JSONObject().put("error", "unpaired"))
+        }
+        phones.value = phones.value + (ex.remoteAddress.address.hostAddress to System.currentTimeMillis())
+        when {
             ex.requestMethod == "GET" && path == listOf("library") -> sendJson(ex, 200, library())
             ex.requestMethod == "GET" && path.size == 3 && path[0] == "songs" -> sendSongFile(ex, path[1], path[2])
             ex.requestMethod == "POST" && path == listOf("sync") -> sendJson(ex, 200, sync(JSONObject(body(ex))))
@@ -94,9 +127,24 @@ object SyncServer {
             }
             ex.requestMethod == "POST" && path == listOf("upload") -> {
                 val q = query(ex)
+                val declared = ex.requestHeaders.getFirst("Content-Length")?.toLongOrNull() ?: -1
+                if (declared > MAX_UPLOAD) return sendJson(ex, 413, JSONObject().put("error", "Arquivo grande demais (máximo 300 MB)"))
                 val tmp = File.createTempFile("upload", ".bin")
                 try {
-                    ex.requestBody.use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 16) } }
+                    var total = 0L
+                    ex.requestBody.use { input ->
+                        tmp.outputStream().use { out ->
+                            val buf = ByteArray(1 shl 16)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > MAX_UPLOAD) return sendJson(ex, 413, JSONObject().put("error", "Arquivo grande demais (máximo 300 MB)"))
+                                out.write(buf, 0, n)
+                            }
+                        }
+                    }
+                    if (total == 0L) return sendJson(ex, 400, JSONObject().put("error", "Arquivo vazio"))
                     val song = Library.importAs(tmp, q["title"] ?: "Música", q["artist"] ?: "")
                     Worker.enqueue(song.id)
                     sendJson(ex, 200, JSONObject().put("id", song.id))
@@ -168,7 +216,18 @@ object SyncServer {
         ex.responseBody.use { out -> f.inputStream().use { it.copyTo(out, 1 shl 16) } }
     }
 
-    private fun body(ex: HttpExchange) = ex.requestBody.use { it.readBytes().toString(Charsets.UTF_8) }
+    /** Reads a JSON body, refusing anything larger than [MAX_JSON]. */
+    private fun body(ex: HttpExchange): String = ex.requestBody.use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(1 shl 14)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            if (out.size() > MAX_JSON) error("Pedido grande demais")
+        }
+        out.toString(Charsets.UTF_8)
+    }
 
     private fun query(ex: HttpExchange): Map<String, String> =
         (ex.requestURI.rawQuery ?: "").split('&').filter { '=' in it }.associate {

@@ -449,14 +449,21 @@ private fun LibraryTab(
         ) {
             Text("Play", fontSize = 28.sp, fontWeight = FontWeight.Bold)
             val pcName by Sync.connected.collectAsState()
+            val toPair by Sync.needsPair.collectAsState()
             Row(
-                Modifier.weight(1f).padding(start = 12.dp).clip(RoundedCornerShape(10.dp)).clickable { Sync.refresh() }.padding(6.dp),
+                Modifier.weight(1f).padding(start = 12.dp).clip(RoundedCornerShape(10.dp))
+                    .clickable { toPair?.let { Sync.pair(it) } ?: Sync.refresh() }.padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Computer, null, Modifier.size(18.dp), tint = if (pcName != null) Accent else Muted)
+                val on = pcName != null || toPair != null
+                Icon(Icons.Rounded.Computer, null, Modifier.size(18.dp), tint = if (on) Accent else Muted)
                 Spacer(Modifier.width(6.dp))
-                Text(pcName ?: "PC desconectado", fontSize = 13.sp, color = if (pcName != null) Accent else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    pcName ?: toPair?.let { "Conectar ao ${it.name}" } ?: "PC desconectado",
+                    fontSize = 13.sp, color = if (on) Accent else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
+            PairSheet()
             IconButton(onClick = onSettings) {
                 Icon(Icons.Rounded.Settings, "Configurações", Modifier.size(28.dp), tint = Color.White)
             }
@@ -1113,4 +1120,32 @@ private fun LoopButton(label: String, on: Boolean, modifier: Modifier, onClick: 
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (on) Color.Black else Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium) }
+}
+
+/** Shows the pairing code while the PC asks the user to allow this phone. */
+@Composable
+private fun PairSheet() {
+    val state by Sync.pairing.collectAsState()
+    val (code, status) = state ?: return
+    AppSheet("Conectar ao computador", onDismiss = { Sync.pairing.value = null }) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            when (status) {
+                "waiting" -> {
+                    Text("No computador, confira se aparece o mesmo código e toque em Permitir.", color = Muted, fontSize = 16.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.height(18.dp))
+                    Text(code.toCharArray().joinToString("  "), fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Accent)
+                    Spacer(Modifier.height(18.dp))
+                    CircularProgressIndicator(Modifier.size(28.dp), color = Accent, strokeWidth = 3.dp)
+                }
+                "approved" -> Text("Pronto! Este celular agora sincroniza com o computador.", fontSize = 17.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                "refused" -> Text("O computador recusou a conexão.", fontSize = 17.sp, color = Danger)
+                "expired" -> Text("O tempo acabou. Toque no nome do computador para tentar de novo.", fontSize = 17.sp, color = Muted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                else -> Text("Não foi possível falar com o computador.", fontSize = 17.sp, color = Danger)
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
 }

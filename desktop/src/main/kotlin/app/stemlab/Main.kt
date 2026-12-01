@@ -99,6 +99,7 @@ fun main(args: Array<String>) {
     val startHidden = "--minimized" in args
     Library.load()
     Setlists.load()
+    Devices.load()
     Worker.start()
     SyncServer.start()
     application {
@@ -107,6 +108,14 @@ fun main(args: Array<String>) {
         val trayState = androidx.compose.ui.window.rememberTrayState()
         var toldAboutTray by remember { mutableStateOf(false) }
         SingleInstance.onShow = { visible = true; java.awt.EventQueue.invokeLater { state.isMinimized = false } }
+        PairPrompt.onShow = {
+            val wasHidden = !visible
+            visible = true
+            java.awt.EventQueue.invokeLater { state.isMinimized = false }
+            if (wasHidden) trayState.sendNotification(
+                androidx.compose.ui.window.Notification("Um celular quer se conectar", "Abra o Ensaia para permitir ou recusar."),
+            )
+        }
         fun quit() { Playback.save(); exitApplication() }
 
         Tray(
@@ -230,6 +239,7 @@ fun App() {
             if (e != null && s != null) ExportDialog(s, e) { Nav.export = false } else Nav.export = false
         }
         if (Nav.stage) StageScreen()
+        PairRequestDialog()
         if (loading != null) {
             Box(Modifier.fillMaxSize().background(Color(0x88000000)), contentAlignment = Alignment.Center) {
                 Column(

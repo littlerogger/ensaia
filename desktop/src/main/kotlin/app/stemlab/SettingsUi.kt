@@ -79,10 +79,14 @@ fun SettingsScreen() {
         val phones by SyncServer.phones.collectAsState()
         val recent = phones.filterValues { System.currentTimeMillis() - it < 10 * 60_000 }.keys
         Text(
-            problem ?: ("O celular encontra este computador sozinho quando os dois estão no mesmo Wi-Fi. " +
+            problem ?: ("O celular encontra este computador sozinho quando os dois estão no mesmo Wi-Fi. Na primeira vez, este computador pergunta se você permite a conexão. " +
                 if (recent.isEmpty()) "Nenhum celular conectou nos últimos minutos." else "Conectado recentemente: ${recent.joinToString()}"),
             Modifier.width(720.dp), color = if (problem != null) Danger else Muted, fontSize = 13.sp,
         )
+        Spacer(Modifier.height(10.dp))
+        Text("Celulares autorizados", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        PairedDevicesList()
 
         Header("Ao abrir uma música")
         Choice(Icons.Rounded.PlayArrow, "Tocar automaticamente", "A música começa assim que abre.", autoPlay) { autoPlay = true; Prefs.autoPlay = true }

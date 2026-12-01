@@ -104,7 +104,7 @@ Die Pfeiltasten wechseln den Song, Esc beendet den Modus.
 
 Wenn beide im selben WLAN sind und Ensaia auf dem PC läuft:
 
-1. Das Handy findet den PC von selbst. Der Name des Computers erscheint oben in der Bibliothek.
+1. Das Handy findet den PC von selbst. Beim ersten Mal tippst du oben in der Bibliothek auf **„Mit dem PC verbinden“**: Der PC zeigt ein Fenster mit einem 4-stelligen Code, demselben wie auf dem Handy, und du wählst **Erlauben** oder **Ablehnen**. Nur erlaubte Handys synchronisieren, und du kannst jedes in den Einstellungen wieder entfernen.
 2. Die Songs des PCs erscheinen auf dem Handy mit **„Auf dem Computer · zum Herunterladen tippen“**. Lade nur die herunter, die du willst. In einer Setlist lädt ein Knopf alle auf einmal, praktisch vor einem Auftritt.
 3. **Setlists** und die **Einstellungen jedes Songs** bleiben auf beiden gleich. Änderst du auf beiden Geräten etwas, gilt die neueste Änderung.
 4. Im Modus **Computer** (Einstellungen am Handy) landen Songs, die du am Handy hinzufügst, in der Warteschlange des PCs, der sie in 7 Spuren trennt und zurückschickt.
@@ -159,7 +159,7 @@ Voraussetzungen: JDK 21, Android SDK (API 36), Python 3.14 und eine NVIDIA-Grafi
 ## Hinweise
 
 - Ensaia ist ein Werkzeug zum **Üben**. Achte die Rechte an den Songs und die Bedingungen der Dienste, aus denen sie stammen.
-- Der Sync-Server des PCs **fragt noch nicht nach einer Freigabe**: Jedes Handy mit Ensaia im selben WLAN kann sich mit ihm synchronisieren.
+- Der Sync-Server läuft nur im lokalen Netzwerk und **antwortet nur Handys, die du erlaubt hast**. Vom Handy gesendete Dateien sind auf 300 MB begrenzt.
 
 ## Lizenz
 

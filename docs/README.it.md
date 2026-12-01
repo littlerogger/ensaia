@@ -104,7 +104,7 @@ Le frecce cambiano brano ed Esc esce.
 
 Con entrambi sullo stesso Wi-Fi ed Ensaia aperto sul PC:
 
-1. Il telefono trova il PC da solo. Il nome del computer compare in cima alla libreria.
+1. Il telefono trova il PC da solo. La prima volta, tocca **"Collega al PC"** in cima alla libreria: il PC mostra una finestra con un codice di 4 cifre, lo stesso che compare sul telefono, e scegli **Consenti** o **Rifiuta**. Solo i telefoni autorizzati si sincronizzano, e puoi rimuoverne uno nelle Impostazioni.
 2. I brani del PC compaiono sul telefono con **"Sul computer · tocca per scaricare"**. Scarica solo quelli che vuoi. In una setlist, un pulsante li scarica tutti, comodo prima di un concerto.
 3. Le **setlist** e le **impostazioni di ogni brano** restano uguali su entrambi. Se modifichi su tutti e due i dispositivi, vale la modifica più recente.
 4. In modalità **Computer** (Impostazioni del telefono), i brani che aggiungi sul telefono vanno nella coda del PC, che li separa in 7 tracce e li rimanda indietro.
@@ -159,7 +159,7 @@ Requisiti: JDK 21, Android SDK (API 36), Python 3.14 e una GPU NVIDIA con CUDA p
 ## Avvertenze
 
 - Ensaia è uno strumento di **studio musicale**. Rispetta i diritti dei brani e i termini dei servizi da cui provengono.
-- Il server di sincronizzazione del PC **non chiede ancora un'autorizzazione**: qualsiasi telefono con Ensaia sullo stesso Wi-Fi può sincronizzarsi con esso.
+- Il server di sincronizzazione funziona solo nella rete locale e **risponde solo ai telefoni che hai autorizzato**. I file inviati dal telefono hanno un limite di 300 MB.
 
 ## Licenza
 

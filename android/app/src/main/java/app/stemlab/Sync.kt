@@ -34,6 +34,16 @@ object Sync {
     /** Name of the PC last synced with, null when none answered. */
     val connected = MutableStateFlow<String?>(null)
 
+    /** A PC answered but this phone is not allowed yet: tap to ask permission. */
+    val needsPair = MutableStateFlow<Remote.Pc?>(null)
+
+    /** Pairing in progress: (code shown on both screens, status: waiting | approved | refused | expired | error). */
+    val pairing = MutableStateFlow<Pair<String, String>?>(null)
+
+    @Volatile private var currentPc: Remote.Pc? = null
+
+    private class Unpaired : Exception()
+
     fun init(ctx: Context) {
         app = ctx.applicationContext
     }
@@ -71,8 +81,9 @@ object Sync {
 
     /** The PC to talk to: the chosen one, or the first that answers on the network. */
     private fun pc(): Remote.Pc? {
-        Prefs.pc(app)?.let { return it }
-        return runCatching { Remote.discover(1500).firstOrNull() }.getOrNull()?.also { Prefs.setPc(app, it) }
+        val pc = Prefs.pc(app) ?: runCatching { Remote.discover(1500).firstOrNull() }.getOrNull()?.also { Prefs.setPc(app, it) }
+        currentPc = pc
+        return pc
     }
 
     fun base(pc: Remote.Pc) = "http://${pc.host}:${pc.port}"
@@ -82,9 +93,13 @@ object Sync {
         try {
             val lib = getJson("${base(pc)}/library")
             connected.value = pc.name
+            needsPair.value = null
             mergeSongs(pc, lib.getJSONArray("songs"))
             pushPull(pc)
             status.value = null
+        } catch (u: Unpaired) {
+            connected.value = null
+            needsPair.value = pc
         } catch (t: Throwable) {
             // A chosen PC that stopped answering may have a new address: look again next time.
             connected.value = null
@@ -178,6 +193,7 @@ object Sync {
                 val flac = File(dir, "$stem.dl.flac")
                 val c = open("${base(pc)}/songs/$id/$stem.flac")
                 try {
+                    if (c.responseCode == 401) error("Este celular não está autorizado no computador")
                     if (c.responseCode != 200) error("Falha ao baixar ${stemLabel(stem, stems)} (HTTP ${c.responseCode})")
                     val total = c.contentLengthLong.coerceAtLeast(1)
                     var got = 0L
@@ -234,6 +250,39 @@ object Sync {
         pcm.delete()
     }
 
+    /** Asks the PC for permission; the PC shows a window with the same code the phone shows. */
+    fun pair(pc: Remote.Pc) {
+        scope.launch {
+            try {
+                val name = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim()
+                val r = postJson("${base(pc)}/pair", JSONObject().put("deviceId", Prefs.deviceId(app)).put("name", name))
+                val code = r.getString("code")
+                val id = r.getString("requestId")
+                pairing.value = code to "waiting"
+                val deadline = System.currentTimeMillis() + 125_000
+                while (System.currentTimeMillis() < deadline) {
+                    delay(1_000)
+                    val st = getJson("${base(pc)}/pair/$id")
+                    when (st.getString("status")) {
+                        "approved" -> {
+                            Prefs.setToken(app, pc.name, st.getString("token"))
+                            Prefs.setPc(app, pc)
+                            pairing.value = code to "approved"
+                            needsPair.value = null
+                            refreshNow()
+                            return@launch
+                        }
+                        "refused" -> { pairing.value = code to "refused"; return@launch }
+                        "expired" -> { pairing.value = code to "expired"; return@launch }
+                    }
+                }
+                pairing.value = code to "expired"
+            } catch (t: Throwable) {
+                pairing.value = "" to "error"
+            }
+        }
+    }
+
     // ---- HTTP helpers
 
     private fun open(url: String, method: String = "GET"): HttpURLConnection =
@@ -241,9 +290,14 @@ object Sync {
             requestMethod = method
             connectTimeout = 4_000
             readTimeout = 30_000
+            currentPc?.let { pc ->
+                setRequestProperty("X-Ensaia-Device", Prefs.deviceId(app))
+                Prefs.token(app, pc.name)?.let { setRequestProperty("X-Ensaia-Token", it) }
+            }
         }
 
     private fun json(c: HttpURLConnection): JSONObject = try {
+        if (c.responseCode == 401) throw Unpaired()
         if (c.responseCode != 200) error("O computador respondeu HTTP ${c.responseCode}")
         JSONObject(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
     } finally {
@@ -255,6 +309,7 @@ object Sync {
     private fun getBytes(url: String): ByteArray {
         val c = open(url)
         try {
+            if (c.responseCode == 401) throw Unpaired()
             if (c.responseCode != 200) error("HTTP ${c.responseCode}")
             return c.inputStream.use { it.readBytes() }
         } finally { c.disconnect() }

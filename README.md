@@ -102,7 +102,7 @@ As setas trocam de música e Esc sai.
 
 Com os dois no mesmo Wi-Fi e o Ensaia aberto no PC:
 
-1. O celular encontra o PC sozinho. Aparece o nome do computador no topo da biblioteca.
+1. O celular encontra o PC sozinho. Na primeira vez, toque em **"Conectar ao PC"** no topo da biblioteca: o PC mostra uma janela com um código de 4 dígitos, o mesmo que aparece no celular, e você escolhe **Permitir** ou **Recusar**. Só celulares autorizados sincronizam, e dá para remover qualquer um em Configurações.
 2. As músicas do PC aparecem no celular com **"No computador · toque para baixar"**. Você baixa só as que quiser. Numa setlist, um botão baixa todas de uma vez, útil antes de um show.
 3. **Setlists** e **configurações de cada música** ficam iguais nos dois. Se você mudar nos dois aparelhos, vale a alteração mais recente.
 4. No modo **Computador** (Configurações do celular), as músicas que você adiciona no celular vão para a fila do PC, que separa em 7 faixas e devolve.
@@ -157,7 +157,7 @@ Requisitos: JDK 21, Android SDK (API 36), Python 3.14 e uma placa NVIDIA com CUD
 ## Avisos
 
 - O Ensaia é uma ferramenta de **estudo musical**. Respeite os direitos das músicas e os termos de uso dos serviços de onde elas vêm.
-- O servidor de sincronização do PC ainda **não pede autorização**: qualquer celular com o Ensaia no mesmo Wi-Fi consegue sincronizar com ele.
+- O servidor de sincronização funciona só na rede local e **só atende celulares que você autorizou**. Arquivos enviados pelo celular têm limite de 300 MB.
 
 ## Licença
 
