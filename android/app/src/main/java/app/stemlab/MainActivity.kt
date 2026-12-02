@@ -132,6 +132,8 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
+        // Hands are on the instrument: the screen stays on while the app is open.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Library.load(this)
         Setlists.load(this)
         Sync.init(this)
@@ -224,6 +226,7 @@ class MainActivity : ComponentActivity() {
             currentId = id
             // Restore how this song was left, and its beat grid, before anything plays.
             SongSettings.load(dir, e)
+            e.params.applyMode(Prefs.playMode(this))
             Beats.load(dir)?.let { e.setGrid(it) }
             if (startAt > 0 && startAt < e.totalFrames) e.seek(startAt)
             if (play ?: Prefs.autoPlay(this)) e.play()
@@ -729,7 +732,7 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
     val effective = p.effectiveGains()
     fun sec(frames: Long) = frames / SAMPLE_RATE
     fun changed() = p.speed != 1f || p.semitones != 0 || engine.loopA >= 0 || engine.metroOn || engine.countIn != 0 ||
-        stems.indices.any { p.gains[it] != 1f || p.muted[it] || p.solo[it] }
+        stems.indices.any { p.gains[it] != 1f || p.isMuted(it) || p.solo[it] }
 
     Column(
         Modifier.fillMaxSize()
@@ -804,17 +807,17 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                         }
                     }
                     VFader(
-                        value = if (p.muted[i]) 0f else p.gains[i] / MAX_GAIN,
+                        value = if (p.isMuted(i)) 0f else p.gains[i] / MAX_GAIN,
                         level = levels[i],
                         color = color,
-                        onChange = { p.gains[i] = it * MAX_GAIN; p.muted[i] = false; tick++ },
+                        onChange = { p.gains[i] = it * MAX_GAIN; p.setMuted(i, false); tick++ },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         dim = silent,
                     )
                     Text(label, fontSize = 13.sp, color = if (silent) Color(0xFF6B7078) else Muted, maxLines = 1)
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        MixChip("M", p.muted[i], Danger) { p.muted[i] = !p.muted[i]; tick++ }
+                        MixChip("M", p.isMuted(i), Danger) { p.setMuted(i, !p.isMuted(i)); tick++ }
                         MixChip("S", p.solo[i], color) { p.solo[i] = !p.solo[i]; tick++ }
                     }
                 }
@@ -1091,7 +1094,7 @@ private fun resetAll(engine: PlayerEngine) {
     val p = engine.params
     for (i in p.stems.indices) {
         p.gains[i] = 1f
-        p.muted[i] = false
+        p.setMuted(i, false)
         p.solo[i] = false
     }
     p.speed = 1f

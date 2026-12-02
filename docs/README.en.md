@@ -26,6 +26,7 @@ Everything runs on your own devices. No subscription, no account, and your music
 ## Highlights
 
 - 🎚️ **7 stems on the PC:** lead vocals, backing vocals, drums, bass, guitar, piano/keys and other. 4 stems on the phone, without a PC.
+- 🎸 **A mode for your instrument:** singer, drummer, bassist, guitarist or keyboardist. Every song opens without your part.
 - 🥁 **Smart metronome:** detects the BPM and the beats of the song itself and clicks along, with a 4 or 8 beat count-in.
 - 🐢 **Independent tempo and pitch:** slow a solo down without changing the key, or change the key without changing the speed.
 - 🔁 **Loop sections** to drill the same part as many times as you need.

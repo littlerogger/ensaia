@@ -17,6 +17,10 @@ New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
 Copy-Item $src $dst -Recurse
 $exe = Join-Path $dst "Ensaia.exe"
 
+# The separation engine (Python + models) stays in the project folder: tell the installed app where it is.
+$engine = (Split-Path $PSScriptRoot).Replace('\', '/')
+[IO.File]::AppendAllText((Join-Path $dst "app\Ensaia.cfg"), "`r`njava-options=-Dstemlab.engine=$engine`r`n")
+
 $shell = New-Object -ComObject WScript.Shell
 function Make-Link($path, $arguments) {
     $l = $shell.CreateShortcut($path)

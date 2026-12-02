@@ -22,6 +22,26 @@ val ALL_STEMS = listOf(
 
 fun stemDef(id: String): StemDef = ALL_STEMS.firstOrNull { it.id == id } ?: StemDef(id, id, Color(0xFF9AA3AE))
 
+/** Which instrument the user plays: its stems start muted in every song. Kept per device. */
+enum class PlayMode(val label: String, val text: String) {
+    ALL("Padrão", "Cada música abre como você a deixou."),
+    SINGER("Cantor", "Abre sem a voz principal."),
+    DRUMMER("Baterista", "Abre sem a bateria."),
+    BASSIST("Baixista", "Abre sem o baixo."),
+    GUITARIST("Guitarrista", "Abre sem a guitarra (base e solo juntas)."),
+    KEYS("Tecladista", "Abre sem o piano e o teclado.");
+
+    fun mutes(id: String, stems: List<String>): Boolean = when (this) {
+        ALL -> false
+        SINGER -> id == "vocals"
+        DRUMMER -> id == "drums"
+        BASSIST -> id == "bass"
+        // Songs separated on the phone keep the guitar in "other".
+        GUITARIST -> id == "guitar" || (id == "other" && "guitar" !in stems)
+        KEYS -> id == "piano"
+    }
+}
+
 /** Where everything lives. Songs sit in the user's folder so they are easy to find and back up. */
 object Paths {
     val home: File = File(System.getProperty("user.home"), "Ensaia").also { dir ->

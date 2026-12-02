@@ -24,6 +24,10 @@ object Prefs {
         get() = json.optBoolean("autoPlay", true)
         set(v) { json.put("autoPlay", v); write() }
 
+    var playMode: PlayMode
+        get() = PlayMode.entries.firstOrNull { it.name == json.optString("playMode") } ?: PlayMode.ALL
+        set(v) { json.put("playMode", v.name); write() }
+
     var lastId: String?
         get() = json.optString("lastId").ifEmpty { null }
         set(v) { json.put("lastId", v ?: ""); write() }
@@ -67,6 +71,7 @@ object Playback {
                     }
                     PlayerEngine(s, Prefs.output).also { e ->
                         SongSettings.load(Library.dir(s.id), e)
+                        e.params.applyMode(Prefs.playMode)
                         e.setGrid(grid)
                         if (startAt > 0) e.seek(startAt)
                     }

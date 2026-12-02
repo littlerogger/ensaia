@@ -29,6 +29,10 @@ object Prefs {
     fun autoPlay(ctx: Context) = sp(ctx).getBoolean("autoPlay", true)
     fun setAutoPlay(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("autoPlay", v).apply()
 
+    fun playMode(ctx: Context): PlayMode =
+        PlayMode.entries.firstOrNull { it.name == sp(ctx).getString("playMode", null) } ?: PlayMode.ALL
+    fun setPlayMode(ctx: Context, m: PlayMode) = sp(ctx).edit().putString("playMode", m.name).apply()
+
     fun pc(ctx: Context): Remote.Pc? {
         val host = sp(ctx).getString("pcHost", null) ?: return null
         return Remote.Pc(sp(ctx).getString("pcName", host) ?: host, host, sp(ctx).getInt("pcPort", Remote.HTTP_PORT))

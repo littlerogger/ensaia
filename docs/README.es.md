@@ -26,6 +26,7 @@ Todo funciona en tus propios dispositivos. Sin suscripción, sin cuenta, y tu m�
 ## Lo más destacado
 
 - 🎚️ **7 pistas en el PC:** voz principal, coros, batería, bajo, guitarra, piano/teclado y otros. En el móvil, sin PC, son 4.
+- 🎸 **Modo para tu instrumento:** cantante, baterista, bajista, guitarrista o tecladista. Cada canción se abre sin tu parte.
 - 🥁 **Metrónomo inteligente:** detecta el BPM y los pulsos de la propia canción y marca el tiempo, con cuenta de 4 u 8 antes de empezar.
 - 🐢 **Velocidad y tono independientes:** baja la velocidad de un solo sin cambiar el tono, o cambia el tono sin cambiar la velocidad.
 - 🔁 **Bucle de fragmentos** para repetir la misma parte las veces que necesites.

@@ -21,13 +21,27 @@ class MixParams(val stems: List<String>) {
     val pans = FloatArray(stems.size) // -1 left .. 1 right
     val muted = BooleanArray(stems.size)
     val solo = BooleanArray(stems.size)
+
+    /** Muted by the [PlayMode], on top of the song's own mutes and never saved with the song. */
+    val modeMuted = BooleanArray(stems.size)
+
+    fun applyMode(mode: PlayMode) {
+        for (i in stems.indices) modeMuted[i] = mode.mutes(stems[i], stems)
+    }
+
+    fun isMuted(i: Int) = muted[i] || modeMuted[i]
+
+    fun setMuted(i: Int, on: Boolean) {
+        modeMuted[i] = false
+        muted[i] = on
+    }
     @Volatile var master = 1f
     @Volatile var speed = 1f
     @Volatile var semitones = 0
 
     fun effectiveGains(): FloatArray {
         val anySolo = solo.any { it }
-        return FloatArray(stems.size) { if (muted[it] || (anySolo && !solo[it])) 0f else gains[it] * master }
+        return FloatArray(stems.size) { if (isMuted(it) || (anySolo && !solo[it])) 0f else gains[it] * master }
     }
 
     val needsStretch get() = speed != 1f || semitones != 0
@@ -217,6 +231,8 @@ class PlayerEngine(val song: Song, private val outputName: String?) {
     fun toggle() = if (playing) pause() else play()
 
     fun seek(frame: Long) {
+        // Back at the start of the song while playing: count in again.
+        if (playing) countPending = countIn > 0 && grid != null && frame < SAMPLE_RATE
         seekTo = frame.coerceIn(0, totalFrames)
         synchronized(lock) { lock.notifyAll() }
     }

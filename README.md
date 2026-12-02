@@ -24,6 +24,7 @@ Tudo roda no seu aparelho. Não tem assinatura, conta nem envio das suas música
 ## Destaques
 
 - 🎚️ **7 faixas no PC:** voz principal, backing vocals, bateria, baixo, guitarra, piano/teclado e outros. No celular, sem PC, são 4.
+- 🎸 **Modo do seu instrumento:** cantor, baterista, baixista, guitarrista ou tecladista. Toda música já abre sem a sua parte.
 - 🥁 **Metrônomo inteligente:** detecta o BPM e as batidas da própria música e toca junto, com contagem de 4 ou 8 antes de começar.
 - 🐢 **Velocidade e tom independentes:** desacelere um solo sem mudar o tom, ou mude o tom sem mudar a velocidade.
 - 🔁 **Loop de trechos** para treinar a mesma parte quantas vezes precisar.

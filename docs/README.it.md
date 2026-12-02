@@ -26,6 +26,7 @@ Tutto gira sui tuoi dispositivi. Niente abbonamento, niente account, e la tua mu
 ## In evidenza
 
 - 🎚️ **7 tracce sul PC:** voce principale, cori, batteria, basso, chitarra, piano/tastiere e altro. Sul telefono, senza PC, sono 4.
+- 🎸 **Modalità per il tuo strumento:** voce, batteria, basso, chitarra o tastiere. Ogni brano si apre senza la tua parte.
 - 🥁 **Metronomo intelligente:** rileva i BPM e i battiti del brano stesso e li segue, con un conteggio di 4 o 8 battiti prima di partire.
 - 🐢 **Velocità e tonalità indipendenti:** rallenta un assolo senza cambiare tonalità, o cambia tonalità senza cambiare velocità.
 - 🔁 **Loop di passaggi** per ripetere la stessa parte quante volte vuoi.

@@ -26,6 +26,7 @@ Alles läuft auf deinen eigenen Geräten. Kein Abo, kein Konto, und deine Musik 
 ## Highlights
 
 - 🎚️ **7 Spuren am PC:** Leadgesang, Backgroundgesang, Schlagzeug, Bass, Gitarre, Piano/Keys und Sonstiges. Auf dem Handy ohne PC sind es 4.
+- 🎸 **Modus für dein Instrument:** Gesang, Schlagzeug, Bass, Gitarre oder Keyboard. Jeder Song öffnet sich ohne deinen Part.
 - 🥁 **Intelligentes Metronom:** erkennt BPM und Schläge des Songs selbst und klickt mit, mit 4 oder 8 Schlägen Einzähler.
 - 🐢 **Tempo und Tonhöhe unabhängig:** ein Solo verlangsamen, ohne die Tonart zu ändern, oder die Tonart ändern, ohne das Tempo zu ändern.
 - 🔁 **Loops** für Passagen, die du so oft wiederholen kannst, wie du willst.

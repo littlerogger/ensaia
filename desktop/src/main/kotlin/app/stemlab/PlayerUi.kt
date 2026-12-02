@@ -142,14 +142,14 @@ fun PlayerScreen() {
                     val def = stemDef(id)
                     val p = e.params
                     val anySolo = p.solo.any { it }
-                    val audible = !p.muted[i] && (!anySolo || p.solo[i])
+                    val audible = !p.isMuted(i) && (!anySolo || p.solo[i])
                     Row(Modifier.weight(1f).heightIn(min = 52.dp).fillMaxWidth()) {
                         TrackHeader(
                             java.io.File(Library.dir(song.id), "$id.flac"),
-                            def, p.gains[i], p.pans[i], p.muted[i], p.solo[i], live.levels.getOrElse(i) { 0f },
+                            def, p.gains[i], p.pans[i], p.isMuted(i), p.solo[i], live.levels.getOrElse(i) { 0f },
                             onGain = { p.gains[i] = it; touched() },
                             onPan = { p.pans[i] = it; touched() },
-                            onMute = { p.muted[i] = !p.muted[i]; touched() },
+                            onMute = { p.setMuted(i, !p.isMuted(i)); touched() },
                             onSolo = { p.solo[i] = !p.solo[i]; touched() },
                         )
                         Lane(

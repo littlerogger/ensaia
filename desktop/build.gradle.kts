@@ -22,9 +22,9 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "app.stemlab.MainKt"
-        // The separation engine (Python + models) stays in the project folder for now.
-        val engine = rootProject.projectDir.parentFile.invariantSeparatorsPath
-        jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8", "-Dstemlab.engine=$engine")
+        // Where the separation engine is (-Dstemlab.engine) is added by the install script, so builds
+        // never carry a path of the machine they were made on.
+        jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Ensaia"

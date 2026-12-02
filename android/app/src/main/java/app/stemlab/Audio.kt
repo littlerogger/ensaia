@@ -32,6 +32,26 @@ fun stemLabel(id: String, stems: List<String>): String = when (id) {
     else -> id
 }
 
+/** Which instrument the user plays: its stems start muted in every song. Kept per device. */
+enum class PlayMode(val label: String, val text: String) {
+    ALL("Padrão", "Cada música abre como você a deixou."),
+    SINGER("Cantor", "Abre sem a voz principal."),
+    DRUMMER("Baterista", "Abre sem a bateria."),
+    BASSIST("Baixista", "Abre sem o baixo."),
+    GUITARIST("Guitarrista", "Abre sem a guitarra (base e solo juntas)."),
+    KEYS("Tecladista", "Abre sem o piano e o teclado.");
+
+    fun mutes(id: String, stems: List<String>): Boolean = when (this) {
+        ALL -> false
+        SINGER -> id == "vocals"
+        DRUMMER -> id == "drums"
+        BASSIST -> id == "bass"
+        // Songs separated on the phone keep the guitar in "other".
+        GUITARIST -> id == "guitar" || (id == "other" && "guitar" !in stems)
+        KEYS -> id == "piano"
+    }
+}
+
 /** Sorts stem ids into the mixer order. */
 fun orderedStems(stems: List<String>): List<String> = stems.sortedBy { STEM_ORDER_IDS.indexOf(it).let { i -> if (i < 0) 99 else i } }
 

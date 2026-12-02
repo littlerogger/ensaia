@@ -22,7 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -85,6 +89,26 @@ fun SettingsScreen(onClose: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         ChoiceCard(Icons.Rounded.Pause, "Começar pausada", "A música abre parada e você dá o play.", selected = !autoPlay) {
             autoPlay = false; Prefs.setAutoPlay(ctx, false)
+        }
+        var mode by remember { mutableStateOf(Prefs.playMode(ctx)) }
+        Text(
+            "Modo: o que você toca", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+            fontSize = 16.sp, color = Muted,
+        )
+        PlayMode.entries.forEach { m ->
+            ChoiceCard(
+                when (m) {
+                    PlayMode.ALL -> Icons.Rounded.GraphicEq
+                    PlayMode.SINGER -> Icons.Rounded.Mic
+                    PlayMode.KEYS -> Icons.Rounded.Piano
+                    else -> Icons.Rounded.MusicNote
+                }, m.label, m.text, selected = mode == m,
+            ) {
+                mode = m
+                Prefs.setPlayMode(ctx, m)
+                Playback.engine?.params?.applyMode(m)
+            }
+            Spacer(Modifier.height(12.dp))
         }
         Text(
             "Onde separar as faixas", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),

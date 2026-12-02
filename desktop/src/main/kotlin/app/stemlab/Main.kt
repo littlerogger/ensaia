@@ -200,7 +200,7 @@ private fun handleKey(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
         else -> {
             val n = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).indexOf(e.key)
             if (n >= 0 && n < eng.params.stems.size) {
-                eng.params.muted[n] = !eng.params.muted[n]
+                eng.params.setMuted(n, !eng.params.isMuted(n))
                 Playback.revision++
                 return true
             }

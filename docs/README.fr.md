@@ -26,6 +26,7 @@ Tout tourne sur vos propres appareils. Pas d'abonnement, pas de compte, et votre
 ## Points forts
 
 - 🎚️ **7 pistes sur le PC :** voix principale, chœurs, batterie, basse, guitare, piano/claviers et autres. 4 pistes sur le téléphone, sans PC.
+- 🎸 **Un mode pour votre instrument :** chant, batterie, basse, guitare ou claviers. Chaque morceau s'ouvre sans votre partie.
 - 🥁 **Métronome intelligent :** il détecte le BPM et les temps du morceau lui-même et les marque, avec un décompte de 4 ou 8 temps.
 - 🐢 **Tempo et tonalité indépendants :** ralentissez un solo sans changer la tonalité, ou changez la tonalité sans changer la vitesse.
 - 🔁 **Boucle de passages** pour répéter la même partie autant de fois que nécessaire.

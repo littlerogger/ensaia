@@ -16,7 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -91,6 +95,24 @@ fun SettingsScreen() {
         Header("Ao abrir uma música")
         Choice(Icons.Rounded.PlayArrow, "Tocar automaticamente", "A música começa assim que abre.", autoPlay) { autoPlay = true; Prefs.autoPlay = true }
         Choice(Icons.Rounded.Pause, "Começar pausada", "A música abre parada e você dá o play.", !autoPlay) { autoPlay = false; Prefs.autoPlay = false }
+
+        Header("Modo: o que você toca")
+        var mode by remember { mutableStateOf(Prefs.playMode) }
+        PlayMode.entries.forEach { m ->
+            Choice(
+                when (m) {
+                    PlayMode.ALL -> Icons.Rounded.GraphicEq
+                    PlayMode.SINGER -> Icons.Rounded.Mic
+                    PlayMode.KEYS -> Icons.Rounded.Piano
+                    else -> Icons.Rounded.MusicNote
+                }, m.label, m.text, mode == m,
+            ) {
+                mode = m
+                Prefs.playMode = m
+                Playback.engine?.params?.applyMode(m)
+                Playback.revision++
+            }
+        }
 
         Header("Separação")
         val engineOk = File(Paths.engineRoot, ".tools/pyenv-sep/Scripts/python.exe").exists()
