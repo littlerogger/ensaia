@@ -1,4 +1,7 @@
-# Ensaia separation engine (Python 3.14, NVIDIA GPU with CUDA 12.8).
+# Ensaia separation engine (Python 3.14, NVIDIA GPU with CUDA 12.8, or the processor without one).
+# The installed app installs requirements-lock.txt (pip freeze of a working setup) with uv instead:
+# after changing versions here, test, then refresh it with  .tools/pyenv-sep/Scripts/python -m pip freeze > engine/requirements-lock.txt
+# For development:
 # Install PyTorch first from its CUDA index, then the rest:
 #   python -m venv .tools/pyenv-sep
 #   .tools/pyenv-sep/Scripts/pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu128

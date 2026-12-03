@@ -1,5 +1,6 @@
 package app.stemlab
 
+import kotlin.concurrent.thread
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
@@ -49,12 +51,21 @@ fun SettingsScreen() {
     val devices = remember { AudioOut.devices() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp).verticalScroll(rememberScrollState())) {
-        Text("Configurações", Modifier.padding(top = 24.dp, bottom = 8.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Configurações"), Modifier.padding(top = 24.dp, bottom = 8.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
 
-        Header("Saída de som")
+        Header(tr("Idioma"))
+        var pick by remember { mutableStateOf(Prefs.language) }
+        Row {
+            Pill(tr("Automático (%s)", I18n.system.label), { pick = null; I18n.choose(null) }, active = pick == null)
+            Lang.entries.forEach { l ->
+                Spacer(Modifier.width(8.dp))
+                Pill(l.label, { pick = l; I18n.choose(l) }, active = pick == l)
+            }
+        }
+
+        Header(tr("Saída de som"))
         Text(
-            "Escolha onde o Ensaia toca. Ele usa o som normal do Windows, então pode tocar na mesma interface que o " +
-                "Superior Drummer usa pelo ASIO. Toque em \"Testar\" para ouvir um bipe na saída escolhida.",
+            tr("Escolha onde o Ensaia toca. Ele usa o som normal do Windows, então pode tocar na mesma interface que o Superior Drummer usa pelo ASIO. Toque em \"Testar\" para ouvir um bipe na saída escolhida."),
             Modifier.width(720.dp), color = Muted, fontSize = 13.sp,
         )
         Spacer(Modifier.height(10.dp))
@@ -71,32 +82,32 @@ fun SettingsScreen() {
             ) {
                 Icon(if (d == null) Icons.Rounded.VolumeUp else Icons.Rounded.Speaker, null, Modifier.size(20.dp), tint = if (output == d) Accent else Muted)
                 Spacer(Modifier.width(12.dp))
-                Text(d ?: "Padrão do Windows", Modifier.weight(1f), fontSize = 14.sp)
-                Pill("Testar", { AudioOut.test(d) })
+                Text(d ?: tr("Padrão do Windows"), Modifier.weight(1f), fontSize = 14.sp)
+                Pill(tr("Testar"), { AudioOut.test(d) })
                 Spacer(Modifier.width(8.dp))
                 if (output == d) Icon(Icons.Rounded.Check, null, tint = Accent) else Spacer(Modifier.size(24.dp))
             }
         }
 
-        Header("Celular")
+        Header(tr("Celular"))
         val problem by SyncServer.problem.collectAsState()
         val phones by SyncServer.phones.collectAsState()
         val recent = phones.filterValues { System.currentTimeMillis() - it < 10 * 60_000 }.keys
         Text(
-            problem ?: ("O celular encontra este computador sozinho quando os dois estão no mesmo Wi-Fi. Na primeira vez, este computador pergunta se você permite a conexão. " +
-                if (recent.isEmpty()) "Nenhum celular conectou nos últimos minutos." else "Conectado recentemente: ${recent.joinToString()}"),
+            problem ?: (tr("O celular encontra este computador sozinho quando os dois estão no mesmo Wi-Fi. Na primeira vez, este computador pergunta se você permite a conexão.") + " " +
+                if (recent.isEmpty()) tr("Nenhum celular conectou nos últimos minutos.") else tr("Conectado recentemente: %s", recent.joinToString())),
             Modifier.width(720.dp), color = if (problem != null) Danger else Muted, fontSize = 13.sp,
         )
         Spacer(Modifier.height(10.dp))
-        Text("Celulares autorizados", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Celulares autorizados"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         PairedDevicesList()
 
-        Header("Ao abrir uma música")
-        Choice(Icons.Rounded.PlayArrow, "Tocar automaticamente", "A música começa assim que abre.", autoPlay) { autoPlay = true; Prefs.autoPlay = true }
-        Choice(Icons.Rounded.Pause, "Começar pausada", "A música abre parada e você dá o play.", !autoPlay) { autoPlay = false; Prefs.autoPlay = false }
+        Header(tr("Ao abrir uma música"))
+        Choice(Icons.Rounded.PlayArrow, tr("Tocar automaticamente"), tr("A música começa assim que abre."), autoPlay) { autoPlay = true; Prefs.autoPlay = true }
+        Choice(Icons.Rounded.Pause, tr("Começar pausada"), tr("A música abre parada e você dá o play."), !autoPlay) { autoPlay = false; Prefs.autoPlay = false }
 
-        Header("Modo: o que você toca")
+        Header(tr("Modo: o que você toca"))
         var mode by remember { mutableStateOf(Prefs.playMode) }
         PlayMode.entries.forEach { m ->
             Choice(
@@ -105,7 +116,7 @@ fun SettingsScreen() {
                     PlayMode.SINGER -> Icons.Rounded.Mic
                     PlayMode.KEYS -> Icons.Rounded.Piano
                     else -> Icons.Rounded.MusicNote
-                }, m.label, m.text, mode == m,
+                }, tr(m.label), tr(m.text), mode == m,
             ) {
                 mode = m
                 Prefs.playMode = m
@@ -114,28 +125,23 @@ fun SettingsScreen() {
             }
         }
 
-        Header("Separação")
-        val engineOk = File(Paths.engineRoot, ".tools/pyenv-sep/Scripts/python.exe").exists()
-        Text(
-            if (engineOk) "Motor de separação pronto: 7 faixas (voz, backing vocals, bateria, baixo, guitarra, piano e outros) em FLAC, na placa de vídeo."
-            else "Motor de separação não encontrado em ${Paths.engineRoot.path}.",
-            Modifier.width(720.dp), color = if (engineOk) Muted else Danger, fontSize = 13.sp,
-        )
+        Header(tr("Separação"))
+        EngineSection()
         Spacer(Modifier.height(6.dp))
-        Text("Músicas ficam em ${Paths.songs.path}", color = Muted, fontSize = 13.sp)
+        Text(tr("Músicas ficam em %s", Paths.songs.path), color = Muted, fontSize = 13.sp)
 
-        Header("Atalhos de teclado")
+        Header(tr("Atalhos de teclado"))
         listOf(
-            "Espaço" to "Tocar / pausar",
-            "← / →" to "Voltar / avançar 5 segundos",
-            "Home" to "Voltar ao começo",
-            "1 a 7" to "Mutar a faixa correspondente",
-            "M" to "Ligar / desligar o metrônomo",
-            "L" to "Repetir 4 compassos / tirar o loop",
-            "↑ / ↓" to "Volume geral",
-            "PgUp / PgDn" to "Música anterior / próxima da setlist",
-            "P" to "Modo palco (Esc sai)",
-            "Ctrl+E" to "Exportar",
+            tr("Espaço") to tr("Tocar / pausar"),
+            "← / →" to tr("Voltar / avançar 5 segundos"),
+            "Home" to tr("Voltar ao começo"),
+            tr("1 a 7") to tr("Mutar a faixa correspondente"),
+            "M" to tr("Ligar / desligar o metrônomo"),
+            "L" to tr("Repetir 4 compassos / tirar o loop"),
+            "↑ / ↓" to tr("Volume geral"),
+            "PgUp / PgDn" to tr("Música anterior / próxima da setlist"),
+            "P" to tr("Modo palco (Esc sai)"),
+            "Ctrl+E" to tr("Exportar"),
         ).forEach { (k, v) ->
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Tag(k, Modifier.width(100.dp))
@@ -144,6 +150,41 @@ fun SettingsScreen() {
             }
         }
         Spacer(Modifier.height(40.dp))
+    }
+}
+
+/** Status of the separation engine, with a button to download it ahead of the first song. */
+@Composable
+private fun EngineSection() {
+    val engine = SepEngine.location
+    var installed by remember { mutableStateOf(SepEngine.installed && SepEngine.modelsReady) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    val where = if (SepEngine.hasNvidia) tr("na placa de vídeo") else tr("no processador (sem placa NVIDIA a separação é bem mais lenta)")
+    Text(
+        when {
+            busy != null -> busy!!
+            installed -> tr("Motor de separação pronto: 7 faixas (voz, backing vocals, bateria, baixo, guitarra, piano e outros) em FLAC, %s.", where)
+            !engine.managed -> tr("Modelos ainda não baixados: são baixados na primeira separação.")
+            else -> tr("O motor de separação (cerca de 3 GB de bibliotecas e 1,6 GB de modelos) é baixado na primeira separação. Ele vai rodar %s.", where)
+        },
+        Modifier.width(720.dp), color = Muted, fontSize = 13.sp,
+    )
+    if (!installed && busy == null && Worker.current == null) {
+        Spacer(Modifier.height(8.dp))
+        Pill(tr("Baixar agora"), {
+            busy = Worker.stageLabel("libs")
+            thread(isDaemon = true) {
+                busy = runCatching {
+                    SepEngine.install { stage, f -> busy = "${Worker.stageLabel(stage)}: ${(f * 100).toInt()}%" }
+                    SepEngine.downloadModels { stage, f -> busy = "${Worker.stageLabel(stage)}: ${(f * 100).toInt()}%" }
+                }.exceptionOrNull()?.let { tr("Não foi possível baixar: %s", it.message) }
+                installed = SepEngine.installed && SepEngine.modelsReady
+            }
+        }, icon = Icons.Rounded.Download)
+    }
+    if (engine.managed && SepEngine.managedDir.exists()) {
+        Spacer(Modifier.height(6.dp))
+        Text(tr("Motor em %s", SepEngine.managedDir.path), color = Muted, fontSize = 13.sp)
     }
 }
 

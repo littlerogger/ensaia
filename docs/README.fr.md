@@ -124,11 +124,11 @@ Sur une RTX 3060, un morceau de 3 à 5 minutes prend 1 à 2 minutes. Le BPM et l
 Les versions prêtes à l'emploi sont sur la page [Releases](https://github.com/littlerogger/ensaia/releases) :
 
 - **Android :** `Ensaia-Android-x.y.z.apk`. Nécessite Android 8 ou plus récent avec un processeur 64 bits. Autorisez l'installation d'applications hors store quand Android le demande.
-- **Windows :** `Ensaia-Windows-x.y.z.zip`. Pour l'instant, l'application PC a besoin du moteur de séparation installé comme décrit dans [Compiler](#compiler). Sans lui, l'application s'ouvre et lit les morceaux déjà dans la bibliothèque, mais ne sépare pas de nouveaux morceaux.
+- **Windows :** `Ensaia-Setup-x.y.z.exe`. Il s'installe pour votre utilisateur seulement, sans droits d'administrateur, et se désinstalle dans Paramètres > Applications. L'installeur fait environ 100 Mo : le moteur de séparation (Python et bibliothèques, environ 3 Go) et les modèles (1,6 Go) sont téléchargés lors de la première séparation, avec la progression dans la file d'attente. Avec une carte NVIDIA, la séparation utilise la carte graphique ; sans elle, elle utilise le processeur et est beaucoup plus lente. L'application est en portugais, anglais et espagnol et suit la langue de Windows (modifiable dans les réglages).
 
 ## Compiler
 
-Prérequis : JDK 21, Android SDK (API 36), Python 3.14 et une carte NVIDIA avec CUDA pour le moteur du PC.
+Prérequis : JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) et [Inno Setup 6](https://jrsoftware.org/isinfo.php) pour l'installeur Windows, et Python 3.14 avec une carte NVIDIA pour travailler sur le moteur du PC.
 
 | Dossier | Contenu |
 |---|---|
@@ -141,11 +141,12 @@ Prérequis : JDK 21, Android SDK (API 36), Python 3.14 et une carte NVIDIA avec 
 1. Téléchargez le modèle HT-Demucs en ONNX (`htdemucs_fp16weights.onnx`, licence MIT) et enregistrez-le sous `android/app/src/main/assets/htdemucs.onnx`.
 2. `cd android && ./gradlew assembleDebug`
 
-**Moteur du PC :** suivez les commandes en haut de [`engine/requirements.txt`](../engine/requirements.txt). Les modèles se téléchargent tout seuls lors de la première séparation.
+**Moteur du PC :** l'application installée télécharge le moteur toute seule. Pour le développement, créez l'environnement avec les commandes en haut de [`engine/requirements.txt`](../engine/requirements.txt) dans `.tools/pyenv-sep` ; l'application lancée depuis le projet l'utilise, avec les modèles dans `.tools/sep-models`.
 
 **Application Windows**
-1. `cd desktop && ./gradlew createDistributable`
-2. Lancez `desktop/Instalar Ensaia.ps1`. Il installe l'application pour votre utilisateur, crée les raccourcis et la lance au démarrage de Windows.
+1. Placez `uv.exe` dans `.tools/uv/` et Inno Setup dans `.tools/innosetup/` (le JDK va dans `.tools/jdk-21.0.13+9`).
+2. Lancez `desktop/Gerar instalador.ps1 -Version x.y.z`. Il génère l'application et l'installeur dans `desktop/build/installer/` ; avec `-Install`, il l'installe aussi sur ce PC.
+3. Après avoir modifié des textes de l'application, lancez `python desktop/check-strings.py` pour vérifier que tout est traduit.
 
 ## Questions fréquentes
 

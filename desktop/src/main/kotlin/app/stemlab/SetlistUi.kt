@@ -58,9 +58,9 @@ fun SetlistsScreen() {
             Row(Modifier.padding(top = 24.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Setlists", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Pill("Nova setlist", { creating = true }, icon = Icons.Rounded.Add, primary = true)
+                Pill(tr("Nova setlist"), { creating = true }, icon = Icons.Rounded.Add, primary = true)
             }
-            if (lists.isEmpty()) Text("Crie uma setlist para tocar as músicas em ordem, como num show.", color = Muted)
+            if (lists.isEmpty()) Text(tr("Crie uma setlist para tocar as músicas em ordem, como num show."), color = Muted)
             LazyVerticalGrid(GridCells.Adaptive(190.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(lists, key = { it.id }) { l ->
@@ -70,12 +70,12 @@ fun SetlistsScreen() {
                         Text(l.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val here = l.songs.count { Library.get(it) != null }
                         val phoneOnly = l.songs.size - here
-                        Text("$here músicas" + if (phoneOnly > 0) " · $phoneOnly só no celular" else "", fontSize = 12.sp, color = Muted)
+                        Text(tr("%d músicas", here) + if (phoneOnly > 0) tr(" · %d só no celular", phoneOnly) else "", fontSize = 12.sp, color = Muted)
                     }
                 }
             }
         }
-        if (creating) NameDialog("Nova setlist", "") { name -> creating = false; name?.let { Nav.setlistId = Setlists.create(it).id } }
+        if (creating) NameDialog(tr("Nova setlist"), "") { name -> creating = false; name?.let { Nav.setlistId = Setlists.create(it).id } }
     }
 }
 
@@ -107,7 +107,7 @@ private fun SetlistDetail(l: Setlist) {
         Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
             Row(Modifier.padding(top = 20.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable { Nav.setlistId = null }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(28.dp))
+                    Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(28.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Collage(l.songs, Modifier.size(84.dp))
@@ -116,12 +116,12 @@ private fun SetlistDetail(l: Setlist) {
                     Text(l.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     val mins = items.sumOf { it.durationMs } / 60000
                     val phoneOnly = l.songs.size - items.size
-                    Text("${items.size} músicas · $mins min" + if (phoneOnly > 0) " · $phoneOnly separadas só no celular" else "", color = Muted)
+                    Text(tr("%d músicas · %d min", items.size, mins) + if (phoneOnly > 0) tr(" · %d separadas só no celular", phoneOnly) else "", color = Muted)
                 }
-                Pill("Tocar em ordem", { playable.firstOrNull()?.let { Playback.open(it, playable, l.name, play = true) } },
+                Pill(tr("Tocar em ordem"), { playable.firstOrNull()?.let { Playback.open(it, playable, l.name, play = true) } },
                     icon = Icons.Rounded.PlayArrow, primary = playable.isNotEmpty(), enabled = playable.isNotEmpty())
                 Spacer(Modifier.width(8.dp))
-                Pill("Adicionar músicas", { adding = true }, icon = Icons.Rounded.Add)
+                Pill(tr("Adicionar músicas"), { adding = true }, icon = Icons.Rounded.Add)
                 Spacer(Modifier.width(8.dp))
                 Pill("", { renaming = true }, icon = Icons.Rounded.Edit)
                 Spacer(Modifier.width(8.dp))
@@ -141,25 +141,25 @@ private fun SetlistDetail(l: Setlist) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(s.title, fontSize = 14.sp, color = if (current) Accent else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (s.status == "done") s.artist.ifEmpty { " " } else "Ainda processando", fontSize = 12.sp, color = Muted, maxLines = 1)
+                            Text(if (s.status == "done") s.artist.ifEmpty { " " } else tr("Ainda processando"), fontSize = 12.sp, color = Muted, maxLines = 1)
                         }
                         if (s.bpm > 0) { Tag("${Math.round(s.bpm)} BPM"); Spacer(Modifier.width(10.dp)) }
                         Text(if (s.durationMs > 0) fmtSec(s.durationMs / 1000) else "–", Modifier.width(50.dp), fontSize = 13.sp, color = Muted)
-                        IconBtn(Icons.Rounded.KeyboardArrowUp, "Subir", i > 0) { Setlists.move(l.id, l.songs.indexOf(s.id), l.songs.indexOf(items[i - 1].id)) }
-                        IconBtn(Icons.Rounded.KeyboardArrowDown, "Descer", i < items.size - 1) { Setlists.move(l.id, l.songs.indexOf(s.id), l.songs.indexOf(items[i + 1].id)) }
-                        IconBtn(Icons.Rounded.Close, "Tirar da setlist") { Setlists.removeSong(l.id, s.id) }
+                        IconBtn(Icons.Rounded.KeyboardArrowUp, tr("Subir"), i > 0) { Setlists.move(l.id, l.songs.indexOf(s.id), l.songs.indexOf(items[i - 1].id)) }
+                        IconBtn(Icons.Rounded.KeyboardArrowDown, tr("Descer"), i < items.size - 1) { Setlists.move(l.id, l.songs.indexOf(s.id), l.songs.indexOf(items[i + 1].id)) }
+                        IconBtn(Icons.Rounded.Close, tr("Tirar da setlist")) { Setlists.removeSong(l.id, s.id) }
                     }
                 }
             }
         }
-        if (renaming) NameDialog("Renomear setlist", l.name) { name -> renaming = false; name?.let { Setlists.rename(l.id, it) } }
-        if (deleting) Modal("Excluir setlist", { deleting = false }) {
-            Text("A setlist \"${l.name}\" será apagada. As músicas continuam na biblioteca.", color = Muted)
+        if (renaming) NameDialog(tr("Renomear setlist"), l.name) { name -> renaming = false; name?.let { Setlists.rename(l.id, it) } }
+        if (deleting) Modal(tr("Excluir setlist"), { deleting = false }) {
+            Text(tr("A setlist \"%s\" será apagada. As músicas continuam na biblioteca.", l.name), color = Muted)
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Pill("Cancelar", { deleting = false })
+                Pill(tr("Cancelar"), { deleting = false })
                 Spacer(Modifier.width(8.dp))
-                Pill("Excluir", { deleting = false; Nav.setlistId = null; Setlists.delete(l.id) }, icon = Icons.Rounded.Delete)
+                Pill(tr("Excluir"), { deleting = false; Nav.setlistId = null; Setlists.delete(l.id) }, icon = Icons.Rounded.Delete)
             }
         }
         if (adding) AddSongsDialog(l) { adding = false }
@@ -171,8 +171,8 @@ private fun AddSongsDialog(l: Setlist, onClose: () -> Unit) {
     val songs by Library.songs.collectAsState()
     var filter by remember { mutableStateOf("") }
     val current = Setlists.get(l.id) ?: l
-    Modal("Adicionar músicas", onClose, width = 560.dp) {
-        SearchField(filter, "Filtrar", { filter = it }, Modifier.fillMaxWidth())
+    Modal(tr("Adicionar músicas"), onClose, width = 560.dp) {
+        SearchField(filter, tr("Filtrar"), { filter = it }, Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.height(420.dp)) {
             itemsIndexed(songs.filter { filter.isBlank() || it.title.contains(filter, true) || it.artist.contains(filter, true) }, key = { _, s -> s.id }) { _, s ->
@@ -185,12 +185,12 @@ private fun AddSongsDialog(l: Setlist, onClose: () -> Unit) {
                     Cover(coverPath(s.id), Modifier.size(36.dp), 6.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(s.title, Modifier.weight(1f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (has) "Na setlist" else "Adicionar", fontSize = 12.sp, color = if (has) Accent else Muted)
+                    Text(if (has) tr("Na setlist") else tr("Adicionar"), fontSize = 12.sp, color = if (has) Accent else Muted)
                 }
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill("Pronto", onClose, primary = true) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill(tr("Pronto"), onClose, primary = true) }
     }
 }
 
@@ -198,12 +198,12 @@ private fun AddSongsDialog(l: Setlist, onClose: () -> Unit) {
 fun NameDialog(title: String, initial: String, onDone: (String?) -> Unit) {
     var name by remember { mutableStateOf(initial) }
     Modal(title, { onDone(null) }) {
-        SearchField(name, "Nome", { name = it }, Modifier.fillMaxWidth()) { if (name.isNotBlank()) onDone(name.trim()) }
+        SearchField(name, tr("Nome"), { name = it }, Modifier.fillMaxWidth()) { if (name.isNotBlank()) onDone(name.trim()) }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Pill("Cancelar", { onDone(null) })
+            Pill(tr("Cancelar"), { onDone(null) })
             Spacer(Modifier.width(8.dp))
-            Pill("Salvar", { if (name.isNotBlank()) onDone(name.trim()) }, primary = true)
+            Pill(tr("Salvar"), { if (name.isNotBlank()) onDone(name.trim()) }, primary = true)
         }
     }
 }

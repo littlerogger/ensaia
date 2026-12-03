@@ -124,11 +124,11 @@ RTX 3060 の場合、3〜5 分の曲で 1〜2 分かかります。BPM と拍は
 ビルド済みのファイルは [Releases](https://github.com/littlerogger/ensaia/releases) ページにあります。
 
 - **Android:** `Ensaia-Android-x.y.z.apk`。64 ビットプロセッサ搭載の Android 8 以降が必要です。Android に聞かれたら、ストア以外からのアプリのインストールを許可してください。
-- **Windows:** `Ensaia-Windows-x.y.z.zip`。現時点では、PC 版を使うには [ビルド](#ビルド) の手順で分離エンジンをインストールしておく必要があります。エンジンがなくてもアプリは起動し、ライブラリにある曲は再生できますが、新しい曲は分離できません。
+- **Windows:** `Ensaia-Setup-x.y.z.exe`。管理者権限なしで現在のユーザーにだけインストールされ、設定 > アプリ からアンインストールできます。インストーラーは約 100 MB です。分離エンジン(Python とライブラリ、約 3 GB)とモデル(1.6 GB)は最初の分離時にダウンロードされ、進行状況はキューに表示されます。NVIDIA のグラフィックカードがあればそれを使い、なければプロセッサで分離するのでかなり遅くなります。アプリはポルトガル語・英語・スペイン語に対応し、Windows の言語に合わせて表示されます(設定で変更できます)。
 
 ## ビルド
 
-必要なもの: JDK 21、Android SDK(API 36)、Python 3.14、PC エンジン用に CUDA 対応の NVIDIA GPU。
+必要なもの: JDK 21、Android SDK(API 36)、Windows インストーラー用の [uv](https://github.com/astral-sh/uv) と [Inno Setup 6](https://jrsoftware.org/isinfo.php)、PC エンジンの開発には Python 3.14 と NVIDIA GPU。
 
 | フォルダ | 内容 |
 |---|---|
@@ -141,11 +141,12 @@ RTX 3060 の場合、3〜5 分の曲で 1〜2 分かかります。BPM と拍は
 1. HT-Demucs の ONNX モデル(`htdemucs_fp16weights.onnx`、MIT ライセンス)をダウンロードし、`android/app/src/main/assets/htdemucs.onnx` として保存します。
 2. `cd android && ./gradlew assembleDebug`
 
-**PC エンジン:** [`engine/requirements.txt`](../engine/requirements.txt) の冒頭にあるコマンドに従ってください。モデルは最初の分離時に自動でダウンロードされます。
+**PC エンジン:** インストールしたアプリはエンジンを自動でダウンロードします。開発する場合は [`engine/requirements.txt`](../engine/requirements.txt) の冒頭にあるコマンドで `.tools/pyenv-sep` に環境を作ってください。プロジェクト内から起動したアプリはその環境と `.tools/sep-models` のモデルを使います。
 
 **Windows アプリ**
-1. `cd desktop && ./gradlew createDistributable`
-2. `desktop/Instalar Ensaia.ps1` を実行します。ユーザー用にアプリをインストールし、ショートカットを作成して、Windows と一緒に起動するよう設定します。
+1. `uv.exe` を `.tools/uv/` に、Inno Setup を `.tools/innosetup/` に置きます(JDK は `.tools/jdk-21.0.13+9`)。
+2. `desktop/Gerar instalador.ps1 -Version x.y.z` を実行します。アプリとインストーラーが `desktop/build/installer/` に作られます。`-Install` を付けるとこの PC にもインストールします。
+3. アプリの文言を変えたら `python desktop/check-strings.py` を実行し、すべて翻訳されているか確認します。
 
 ## よくある質問
 

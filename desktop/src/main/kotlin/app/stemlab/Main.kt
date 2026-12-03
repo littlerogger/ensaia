@@ -53,13 +53,15 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 
-enum class Screen(val label: String, val icon: ImageVector) {
-    Player("Tocando", Icons.Rounded.Tune),
-    Library("Biblioteca", Icons.Rounded.LibraryMusic),
-    Setlists("Setlists", Icons.Rounded.QueueMusic),
-    Queue("Fila", Icons.Rounded.Download),
-    Search("Buscar", Icons.Rounded.Search),
-    Settings("Configurações", Icons.Rounded.Settings),
+enum class Screen(private val pt: String, val icon: ImageVector) {
+    Player(tk("Tocando"), Icons.Rounded.Tune),
+    Library(tk("Biblioteca"), Icons.Rounded.LibraryMusic),
+    Setlists(tk("Setlists"), Icons.Rounded.QueueMusic),
+    Queue(tk("Fila"), Icons.Rounded.Download),
+    Search(tk("Buscar"), Icons.Rounded.Search),
+    Settings(tk("Configurações"), Icons.Rounded.Settings);
+
+    val label: String get() = tr(pt)
 }
 
 /** Navigation shared by the screens. */
@@ -113,7 +115,7 @@ fun main(args: Array<String>) {
             visible = true
             java.awt.EventQueue.invokeLater { state.isMinimized = false }
             if (wasHidden) trayState.sendNotification(
-                androidx.compose.ui.window.Notification("Um celular quer se conectar", "Abra o Ensaia para permitir ou recusar."),
+                androidx.compose.ui.window.Notification(tr("Um celular quer se conectar"), tr("Abra o Ensaia para permitir ou recusar.")),
             )
         }
         fun quit() { Playback.save(); exitApplication() }
@@ -124,9 +126,9 @@ fun main(args: Array<String>) {
             tooltip = "Ensaia",
             onAction = { visible = true; state.isMinimized = false },
             menu = {
-                Item("Abrir Ensaia", onClick = { visible = true; state.isMinimized = false })
+                Item(tr("Abrir Ensaia"), onClick = { visible = true; state.isMinimized = false })
                 Separator()
-                Item("Sair", onClick = ::quit)
+                Item(tr("Sair"), onClick = ::quit)
             },
         )
         Window(
@@ -138,8 +140,8 @@ fun main(args: Array<String>) {
                     toldAboutTray = true
                     trayState.sendNotification(
                         androidx.compose.ui.window.Notification(
-                            "O Ensaia continua aberto",
-                            "Ele fica perto do relógio para o celular sincronizar. Para fechar de vez, use \"Sair\" no ícone.",
+                            tr("O Ensaia continua aberto"),
+                            tr("Ele fica perto do relógio para o celular sincronizar. Para fechar de vez, use \"Sair\" no ícone."),
                         ),
                     )
                 }
@@ -246,7 +248,7 @@ fun App() {
                     Modifier.clip(RoundedCornerShape(12.dp)).background(Surface).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("Abrindo ${loading.first}", fontSize = 16.sp)
+                    Text(tr("Abrindo %s", loading.first), fontSize = 16.sp)
                     Spacer(Modifier.height(12.dp))
                     androidx.compose.material3.LinearProgressIndicator(
                         progress = { loading.second }, modifier = Modifier.width(260.dp), color = Accent, trackColor = Panel,
@@ -299,13 +301,13 @@ private fun NavRail() {
 private fun EmptyPlayer() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Nenhuma música aberta", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Nenhuma música aberta"), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Text("Escolha uma música na biblioteca ou busque uma nova.", color = Muted)
+            Text(tr("Escolha uma música na biblioteca ou busque uma nova."), color = Muted)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill("Biblioteca", { Nav.screen = Screen.Library }, icon = Icons.Rounded.LibraryMusic)
-                Pill("Buscar música", { Nav.screen = Screen.Search }, icon = Icons.Rounded.Search, primary = true)
+                Pill(tr("Biblioteca"), { Nav.screen = Screen.Library }, icon = Icons.Rounded.LibraryMusic)
+                Pill(tr("Buscar música"), { Nav.screen = Screen.Search }, icon = Icons.Rounded.Search, primary = true)
             }
         }
     }

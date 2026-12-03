@@ -124,11 +124,11 @@ Auf einer RTX 3060 braucht ein Song von 3 bis 5 Minuten 1 bis 2 Minuten. BPM und
 Fertige Versionen gibt es auf der Seite [Releases](https://github.com/littlerogger/ensaia/releases):
 
 - **Android:** `Ensaia-Android-x.y.z.apk`. Benötigt Android 8 oder neuer mit 64-Bit-Prozessor. Erlaube die Installation von Apps außerhalb des Stores, wenn Android danach fragt.
-- **Windows:** `Ensaia-Windows-x.y.z.zip`. Vorerst braucht die PC-App die Trenn-Engine, installiert wie unter [Bauen](#bauen) beschrieben. Ohne sie öffnet die App und spielt Songs aus der Bibliothek, trennt aber keine neuen.
+- **Windows:** `Ensaia-Setup-x.y.z.exe`. Wird nur für deinen Benutzer installiert, ohne Administratorrechte, und lässt sich unter Einstellungen > Apps deinstallieren. Der Installer ist etwa 100 MB groß: Die Trenn-Engine (Python und Bibliotheken, etwa 3 GB) und die Modelle (1,6 GB) werden bei der ersten Trennung heruntergeladen, mit Fortschritt in der Warteschlange. Mit einer NVIDIA-Karte läuft die Trennung auf der Grafikkarte, ohne auf dem Prozessor und deutlich langsamer. Die App gibt es auf Portugiesisch, Englisch und Spanisch; sie folgt der Windows-Sprache (in den Einstellungen änderbar).
 
 ## Bauen
 
-Voraussetzungen: JDK 21, Android SDK (API 36), Python 3.14 und eine NVIDIA-Grafikkarte mit CUDA für die PC-Engine.
+Voraussetzungen: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) und [Inno Setup 6](https://jrsoftware.org/isinfo.php) für den Windows-Installer sowie Python 3.14 mit einer NVIDIA-Grafikkarte, um an der PC-Engine zu arbeiten.
 
 | Ordner | Inhalt |
 |---|---|
@@ -141,11 +141,12 @@ Voraussetzungen: JDK 21, Android SDK (API 36), Python 3.14 und eine NVIDIA-Grafi
 1. Lade das HT-Demucs-ONNX-Modell (`htdemucs_fp16weights.onnx`, MIT-Lizenz) herunter und speichere es als `android/app/src/main/assets/htdemucs.onnx`.
 2. `cd android && ./gradlew assembleDebug`
 
-**PC-Engine:** folge den Befehlen oben in [`engine/requirements.txt`](../engine/requirements.txt). Die Modelle werden bei der ersten Trennung automatisch heruntergeladen.
+**PC-Engine:** Die installierte App lädt die Engine selbst herunter. Zum Entwickeln erstelle die Umgebung mit den Befehlen oben in [`engine/requirements.txt`](../engine/requirements.txt) in `.tools/pyenv-sep`; die aus dem Projekt gestartete App nutzt sie und die Modelle in `.tools/sep-models`.
 
 **Windows-App**
-1. `cd desktop && ./gradlew createDistributable`
-2. Führe `desktop/Instalar Ensaia.ps1` aus. Es installiert die App für deinen Benutzer, legt Verknüpfungen an und startet sie mit Windows.
+1. Lege `uv.exe` in `.tools/uv/` und Inno Setup in `.tools/innosetup/` ab (das JDK liegt in `.tools/jdk-21.0.13+9`).
+2. Führe `desktop/Gerar instalador.ps1 -Version x.y.z` aus. Es baut die App und den Installer in `desktop/build/installer/`; mit `-Install` wird er auch auf diesem PC installiert.
+3. Nach Änderungen an Texten der App führe `python desktop/check-strings.py` aus, um zu prüfen, ob alles übersetzt ist.
 
 ## Häufige Fragen
 

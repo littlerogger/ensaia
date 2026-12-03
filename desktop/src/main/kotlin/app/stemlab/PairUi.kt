@@ -35,19 +35,19 @@ import java.util.Date
 fun PairRequestDialog() {
     val pending by Devices.pending.collectAsState()
     val r = pending.firstOrNull() ?: return
-    Modal("Conectar um celular", { Devices.decide(r.id, false) }) {
+    Modal(tr("Conectar um celular"), { Devices.decide(r.id, false) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.PhoneAndroid, null, Modifier.size(28.dp), tint = Accent)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(r.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("no endereço ${r.address}", fontSize = 12.sp, color = Muted)
+                Text(tr("no endereço %s", r.address), fontSize = 12.sp, color = Muted)
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Este celular quer ver sua biblioteca, baixar músicas e sincronizar setlists e configurações.", color = Muted, fontSize = 13.sp)
+        Text(tr("Este celular quer ver sua biblioteca, baixar músicas e sincronizar setlists e configurações."), color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
-        Text("Confira se o celular mostra o mesmo código:", fontSize = 13.sp)
+        Text(tr("Confira se o celular mostra o mesmo código:"), fontSize = 13.sp)
         Spacer(Modifier.height(6.dp))
         Text(
             r.code.toCharArray().joinToString("  "),
@@ -56,21 +56,21 @@ fun PairRequestDialog() {
         )
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Pill("Recusar", { Devices.decide(r.id, false) }, icon = Icons.Rounded.Close)
+            Pill(tr("Recusar"), { Devices.decide(r.id, false) }, icon = Icons.Rounded.Close)
             Spacer(Modifier.width(8.dp))
-            Pill("Permitir", { Devices.decide(r.id, true) }, icon = Icons.Rounded.Check, primary = true)
+            Pill(tr("Permitir"), { Devices.decide(r.id, true) }, icon = Icons.Rounded.Check, primary = true)
         }
     }
 }
 
-private val seenFmt = SimpleDateFormat("dd/MM/yyyy HH:mm")
+private fun seenFmt() = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, I18n.locale)
 
 /** List of allowed phones for the Settings screen. */
 @Composable
 fun PairedDevicesList() {
     val list by Devices.approved.collectAsState()
     if (list.isEmpty()) {
-        Text("Nenhum celular conectado ainda. Abra o Ensaia no celular, no mesmo Wi-Fi, e toque no nome deste computador.",
+        Text(tr("Nenhum celular conectado ainda. Abra o Ensaia no celular, no mesmo Wi-Fi, e toque no nome deste computador."),
             Modifier.width(720.dp), color = Muted, fontSize = 13.sp)
         return
     }
@@ -83,9 +83,9 @@ fun PairedDevicesList() {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(d.name, fontSize = 14.sp)
-                Text("Último contato: ${if (d.lastSeen > 0) seenFmt.format(Date(d.lastSeen)) else "–"}", fontSize = 12.sp, color = Muted)
+                Text(tr("Último contato: %s", if (d.lastSeen > 0) seenFmt().format(Date(d.lastSeen)) else "–"), fontSize = 12.sp, color = Muted)
             }
-            Pill("Remover", { Devices.remove(d.id) }, icon = Icons.Rounded.Delete)
+            Pill(tr("Remover"), { Devices.remove(d.id) }, icon = Icons.Rounded.Delete)
         }
     }
 }

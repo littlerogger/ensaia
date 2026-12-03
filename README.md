@@ -122,11 +122,11 @@ Numa RTX 3060, uma música de 3 a 5 minutos leva de 1 a 2 minutos. O BPM e as ba
 As versões prontas ficam na página de [Releases](https://github.com/littlerogger/ensaia/releases):
 
 - **Android:** `Ensaia-Android-x.y.z.apk`. Precisa de Android 8 ou mais novo, com processador de 64 bits. Permita a instalação de apps fora da loja quando o Android pedir.
-- **Windows:** `Ensaia-Windows-x.y.z.zip`. Por enquanto o app do PC precisa do motor de separação instalado como descrito em [Compilar](#compilar). Sem ele, o app abre e toca as músicas que já estão na biblioteca, mas não separa músicas novas.
+- **Windows:** `Ensaia-Setup-x.y.z.exe`. Instala só para o seu usuário, sem pedir administrador, e pode ser desinstalado em Configurações > Apps. O instalador tem uns 100 MB: o motor de separação (Python e bibliotecas, cerca de 3 GB) e os modelos (1,6 GB) são baixados na primeira separação, com o progresso na fila. Com placa NVIDIA a separação usa a placa de vídeo; sem ela, usa o processador e fica bem mais lenta. O app está em português, inglês e espanhol e segue o idioma do Windows (dá para trocar em Configurações).
 
 ## Compilar
 
-Requisitos: JDK 21, Android SDK (API 36), Python 3.14 e uma placa NVIDIA com CUDA para o motor do PC.
+Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) e [Inno Setup 6](https://jrsoftware.org/isinfo.php) para o instalador do Windows, e Python 3.14 com uma placa NVIDIA para desenvolver o motor do PC.
 
 | Pasta | O que é |
 |---|---|
@@ -139,11 +139,12 @@ Requisitos: JDK 21, Android SDK (API 36), Python 3.14 e uma placa NVIDIA com CUD
 1. Baixe o modelo HT-Demucs em ONNX (`htdemucs_fp16weights.onnx`, licença MIT) e salve como `android/app/src/main/assets/htdemucs.onnx`.
 2. `cd android && ./gradlew assembleDebug`
 
-**Motor do PC:** siga os comandos no topo de [`engine/requirements.txt`](engine/requirements.txt). Os modelos são baixados sozinhos na primeira separação.
+**Motor do PC:** o app instalado baixa o motor sozinho. Para desenvolver, crie o ambiente com os comandos no topo de [`engine/requirements.txt`](engine/requirements.txt) em `.tools/pyenv-sep`; o app rodado de dentro do projeto usa esse ambiente e os modelos em `.tools/sep-models`.
 
 **App do Windows**
-1. `cd desktop && ./gradlew createDistributable`
-2. Rode `desktop/Instalar Ensaia.ps1`. Ele instala o app para o seu usuário, cria os atalhos e configura o app para abrir junto com o Windows.
+1. Ponha o `uv.exe` em `.tools/uv/` e o Inno Setup em `.tools/innosetup/` (o JDK fica em `.tools/jdk-21.0.13+9`).
+2. Rode `desktop/Gerar instalador.ps1 -Version x.y.z`. Ele gera o app e o instalador em `desktop/build/installer/`; com `-Install`, já instala neste PC.
+3. Depois de mudar textos do app, rode `python desktop/check-strings.py` para conferir se tudo tem tradução.
 
 ## Perguntas frequentes
 

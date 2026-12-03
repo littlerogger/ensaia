@@ -10,7 +10,6 @@ object Worker {
     private val pending = HashSet<String>()
     @Volatile var current: String? = null
         private set
-    @Volatile private var process: Process? = null
 
     fun start() {
         Library.songs.value.filter { it.status == "queued" }.sortedBy { it.createdAt }.forEach { enqueue(it.id) }
@@ -33,7 +32,7 @@ object Worker {
     fun cancel(id: String) {
         queue.remove(id)
         synchronized(pending) { pending.remove(id) }
-        if (current == id) process?.destroyForcibly()
+        if (current == id) { SepEngine.cancelInstall(); SepEngine.kill() }
     }
 
     private fun report(id: String, stage: String, f: Float) = Library.setProgress(id, stage, f.coerceIn(0f, 1f))
@@ -44,12 +43,14 @@ object Worker {
         try {
             song = song.copy(status = "processing", error = null)
             Library.save(song)
+            // Load the models while the song downloads.
+            runCatching { SepEngine.warmUp() }
             val source = Library.source(id)
             if (!source.exists()) {
-                val url = song.url ?: error("Arquivo de áudio não encontrado")
-                report(id, "Baixando", 0f)
+                val url = song.url ?: error(tr("Arquivo de áudio não encontrado"))
+                report(id, tr("Baixando"), 0f)
                 val part = File(dir, "source.part")
-                YouTube.download(url, part) { report(id, "Baixando", it) }
+                YouTube.download(url, part) { report(id, tr("Baixando"), it) }
                 part.renameTo(source)
             }
             val cover = File(dir, Library.COVER)
@@ -57,12 +58,12 @@ object Worker {
             separate(id, source, dir)
             if (Library.get(id) == null) return // deleted meanwhile
             val stems = ALL_STEMS.map { it.id }.filter { File(dir, "$it.flac").exists() }
-            if (stems.isEmpty()) error("A separação não gerou faixas")
+            if (stems.isEmpty()) error(tr("A separação não gerou faixas"))
             song = song.copy(stems = stems)
-            report(id, "Preparando faixas", 0f)
-            StemCache.prepare(song) { report(id, "Preparando faixas", it) }
+            report(id, tr("Preparando faixas"), 0f)
+            StemCache.prepare(song) { report(id, tr("Preparando faixas"), it) }
             val frames = StemCache.pcm(id, stems.first()).length() / 4
-            report(id, "Analisando batidas", 0f)
+            report(id, tr("Analisando batidas"), 0f)
             val bpm = runCatching { Beats.analyze(song).bpm }.getOrDefault(0f)
             source.delete()
             Library.save(song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, bpm = bpm, error = null))
@@ -74,32 +75,20 @@ object Worker {
     }
 
     private fun separate(id: String, source: File, out: File) {
-        val root = Paths.engineRoot
-        val python = File(root, ".tools/pyenv-sep/Scripts/python.exe")
-        val script = File(root, "engine/engine.py")
-        if (!python.exists() || !script.exists()) error("Motor de separação não encontrado em ${root.path}")
-        report(id, "Carregando modelos", 0f)
-        val pb = ProcessBuilder(python.path, "-u", script.path, source.path, out.path).redirectErrorStream(true)
-        pb.environment()["PYTHONIOENCODING"] = "utf-8"
-        val p = pb.start()
-        process = p
-        val tail = ArrayDeque<String>()
-        try {
-            p.inputStream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
-                if (line.startsWith("PROGRESS ")) {
-                    val parts = line.removePrefix("PROGRESS ").split(" ", limit = 2)
-                    val f = parts[0].toFloatOrNull() ?: 0f
-                    val label = parts.getOrNull(1)?.substringBefore(" t=") ?: "Separando"
-                    report(id, label, f)
-                } else if (line.isNotBlank()) {
-                    tail.addLast(line)
-                    if (tail.size > 8) tail.removeFirst()
-                }
-            }
-            val code = p.waitFor()
-            if (code != 0) error("Erro na separação: ${tail.lastOrNull { "Error" in it } ?: tail.lastOrNull() ?: "código $code"}")
-        } finally {
-            process = null
-        }
+        if (!SepEngine.installed) SepEngine.install { stage, f -> report(id, stageLabel(stage), f) }
+        SepEngine.separate(source, out) { stage, f -> report(id, stageLabel(stage), f) }
+    }
+
+    /** Text shown for each step the engine reports. */
+    fun stageLabel(stage: String): String = when (stage) {
+        "libs" -> tr("Baixando o motor de separação (só na primeira vez)")
+        "download" -> tr("Baixando os modelos (só na primeira vez)")
+        "load" -> tr("Carregando modelos")
+        "decode" -> tr("Lendo áudio")
+        "vocals" -> tr("Separando a voz")
+        "backing" -> tr("Separando os backing vocals")
+        "instruments" -> tr("Separando os instrumentos")
+        "save" -> tr("Salvando as faixas")
+        else -> tr("Separando")
     }
 }

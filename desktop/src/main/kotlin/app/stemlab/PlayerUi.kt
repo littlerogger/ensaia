@@ -122,16 +122,16 @@ fun PlayerScreen() {
                 }
                 e.grid?.let { Tag("${it.bpm.roundToInt()} BPM") }
                 Spacer(Modifier.width(8.dp))
-                Tag("${song.stems.size} faixas")
+                Tag(tr("%d faixas", song.stems.size))
                 Spacer(Modifier.width(14.dp))
-                Pill("Exportar", { Nav.export = true }, icon = Icons.Rounded.FileDownload)
+                Pill(tr("Exportar"), { Nav.export = true }, icon = Icons.Rounded.FileDownload)
                 Spacer(Modifier.width(8.dp))
-                Pill("Modo palco", { Nav.stage = true }, icon = Icons.Rounded.Fullscreen)
+                Pill(tr("Modo palco"), { Nav.stage = true }, icon = Icons.Rounded.Fullscreen)
             }
             // Ruler
             Row(Modifier.fillMaxWidth().height(34.dp).background(HeaderBg)) {
                 Box(Modifier.width(HEADER_W).fillMaxHeight().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                    Text("Compassos", fontSize = 12.sp, color = Muted)
+                    Text(tr("Compassos"), fontSize = 12.sp, color = Muted)
                 }
                 Ruler(e, live.pos, total, Modifier.weight(1f).fillMaxHeight()) { touched() }
             }
@@ -332,7 +332,7 @@ private fun MetronomeLane(e: PlayerEngine, pos: Long, total: Long, onChanged: ()
         ) {
             Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { StemIcon("metronome", if (e.metroOn) Accent else Muted) }
             Spacer(Modifier.width(8.dp))
-            Text("Metrônomo", Modifier.weight(1f), fontSize = 13.sp)
+            Text(tr("Metrônomo"), Modifier.weight(1f), fontSize = 13.sp)
             ThinSlider(e.metroGain, { e.metroGain = it; onChanged() }, Modifier.width(70.dp), color = Accent, dim = !e.metroOn)
             Spacer(Modifier.width(6.dp))
             MiniToggle(if (e.metroOn) "On" else "Off", e.metroOn, Accent) { e.metroOn = !e.metroOn; onChanged() }
@@ -363,7 +363,7 @@ fun TransportBar() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (e == null || song == null) {
-            Text("Nenhuma música tocando", color = Muted, fontSize = 13.sp)
+            Text(tr("Nenhuma música tocando"), color = Muted, fontSize = 13.sp)
             return@Row
         }
         val live = rememberLive(e)
@@ -381,7 +381,7 @@ fun TransportBar() {
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundIcon(Icons.Rounded.SkipPrevious, "Anterior") {
+                RoundIcon(Icons.Rounded.SkipPrevious, tr("Anterior")) {
                     if (e.position > SAMPLE_RATE * 3L || Playback.prevId() == null) e.seek(0) else Playback.skip(false)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -389,10 +389,10 @@ fun TransportBar() {
                     Modifier.size(44.dp).clip(CircleShape).background(Accent).clickable { e.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(if (live.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Tocar", Modifier.size(28.dp), tint = Color(0xFF06343A))
+                    Icon(if (live.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(28.dp), tint = Color(0xFF06343A))
                 }
                 Spacer(Modifier.width(10.dp))
-                RoundIcon(Icons.Rounded.SkipNext, "Próxima", enabled = Playback.nextId() != null) { Playback.skip(true) }
+                RoundIcon(Icons.Rounded.SkipNext, tr("Próxima"), enabled = Playback.nextId() != null) { Playback.skip(true) }
                 Spacer(Modifier.width(10.dp))
                 val looping = e.loopA in 0 until e.loopB
                 RoundIcon(Icons.Rounded.Repeat, "Loop", tint = if (looping) Accent else Muted) {
@@ -417,12 +417,12 @@ fun TransportBar() {
         Row(Modifier.width(520.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             MetronomeButton(e) { touched() }
             Spacer(Modifier.width(10.dp))
-            Stepper("Tom", if (e.params.semitones > 0) "+${e.params.semitones}" else "${e.params.semitones}", e.params.semitones != 0,
+            Stepper(tr("Tom"), if (e.params.semitones > 0) "+${e.params.semitones}" else "${e.params.semitones}", e.params.semitones != 0,
                 onMinus = { if (e.params.semitones > -12) { e.params.semitones--; e.paramsChanged(); touched() } },
                 onPlus = { if (e.params.semitones < 12) { e.params.semitones++; e.paramsChanged(); touched() } },
                 onReset = { e.params.semitones = 0; e.paramsChanged(); touched() })
             Spacer(Modifier.width(10.dp))
-            Stepper("Velocidade", "${(e.params.speed * 100).roundToInt()}%", e.params.speed != 1f,
+            Stepper(tr("Velocidade"), "${(e.params.speed * 100).roundToInt()}%", e.params.speed != 1f,
                 onMinus = { if (e.params.speed > 0.51f) { e.params.speed = ((e.params.speed - 0.05f) * 100).roundToInt() / 100f; e.paramsChanged(); touched() } },
                 onPlus = { if (e.params.speed < 1.49f) { e.params.speed = ((e.params.speed + 0.05f) * 100).roundToInt() / 100f; e.paramsChanged(); touched() } },
                 onReset = { e.params.speed = 1f; e.paramsChanged(); touched() })
@@ -450,14 +450,14 @@ private fun Stepper(label: String, value: String, changed: Boolean, onMinus: () 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(30.dp).clickable(onClick = onMinus), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Remove, "Diminuir", Modifier.size(16.dp))
+                Icon(Icons.Rounded.Remove, tr("Diminuir"), Modifier.size(16.dp))
             }
             Text(
                 value, Modifier.width(48.dp).clickable(enabled = changed, onClick = onReset),
                 fontSize = 13.sp, color = if (changed) Accent else Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Box(Modifier.size(30.dp).clickable(onClick = onPlus), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, "Aumentar", Modifier.size(16.dp))
+                Icon(Icons.Rounded.Add, tr("Aumentar"), Modifier.size(16.dp))
             }
         }
     }
@@ -474,29 +474,29 @@ private fun MetronomeButton(e: PlayerEngine, onChanged: () -> Unit) {
         ) {
             MetronomeIcon(if (e.metroOn) Accent else Color.White, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(e.grid?.let { "${it.bpm.roundToInt()} BPM" } ?: "Metrônomo", fontSize = 13.sp)
+            Text(e.grid?.let { "${it.bpm.roundToInt()} BPM" } ?: tr("Metrônomo"), fontSize = 13.sp)
         }
         DropdownMenu(open, { open = false }, Modifier.background(Surface).width(280.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Metrônomo", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Pill(if (e.metroOn) "Ligado" else "Desligado", { e.metroOn = !e.metroOn; onChanged() }, active = e.metroOn)
+                    Text(tr("Metrônomo"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Pill(if (e.metroOn) tr("Ligado") else tr("Desligado"), { e.metroOn = !e.metroOn; onChanged() }, active = e.metroOn)
                 }
-                if (e.grid == null) Text("Batidas ainda não detectadas nesta música.", fontSize = 12.sp, color = Muted)
+                if (e.grid == null) Text(tr("Batidas ainda não detectadas nesta música."), fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(10.dp))
-                Text("Volume", fontSize = 12.sp, color = Muted)
+                Text(tr("Volume"), fontSize = 12.sp, color = Muted)
                 ThinSlider(e.metroGain, { e.metroGain = it; onChanged() }, Modifier.fillMaxWidth(), color = Accent)
                 Spacer(Modifier.height(10.dp))
-                Text("Batidas", fontSize = 12.sp, color = Muted)
+                Text(tr("Batidas"), fontSize = 12.sp, color = Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.5f to "Metade", 1f to "Normal", 2f to "Dobro").forEach { (v, l) ->
+                    listOf(0.5f to tr("Metade"), 1f to "Normal", 2f to tr("Dobro")).forEach { (v, l) ->
                         Pill(l, { e.setSub(v); onChanged() }, active = e.metroSub == v)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Contagem antes de começar", fontSize = 12.sp, color = Muted)
+                Text(tr("Contagem antes de começar"), fontSize = 12.sp, color = Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0 to "Não", 1 to "4", 2 to "8").forEach { (v, l) ->
+                    listOf(0 to tr("Não"), 1 to "4", 2 to "8").forEach { (v, l) ->
                         Pill(l, { e.countIn = v; onChanged() }, active = e.countIn == v)
                     }
                 }

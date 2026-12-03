@@ -124,11 +124,11 @@ On an RTX 3060, a 3 to 5 minute song takes 1 to 2 minutes. BPM and beats are det
 Ready-made builds are on the [Releases](https://github.com/littlerogger/ensaia/releases) page:
 
 - **Android:** `Ensaia-Android-x.y.z.apk`. Needs Android 8 or newer with a 64-bit processor. Allow installing apps from outside the store when Android asks.
-- **Windows:** `Ensaia-Windows-x.y.z.zip`. For now the PC app needs the separation engine installed as described in [Build](#build). Without it, the app opens and plays songs already in the library, but cannot separate new ones.
+- **Windows:** `Ensaia-Setup-x.y.z.exe`. It installs for your user only, without asking for administrator rights, and can be uninstalled in Settings > Apps. The installer is about 100 MB: the separation engine (Python and libraries, about 3 GB) and the models (1.6 GB) are downloaded on the first separation, with the progress shown in the queue. With an NVIDIA card separation runs on the graphics card; without one it runs on the processor and is much slower. The app is in Portuguese, English and Spanish and follows the Windows language (you can change it in Settings).
 
 ## Build
 
-Requirements: JDK 21, Android SDK (API 36), Python 3.14 and an NVIDIA GPU with CUDA for the PC engine.
+Requirements: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) and [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the Windows installer, and Python 3.14 with an NVIDIA GPU to work on the PC engine.
 
 | Folder | What it is |
 |---|---|
@@ -141,11 +141,12 @@ Requirements: JDK 21, Android SDK (API 36), Python 3.14 and an NVIDIA GPU with C
 1. Download the HT-Demucs ONNX model (`htdemucs_fp16weights.onnx`, MIT license) and save it as `android/app/src/main/assets/htdemucs.onnx`.
 2. `cd android && ./gradlew assembleDebug`
 
-**PC engine:** follow the commands at the top of [`engine/requirements.txt`](../engine/requirements.txt). The models download by themselves on the first separation.
+**PC engine:** the installed app downloads the engine by itself. For development, create the environment with the commands at the top of [`engine/requirements.txt`](../engine/requirements.txt) in `.tools/pyenv-sep`; the app run from inside the project uses it and the models in `.tools/sep-models`.
 
 **Windows app**
-1. `cd desktop && ./gradlew createDistributable`
-2. Run `desktop/Instalar Ensaia.ps1`. It installs the app for your user, creates the shortcuts and sets it to start with Windows.
+1. Put `uv.exe` in `.tools/uv/` and Inno Setup in `.tools/innosetup/` (the JDK goes in `.tools/jdk-21.0.13+9`).
+2. Run `desktop/Gerar instalador.ps1 -Version x.y.z`. It builds the app and the installer in `desktop/build/installer/`; with `-Install` it also installs it on this PC.
+3. After changing the app's texts, run `python desktop/check-strings.py` to check that everything is translated.
 
 ## FAQ
 

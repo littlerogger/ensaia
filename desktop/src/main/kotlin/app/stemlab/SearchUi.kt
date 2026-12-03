@@ -95,22 +95,22 @@ fun SearchScreen() {
             loading = false
             r.onSuccess {
                 st.results = it.first; st.albums = it.second
-                if (it.first.isEmpty() && it.second.isEmpty()) st.error = "Nada encontrado."
-            }.onFailure { st.error = "Falha na busca: ${it.message ?: it.javaClass.simpleName}" }
+                if (it.first.isEmpty() && it.second.isEmpty()) st.error = tr("Nada encontrado.")
+            }.onFailure { st.error = tr("Falha na busca: %s", it.message ?: it.javaClass.simpleName) }
         }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-        Text("Buscar", Modifier.padding(top = 24.dp, bottom = 14.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Buscar"), Modifier.padding(top = 24.dp, bottom = 14.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SearchField(
-                st.query, if (st.mode == VIDEOS) "Buscar no YouTube" else "Buscar no YouTube Music", { st.query = it },
+                st.query, if (st.mode == VIDEOS) tr("Buscar no YouTube") else tr("Buscar no YouTube Music"), { st.query = it },
                 Modifier.width(520.dp), onSearch = ::search,
             )
             Spacer(Modifier.width(10.dp))
-            Pill("Buscar", ::search, primary = true)
+            Pill(tr("Buscar"), ::search, primary = true)
             Spacer(Modifier.width(24.dp))
-            for ((label, v) in listOf("Músicas" to SONGS, "Álbuns" to ALBUMS, "Vídeos" to VIDEOS)) {
+            for ((label, v) in listOf(tr("Músicas") to SONGS, tr("Álbuns") to ALBUMS, tr("Vídeos") to VIDEOS)) {
                 Pill(label, {
                     if (st.mode != v) { st.mode = v; st.results = emptyList(); st.albums = emptyList(); st.error = null; search() }
                 }, active = st.mode == v)
@@ -122,8 +122,7 @@ fun SearchScreen() {
         st.error?.let { Text(it, Modifier.padding(vertical = 16.dp), color = Muted) }
         if (!loading && st.error == null && st.results.isEmpty() && st.albums.isEmpty()) {
             Text(
-                "Digite o nome da música, do álbum ou do artista. \"Músicas\" e \"Álbuns\" buscam as gravações de estúdio do " +
-                    "YouTube Music; \"Vídeos\" busca clipes e outros vídeos.",
+                tr("Digite o nome da música, do álbum ou do artista. \"Músicas\" e \"Álbuns\" buscam as gravações de estúdio do YouTube Music; \"Vídeos\" busca clipes e outros vídeos."),
                 Modifier.padding(vertical = 16.dp).width(640.dp), color = Muted,
             )
         }
@@ -137,7 +136,7 @@ fun SearchScreen() {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(a.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(a.artist.ifEmpty { "Álbum" }, fontSize = 13.sp, color = Muted, maxLines = 1)
+                        Text(a.artist.ifEmpty { tr("Álbum") }, fontSize = 13.sp, color = Muted, maxLines = 1)
                     }
                     Icon(Icons.Rounded.KeyboardArrowRight, null, tint = Muted)
                 }
@@ -160,12 +159,12 @@ fun SearchScreen() {
                     }
                     when {
                         inLibrary -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Na biblioteca", fontSize = 13.sp, color = Accent); Spacer(Modifier.width(6.dp))
+                            Text(tr("Na biblioteca"), fontSize = 13.sp, color = Accent); Spacer(Modifier.width(6.dp))
                             Icon(Icons.Rounded.Check, null, tint = Accent)
                         }
                         busy -> CircularProgressIndicator(Modifier.size(20.dp), color = Accent, strokeWidth = 2.dp)
                         else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Baixar e separar", fontSize = 13.sp, color = Muted); Spacer(Modifier.width(6.dp))
+                            Text(tr("Baixar e separar"), fontSize = 13.sp, color = Muted); Spacer(Modifier.width(6.dp))
                             Icon(Icons.Rounded.FileDownload, null, tint = Muted)
                         }
                     }
@@ -186,8 +185,8 @@ private fun AlbumScreen(album: YouTube.Album) {
 
     LaunchedEffect(album.url) {
         withContext(Dispatchers.IO) { runCatching { YouTube.albumTracks(album) } }
-            .onSuccess { tracks = it; if (it.isEmpty()) error = "Este álbum não tem faixas disponíveis." }
-            .onFailure { error = "Falha ao abrir o álbum: ${it.message ?: it.javaClass.simpleName}" }
+            .onSuccess { tracks = it; if (it.isEmpty()) error = tr("Este álbum não tem faixas disponíveis.") }
+            .onFailure { error = tr("Falha ao abrir o álbum: %s", it.message ?: it.javaClass.simpleName) }
     }
     val list = tracks ?: emptyList()
     val toDownload = list.filter { t -> t.url !in skipped && songs.none { it.url == t.url } }
@@ -195,7 +194,7 @@ private fun AlbumScreen(album: YouTube.Album) {
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Row(Modifier.padding(top = 20.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable { Nav.album = null }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(28.dp))
+                Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(28.dp))
             }
             Spacer(Modifier.width(8.dp))
             Cover(album.thumb, Modifier.size(84.dp), 10.dp)
@@ -203,17 +202,17 @@ private fun AlbumScreen(album: YouTube.Album) {
             Column(Modifier.weight(1f)) {
                 Text(album.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                 Text(
-                    listOfNotNull(album.artist.ifEmpty { null }, if (list.isNotEmpty()) "${list.size} faixas · ${Math.round(list.sumOf { it.durationSec } / 60.0)} min" else null)
+                    listOfNotNull(album.artist.ifEmpty { null }, if (list.isNotEmpty()) tr("%d faixas · %d min", list.size, Math.round(list.sumOf { it.durationSec } / 60.0)) else null)
                         .joinToString(" · "),
                     color = Muted,
                 )
             }
             Pill(
                 when {
-                    tracks == null && error == null -> "Carregando faixas…"
-                    toDownload.isEmpty() -> "Nada para baixar"
-                    toDownload.size == list.size -> "Baixar álbum"
-                    else -> "Baixar ${toDownload.size} faixas"
+                    tracks == null && error == null -> tr("Carregando faixas…")
+                    toDownload.isEmpty() -> tr("Nada para baixar")
+                    toDownload.size == list.size -> tr("Baixar álbum")
+                    else -> tr("Baixar %d faixas", toDownload.size)
                 },
                 {
                     working = true
@@ -237,7 +236,7 @@ private fun AlbumScreen(album: YouTube.Album) {
         }
         if (tracks == null && error == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
         error?.let { Text(it, Modifier.padding(16.dp), color = Muted) }
-        Text("O álbum vira uma setlist com o mesmo nome, na ordem das faixas.", fontSize = 13.sp, color = Muted)
+        Text(tr("O álbum vira uma setlist com o mesmo nome, na ordem das faixas."), fontSize = 13.sp, color = Muted)
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(list, key = { _, t -> t.url }) { i, t ->
@@ -251,7 +250,7 @@ private fun AlbumScreen(album: YouTube.Album) {
                 ) {
                     Text("${i + 1}", Modifier.width(32.dp), color = Muted)
                     Text(t.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (on || inLibrary) Color.White else Muted)
-                    Text(if (inLibrary) "Já está na biblioteca" else fmtSec(t.durationSec), fontSize = 13.sp, color = if (inLibrary) Accent else Muted)
+                    Text(if (inLibrary) tr("Já está na biblioteca") else fmtSec(t.durationSec), fontSize = 13.sp, color = if (inLibrary) Accent else Muted)
                     Spacer(Modifier.width(12.dp))
                     when {
                         inLibrary -> Icon(Icons.Rounded.Check, null, tint = Accent)

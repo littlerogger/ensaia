@@ -19,6 +19,23 @@ dependencies {
     implementation("net.java.dev.jna:jna-platform:5.14.0")
 }
 
+// Files shipped inside the app: the engine scripts (Python itself and the models are downloaded on first use)
+// and uv.exe, which downloads them. uv comes from .tools/uv (https://github.com/astral-sh/uv, MIT/Apache-2.0).
+val appResources = layout.buildDirectory.dir("app-resources")
+val collectEngineFiles by tasks.registering(Sync::class) {
+    into(appResources)
+    from(rootDir.resolve("../engine")) {
+        include("engine.py", "export.py", "requirements.txt", "requirements-lock.txt")
+        into("common/engine")
+    }
+    from(rootDir.resolve("../.tools/uv")) {
+        include("uv.exe")
+        into("windows")
+    }
+}
+// Compose's own task that copies appResourcesRootDir into the app.
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(collectEngineFiles) }
+
 compose.desktop {
     application {
         mainClass = "app.stemlab.MainKt"
@@ -26,6 +43,7 @@ compose.desktop {
         // never carry a path of the machine they were made on.
         jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8")
         nativeDistributions {
+            appResourcesRootDir.set(appResources)
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Ensaia"
             packageVersion = "1.0.0"

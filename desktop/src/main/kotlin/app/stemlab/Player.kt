@@ -288,7 +288,7 @@ class PlayerEngine(val song: Song, private val outputName: String?) {
         val line = try {
             AudioOut.open(outputName)
         } catch (t: Throwable) {
-            error = "Não foi possível abrir a saída de som: ${t.message}"
+            error = tr("Não foi possível abrir a saída de som: %s", t.message)
             runCatching { AudioOut.open(null) }.getOrNull() ?: return
         }
         val block = FloatArray(StemMixer.BLOCK * 2)

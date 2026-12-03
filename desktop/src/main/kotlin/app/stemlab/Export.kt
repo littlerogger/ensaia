@@ -38,7 +38,7 @@ object Export {
         val jobs: List<Pair<String, Int>> = if (stems.isEmpty()) listOf("Mix" to -1) else stems.map { stemDef(song.stems[it]).label to it }
         try {
             jobs.forEachIndexed { k, (label, idx) ->
-                fun report(f: Float) { progress.value = "Exportando $label" to (k + f) / jobs.size }
+                fun report(f: Float) { progress.value = tr("Exportando %s", label) to (k + f) / jobs.size }
                 report(0f)
                 val target = File(dir, safe("${song.title} - $label") + ".${format.ext}")
                 val stored = if (idx >= 0) File(Library.dir(song.id), "${song.stems[idx]}.flac") else null
@@ -106,15 +106,16 @@ object Export {
     }
 
     private fun convert(src: File, dst: File, format: Format, onProgress: (Float) -> Unit) {
-        val root = Paths.engineRoot
-        val python = File(root, ".tools/pyenv-sep/Scripts/python.exe")
-        val script = File(root, "engine/export.py")
+        val engine = SepEngine.location
+        val python = engine.python
+        val script = File(engine.scripts, "export.py")
+        if (!python.exists()) error(tr("Para salvar em %s, separe uma música primeiro: o motor é baixado na primeira separação. WAV funciona sem ele.", format.ext.uppercase()))
         val p = ProcessBuilder(python.path, "-u", script.path, src.path, dst.path, format.ext).redirectErrorStream(true).start()
         val tail = ArrayDeque<String>()
         p.inputStream.bufferedReader().forEachLine { line ->
             if (line.startsWith("PROGRESS ")) line.removePrefix("PROGRESS ").toFloatOrNull()?.let(onProgress)
             else if (line.isNotBlank()) { tail.addLast(line); if (tail.size > 5) tail.removeFirst() }
         }
-        if (p.waitFor() != 0 || !dst.exists()) error("Falha ao salvar ${dst.name}: ${tail.lastOrNull() ?: "erro"}")
+        if (p.waitFor() != 0 || !dst.exists()) error(tr("Falha ao salvar %s: %s", dst.name, tail.lastOrNull() ?: ""))
     }
 }

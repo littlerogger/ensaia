@@ -6,30 +6,32 @@ import java.io.File
 const val SAMPLE_RATE = 44100
 
 /** One separated instrument. [id] is the file name (id.flac) and the key used in settings and sync. */
-data class StemDef(val id: String, val label: String, val color: Color)
+data class StemDef(val id: String, private val pt: String, val color: Color) {
+    val label: String get() = tr(pt)
+}
 
 /** Every stem the PC engine produces, in mixer order. Songs from the phone use a subset. */
 val ALL_STEMS = listOf(
     // Same colours as the phone app for the stems both have.
-    StemDef("vocals", "Voz", Color(0xFFED93B1)),
-    StemDef("backing", "Backing vocals", Color(0xFFF4C0D1)),
-    StemDef("drums", "Bateria", Color(0xFFEF9F27)),
-    StemDef("bass", "Baixo", Color(0xFF85B7EB)),
-    StemDef("guitar", "Guitarra", Color(0xFF5DCAA5)),
-    StemDef("piano", "Piano / teclado", Color(0xFFAFA9EC)),
-    StemDef("other", "Outros", Color(0xFFB4B2A9)),
+    StemDef("vocals", tk("Voz"), Color(0xFFED93B1)),
+    StemDef("backing", tk("Backing vocals"), Color(0xFFF4C0D1)),
+    StemDef("drums", tk("Bateria"), Color(0xFFEF9F27)),
+    StemDef("bass", tk("Baixo"), Color(0xFF85B7EB)),
+    StemDef("guitar", tk("Guitarra"), Color(0xFF5DCAA5)),
+    StemDef("piano", tk("Piano / teclado"), Color(0xFFAFA9EC)),
+    StemDef("other", tk("Outros"), Color(0xFFB4B2A9)),
 )
 
 fun stemDef(id: String): StemDef = ALL_STEMS.firstOrNull { it.id == id } ?: StemDef(id, id, Color(0xFF9AA3AE))
 
 /** Which instrument the user plays: its stems start muted in every song. Kept per device. */
 enum class PlayMode(val label: String, val text: String) {
-    ALL("Padrão", "Cada música abre como você a deixou."),
-    SINGER("Cantor", "Abre sem a voz principal."),
-    DRUMMER("Baterista", "Abre sem a bateria."),
-    BASSIST("Baixista", "Abre sem o baixo."),
-    GUITARIST("Guitarrista", "Abre sem a guitarra (base e solo juntas)."),
-    KEYS("Tecladista", "Abre sem o piano e o teclado.");
+    ALL(tk("Padrão"), tk("Cada música abre como você a deixou.")),
+    SINGER(tk("Cantor"), tk("Abre sem a voz principal.")),
+    DRUMMER(tk("Baterista"), tk("Abre sem a bateria.")),
+    BASSIST(tk("Baixista"), tk("Abre sem o baixo.")),
+    GUITARIST(tk("Guitarrista"), tk("Abre sem a guitarra (base e solo juntas).")),
+    KEYS(tk("Tecladista"), tk("Abre sem o piano e o teclado."));
 
     fun mutes(id: String, stems: List<String>): Boolean = when (this) {
         ALL -> false

@@ -124,11 +124,11 @@
 现成的版本在 [Releases](https://github.com/littlerogger/ensaia/releases) 页面：
 
 - **Android：** `Ensaia-Android-x.y.z.apk`。需要 Android 8 或更高版本、64 位处理器。安装时如果 Android 询问，请允许安装来自应用商店以外的应用。
-- **Windows：** `Ensaia-Windows-x.y.z.zip`。目前电脑版需要先按 [编译](#编译) 一节安装分离引擎。没有引擎时，应用可以打开并播放曲库里已有的歌曲，但无法分离新歌。
+- **Windows：** `Ensaia-Setup-x.y.z.exe`。只为当前用户安装，不需要管理员权限，可以在 设置 > 应用 中卸载。安装程序约 100 MB：分离引擎（Python 和依赖库，约 3 GB）和模型（1.6 GB）会在第一次分离时下载，进度显示在队列里。有 NVIDIA 显卡时用显卡分离；没有时用处理器，速度会慢很多。应用支持葡萄牙语、英语和西班牙语，默认跟随 Windows 语言（可在设置中更改）。
 
 ## 编译
 
-需要：JDK 21、Android SDK（API 36）、Python 3.14，以及供电脑引擎使用的支持 CUDA 的 NVIDIA 显卡。
+需要：JDK 21、Android SDK（API 36）、用于 Windows 安装程序的 [uv](https://github.com/astral-sh/uv) 和 [Inno Setup 6](https://jrsoftware.org/isinfo.php)，以及开发电脑引擎所需的 Python 3.14 和 NVIDIA 显卡。
 
 | 文件夹 | 内容 |
 |---|---|
@@ -141,11 +141,12 @@
 1. 下载 HT-Demucs 的 ONNX 模型（`htdemucs_fp16weights.onnx`，MIT 许可证），保存为 `android/app/src/main/assets/htdemucs.onnx`。
 2. `cd android && ./gradlew assembleDebug`
 
-**电脑引擎：** 按照 [`engine/requirements.txt`](../engine/requirements.txt) 开头的命令操作。模型会在第一次分离时自动下载。
+**电脑引擎：** 安装后的应用会自动下载引擎。开发时，按照 [`engine/requirements.txt`](../engine/requirements.txt) 开头的命令在 `.tools/pyenv-sep` 中创建环境；从项目内运行的应用会使用该环境和 `.tools/sep-models` 中的模型。
 
 **Windows 应用**
-1. `cd desktop && ./gradlew createDistributable`
-2. 运行 `desktop/Instalar Ensaia.ps1`。它会为当前用户安装应用、创建快捷方式，并设置为随 Windows 启动。
+1. 把 `uv.exe` 放到 `.tools/uv/`，把 Inno Setup 放到 `.tools/innosetup/`（JDK 在 `.tools/jdk-21.0.13+9`）。
+2. 运行 `desktop/Gerar instalador.ps1 -Version x.y.z`。它会在 `desktop/build/installer/` 中生成应用和安装程序；加上 `-Install` 还会安装到本机。
+3. 修改应用文字后，运行 `python desktop/check-strings.py` 检查是否都已翻译。
 
 ## 常见问题
 

@@ -61,19 +61,19 @@ fun ExportDialog(song: Song, e: PlayerEngine, onClose: () -> Unit) {
     val progress by Export.progress.collectAsState()
     val busy = progress != null
 
-    Modal("Exportar", { if (!busy) onClose() }, width = 560.dp) {
+    Modal(tr("Exportar"), { if (!busy) onClose() }, width = 560.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Faixas separadas", { mixMode = false }, active = !mixMode)
-            Pill("Mixagem atual", { mixMode = true }, active = mixMode)
+            Pill(tr("Faixas separadas"), { mixMode = false }, active = !mixMode)
+            Pill(tr("Mixagem atual"), { mixMode = true }, active = mixMode)
         }
         Spacer(Modifier.height(12.dp))
         if (mixMode) {
-            Text("Um arquivo com o que você está ouvindo: volumes, mute, solo e pan de cada faixa.", fontSize = 13.sp, color = Muted)
+            Text(tr("Um arquivo com o que você está ouvindo: volumes, mute, solo e pan de cada faixa."), fontSize = 13.sp, color = Muted)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Escolha as faixas (um arquivo por faixa)", Modifier.weight(1f), fontSize = 13.sp, color = Muted)
+                Text(tr("Escolha as faixas (um arquivo por faixa)"), Modifier.weight(1f), fontSize = 13.sp, color = Muted)
                 Text(
-                    if (picked.size == song.stems.size) "Desmarcar todas" else "Marcar todas",
+                    if (picked.size == song.stems.size) tr("Desmarcar todas") else tr("Marcar todas"),
                     Modifier.clip(RoundedCornerShape(6.dp)).clickable {
                         picked = if (picked.size == song.stems.size) emptySet() else song.stems.indices.toSet()
                     }.padding(4.dp),
@@ -97,16 +97,16 @@ fun ExportDialog(song: Song, e: PlayerEngine, onClose: () -> Unit) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Formato", fontSize = 13.sp, color = Muted)
+        Text(tr("Formato"), fontSize = 13.sp, color = Muted)
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Export.Format.entries.forEach { f -> Pill(f.label, { format = f }, active = format == f) }
             Spacer(Modifier.width(8.dp))
             Text(
                 when (format) {
-                    Export.Format.WAV -> "24 bits, sem compressão"
-                    Export.Format.FLAC -> "24 bits, sem perda e menor"
-                    Export.Format.MP3 -> "320 kbps, para ouvir e mandar"
+                    Export.Format.WAV -> tr("24 bits, sem compressão")
+                    Export.Format.FLAC -> tr("24 bits, sem perda e menor")
+                    Export.Format.MP3 -> tr("320 kbps, para ouvir e mandar")
                 },
                 fontSize = 12.sp, color = Muted,
             )
@@ -119,7 +119,7 @@ fun ExportDialog(song: Song, e: PlayerEngine, onClose: () -> Unit) {
             ) {
                 Icon(if (fx) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, null, Modifier.size(20.dp), tint = if (fx) Accent else Muted)
                 Spacer(Modifier.width(8.dp))
-                Text("Aplicar tom e velocidade (${(e.params.speed * 100).toInt()}%, ${if (e.params.semitones > 0) "+" else ""}${e.params.semitones})", fontSize = 14.sp)
+                Text(tr("Aplicar tom e velocidade (%d%%, %s)", (e.params.speed * 100).toInt(), (if (e.params.semitones > 0) "+" else "") + e.params.semitones), fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -127,8 +127,8 @@ fun ExportDialog(song: Song, e: PlayerEngine, onClose: () -> Unit) {
             Icon(Icons.Rounded.Folder, null, Modifier.size(18.dp), tint = Muted)
             Spacer(Modifier.width(8.dp))
             Text(dir.path, Modifier.weight(1f), fontSize = 12.sp, color = Muted, maxLines = 2)
-            Pill("Mudar", {
-                val ch = JFileChooser(dir.parentFile).apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY; dialogTitle = "Pasta para exportar" }
+            Pill(tr("Mudar"), {
+                val ch = JFileChooser(dir.parentFile).apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY; dialogTitle = tr("Pasta para exportar") }
                 if (ch.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) dir = File(ch.selectedFile, Export.defaultDir(song).name)
             })
         }
@@ -143,20 +143,20 @@ fun ExportDialog(song: Song, e: PlayerEngine, onClose: () -> Unit) {
         error?.let { Text(it, fontSize = 13.sp, color = Danger); Spacer(Modifier.height(10.dp)) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             if (result != null) {
-                Pill("Abrir pasta", { runCatching { java.awt.Desktop.getDesktop().open(dir) } }, icon = Icons.Rounded.FolderOpen)
+                Pill(tr("Abrir pasta"), { runCatching { java.awt.Desktop.getDesktop().open(dir) } }, icon = Icons.Rounded.FolderOpen)
                 Spacer(Modifier.width(8.dp))
             }
-            Pill("Fechar", { if (!busy) onClose() }, enabled = !busy)
+            Pill(tr("Fechar"), { if (!busy) onClose() }, enabled = !busy)
             Spacer(Modifier.width(8.dp))
             val can = !busy && (mixMode || picked.isNotEmpty())
-            Pill("Exportar", {
+            Pill(tr("Exportar"), {
                 result = null; error = null
                 val stems = if (mixMode) emptyList() else picked.sorted()
                 val f = format; val d = dir; val apply = fx
                 thread(name = "export") {
                     runCatching { Export.run(song, e.params, stems, f, apply, d) }
-                        .onSuccess { result = if (it.size == 1) "Pronto: ${it[0].name}" else "Pronto: ${it.size} arquivos salvos" }
-                        .onFailure { error = it.message ?: "Falha ao exportar" }
+                        .onSuccess { result = if (it.size == 1) tr("Pronto: %s", it[0].name) else tr("Pronto: %d arquivos salvos", it.size) }
+                        .onFailure { error = it.message ?: tr("Falha ao exportar") }
                 }
             }, icon = Icons.Rounded.FileDownload, primary = can, enabled = can)
         }
@@ -188,7 +188,7 @@ fun DragOutHandle(file: File, tint: Color) {
             }, onDrag = { _, _ -> })
         },
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.DragIndicator, "Arraste a faixa para outro programa", Modifier.size(16.dp), tint = Muted) }
+    ) { Icon(Icons.Rounded.DragIndicator, tr("Arraste a faixa para outro programa"), Modifier.size(16.dp), tint = Muted) }
 }
 
 @Suppress("unused")

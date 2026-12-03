@@ -73,10 +73,10 @@ fun StageScreen() {
             Modifier.align(Alignment.TopEnd).padding(20.dp).size(44.dp).clip(CircleShape).background(Panel)
                 .clickable { Nav.stage = false },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Close, "Sair do modo palco (Esc)", tint = Color.White) }
+        ) { Icon(Icons.Rounded.Close, tr("Sair do modo palco (Esc)"), tint = Color.White) }
 
         if (e == null || song == null) {
-            Text("Abra uma música ou toque uma setlist para usar o modo palco.", Modifier.align(Alignment.Center), color = Muted, fontSize = 22.sp)
+            Text(tr("Abra uma música ou toque uma setlist para usar o modo palco."), Modifier.align(Alignment.Center), color = Muted, fontSize = 22.sp)
             return@Box
         }
         val total = e.totalFrames.coerceAtLeast(1)
@@ -86,7 +86,7 @@ fun StageScreen() {
 
         Column(Modifier.fillMaxSize().padding(horizontal = 60.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                if (idx >= 0 && q.size > 1) "${Playback.queueName}  ·  ${idx + 1} de ${q.size}" else " ",
+                if (idx >= 0 && q.size > 1) tr("%s  ·  %d de %d", Playback.queueName, idx + 1, q.size) else " ",
                 fontSize = 22.sp, color = Muted,
             )
             Spacer(Modifier.weight(1f))
@@ -113,7 +113,7 @@ fun StageScreen() {
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("-" + fmtSec((total - pos) / SAMPLE_RATE), fontSize = 64.sp, fontWeight = FontWeight.Bold)
-                    Text("restante", fontSize = 18.sp, color = Muted)
+                    Text(tr("restante"), fontSize = 18.sp, color = Muted)
                 }
             }
             Spacer(Modifier.height(30.dp))
@@ -124,21 +124,21 @@ fun StageScreen() {
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(64.dp).clip(CircleShape).clickable(enabled = Playback.prevId() != null) { Playback.skip(false) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, "Música anterior", Modifier.size(44.dp), tint = if (Playback.prevId() != null) Color.White else Muted.copy(alpha = 0.3f))
+                    Icon(Icons.Rounded.SkipPrevious, tr("Música anterior"), Modifier.size(44.dp), tint = if (Playback.prevId() != null) Color.White else Muted.copy(alpha = 0.3f))
                 }
                 Spacer(Modifier.width(24.dp))
                 Box(Modifier.size(96.dp).clip(CircleShape).background(Accent).clickable { e.toggle() }, contentAlignment = Alignment.Center) {
-                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Tocar", Modifier.size(60.dp), tint = Color(0xFF06343A))
+                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(60.dp), tint = Color(0xFF06343A))
                 }
                 Spacer(Modifier.width(24.dp))
                 Box(Modifier.size(64.dp).clip(CircleShape).clickable(enabled = next != null) { Playback.skip(true) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, "Próxima música", Modifier.size(44.dp), tint = if (next != null) Color.White else Muted.copy(alpha = 0.3f))
+                    Icon(Icons.Rounded.SkipNext, tr("Próxima música"), Modifier.size(44.dp), tint = if (next != null) Color.White else Muted.copy(alpha = 0.3f))
                 }
             }
             Spacer(Modifier.height(24.dp))
-            Text(next?.let { "Próxima: ${it.title}" } ?: if (idx >= 0 && q.size > 1) "Última música da setlist" else " ", fontSize = 26.sp, color = Muted)
+            Text(next?.let { tr("Próxima: %s", it.title) } ?: if (idx >= 0 && q.size > 1) tr("Última música da setlist") else " ", fontSize = 26.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
-            Text("Espaço: tocar/pausar   ·   ← →: música anterior/próxima   ·   M: metrônomo   ·   Esc: sair", fontSize = 14.sp, color = Muted.copy(alpha = 0.6f))
+            Text(tr("Espaço: tocar/pausar   ·   ← →: música anterior/próxima   ·   M: metrônomo   ·   Esc: sair"), fontSize = 14.sp, color = Muted.copy(alpha = 0.6f))
         }
     }
 }

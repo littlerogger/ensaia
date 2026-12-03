@@ -38,40 +38,40 @@ fun QueueScreen() {
     val failed = songs.filter { it.status == "error" }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp).verticalScroll(rememberScrollState())) {
-        Text("Fila", Modifier.padding(top = 24.dp, bottom = 6.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("A separação usa a placa de vídeo do computador, uma música por vez.", color = Muted, fontSize = 13.sp)
+        Text(tr("Fila"), Modifier.padding(top = 24.dp, bottom = 6.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(tr("A separação roda neste computador, uma música por vez."), color = Muted, fontSize = 13.sp)
         if (running.isEmpty() && waiting.isEmpty() && failed.isEmpty()) {
-            Text("Nada na fila.", Modifier.padding(top = 30.dp), color = Muted)
+            Text(tr("Nada na fila."), Modifier.padding(top = 30.dp), color = Muted)
         }
-        Section("Em andamento", running.size)
+        Section(tr("Em andamento"), running.size)
         running.forEach { s ->
             val p = progress[s.id]
             QueueRow(s) {
                 Column(Modifier.width(260.dp)) {
-                    Text(p?.first ?: "Começando", fontSize = 12.sp, color = Accent)
+                    Text(p?.first ?: tr("Começando"), fontSize = 12.sp, color = Accent)
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(progress = { p?.second ?: 0f }, modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Panel)
                 }
                 Spacer(Modifier.width(12.dp))
-                Pill("Cancelar", { Worker.cancel(s.id); Library.save(s.copy(status = "error", error = "Cancelada")) }, icon = Icons.Rounded.Close)
+                Pill(tr("Cancelar"), { Worker.cancel(s.id); Library.save(s.copy(status = "error", error = tr("Cancelada"))) }, icon = Icons.Rounded.Close)
             }
         }
-        Section("Aguardando", waiting.size)
+        Section(tr("Aguardando"), waiting.size)
         waiting.forEachIndexed { i, s ->
             QueueRow(s) {
-                Text("${i + 1}º na fila", fontSize = 12.sp, color = Muted)
+                Text(tr("%dº na fila", i + 1), fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.width(12.dp))
-                Pill("Remover", { Worker.cancel(s.id); Library.delete(s.id) }, icon = Icons.Rounded.Close)
+                Pill(tr("Remover"), { Worker.cancel(s.id); Library.delete(s.id) }, icon = Icons.Rounded.Close)
             }
         }
-        Section("Com erro", failed.size)
+        Section(tr("Com erro"), failed.size)
         failed.forEach { s ->
             QueueRow(s) {
-                Text(s.error ?: "Erro", Modifier.width(320.dp), fontSize = 12.sp, color = Danger, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(s.error ?: tr("Erro"), Modifier.width(320.dp), fontSize = 12.sp, color = Danger, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
-                Pill("Tentar de novo", { Library.save(s.copy(status = "queued", error = null)); Worker.enqueue(s.id) }, icon = Icons.Rounded.Refresh)
+                Pill(tr("Tentar de novo"), { Library.save(s.copy(status = "queued", error = null)); Worker.enqueue(s.id) }, icon = Icons.Rounded.Refresh)
                 Spacer(Modifier.width(6.dp))
-                Pill("Remover", { Library.delete(s.id) }, icon = Icons.Rounded.Close)
+                Pill(tr("Remover"), { Library.delete(s.id) }, icon = Icons.Rounded.Close)
             }
         }
         Spacer(Modifier.height(30.dp))

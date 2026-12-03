@@ -28,6 +28,11 @@ object Prefs {
         get() = PlayMode.entries.firstOrNull { it.name == json.optString("playMode") } ?: PlayMode.ALL
         set(v) { json.put("playMode", v.name); write() }
 
+    /** Chosen language, or null to follow Windows. */
+    var language: Lang?
+        get() = Lang.entries.firstOrNull { it.code == json.optString("language") }
+        set(v) { json.put("language", v?.code ?: ""); write() }
+
     var lastId: String?
         get() = json.optString("lastId").ifEmpty { null }
         set(v) { json.put("lastId", v ?: ""); write() }

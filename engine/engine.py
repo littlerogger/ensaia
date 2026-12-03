@@ -1,44 +1,57 @@
 """Ensaia PC separation engine: 7 stems in FLAC.
 
-    python engine.py <input audio> <output folder>
+    python engine.py --serve [--models DIR]          keeps the models loaded and separates many songs
+    python engine.py --prepare [--models DIR]        downloads the models (if missing) and exits
+    python engine.py <input audio> <output folder>   separates one song and exits
 
-Steps (all on the GPU):
+Steps (on the GPU when there is one):
   1. BS-Roformer           mix      -> vocals + instrumental
   2. Mel-Roformer karaoke  vocals   -> lead vocal + backing vocals
   3. HT-Demucs 6 stems     instrumental -> drums, bass, guitar, piano, other
      (its own "vocals" output is residue and is folded into "other")
 
-Prints lines "PROGRESS <0..1> <stage>" so a caller can show progress.
+Output lines, read by the app (stage names are keys the app translates):
+  PROGRESS <0..1> <stage>            stage: download, load, decode, vocals, backing, instruments, save
+  DOWNLOAD <done bytes> <total bytes> while a model is downloaded (first run only)
+  READY                              --serve: models loaded, waiting for songs
+  DONE <seconds> / ERROR <message>   --serve: end of each song
+
+In --serve mode each song is one line of JSON on stdin: {"src": "...", "out": "..."}.
 """
 from __future__ import annotations
 
+import json
+import os
+import re
 import shutil
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-MODELS = Path(__file__).resolve().parent.parent / ".tools" / "sep-models"
+DEV_MODELS = Path(__file__).resolve().parent.parent / ".tools" / "sep-models"
 VOCALS_MODEL = "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
 KARAOKE_MODEL = "mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt"
 DEMUCS_MODEL = "htdemucs_6s.yaml"
 
 STEMS = ("vocals", "backing", "drums", "bass", "guitar", "piano", "other")
 
-
 T0 = time.time()
 
 
+def say(line: str) -> None:
+    print(line, flush=True)
+
+
 def progress(f: float, stage: str) -> None:
-    print(f"PROGRESS {f:.3f} {stage} t={time.time() - T0:.1f}", flush=True)
+    say(f"PROGRESS {f:.3f} {stage} t={time.time() - T0:.1f}")
 
 
 def find(files: list[str], folder: Path, tag: str) -> Path:
-    import re
-
     # Output names keep the input's name, so only the last "(Tag)" belongs to this step.
     for f in files:
         tags = re.findall(r"\(([^)]+)\)", Path(f).name)
@@ -83,56 +96,133 @@ def stub_diffq() -> None:
         sys.modules["diffq"] = m
 
 
-def main(src: Path, out: Path) -> None:
-    stub_diffq()
-    from audio_separator.separator import Separator
+def report_downloads() -> None:
+    """audio-separator shows model downloads with tqdm: turn them into DOWNLOAD lines for the app."""
+    import audio_separator.separator.separator as mod
 
-    out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="stemlab-"))
-    started = time.time()
-    try:
+    class Bar:
+        def __init__(self, total=0, **_):
+            self.total, self.done, self.last = total, 0, 0.0
+
+        def update(self, n):
+            self.done += n
+            now = time.time()
+            if now - self.last > 0.5:
+                self.last = now
+                say(f"DOWNLOAD {self.done} {self.total}")
+
+        def close(self):
+            say(f"DOWNLOAD {self.done} {self.total}")
+
+    mod.tqdm = Bar
+
+
+class Engine:
+    """The three models, loaded once and kept in memory between songs."""
+
+    def __init__(self, models: Path):
+        stub_diffq()
+        report_downloads()
+        from audio_separator.separator import Separator
+
         # Intermediate files are float WAV written by soundfile, so ffmpeg is not needed.
         Separator.check_ffmpeg_installed = lambda self: None
-        sep = Separator(output_dir=str(work), output_format="WAV", model_file_dir=str(MODELS),
-                        log_level=30, use_soundfile=True, normalization_threshold=1.0, use_autocast=True,
-                        mdxc_params={"segment_size": 256, "override_model_segment_size": False,
-                                     "batch_size": 1, "overlap": 2, "pitch_shift": 0})
+        self.work = Path(tempfile.mkdtemp(prefix="ensaia-"))
+        models.mkdir(parents=True, exist_ok=True)
 
-        progress(0.01, "Lendo áudio")
-        mix = work / "mix.wav"
-        decode(src, mix)
+        def make(model: str) -> Separator:
+            s = Separator(output_dir=str(self.work), output_format="WAV", model_file_dir=str(models),
+                          log_level=30, use_soundfile=True, normalization_threshold=1.0, use_autocast=True,
+                          mdxc_params={"segment_size": 256, "override_model_segment_size": False,
+                                       "batch_size": 1, "overlap": 2, "pitch_shift": 0})
+            s.load_model(model_filename=model)
+            return s
 
-        progress(0.02, "Separando a voz")
-        sep.load_model(model_filename=VOCALS_MODEL)
-        r = sep.separate(str(mix))
-        vocals, inst = find(r, work, "Vocals"), find(r, work, "Instrumental")
+        progress(0.0, "load")
+        self.vocals = make(VOCALS_MODEL)
+        self.karaoke = make(KARAOKE_MODEL)
+        self.demucs = make(DEMUCS_MODEL)
 
-        progress(0.40, "Separando os backing vocals")
-        sep.load_model(model_filename=KARAOKE_MODEL)
-        r = sep.separate(str(vocals))
-        lead, backing = find(r, work, "Vocals"), find(r, work, "Instrumental")
+    def close(self) -> None:
+        shutil.rmtree(self.work, ignore_errors=True)
 
-        progress(0.65, "Separando os instrumentos")
-        sep.load_model(model_filename=DEMUCS_MODEL)
-        r = sep.separate(str(inst))
-        parts = {k: find(r, work, t) for k, t in
-                 (("drums", "Drums"), ("bass", "Bass"), ("guitar", "Guitar"), ("piano", "Piano"),
-                  ("other", "Other"), ("residue", "Vocals"))}
+    def separate(self, src: Path, out: Path) -> float:
+        started = time.time()
+        out.mkdir(parents=True, exist_ok=True)
+        work = self.work
+        try:
+            progress(0.01, "decode")
+            mix = work / "mix.wav"
+            decode(src, mix)
 
-        progress(0.95, "Salvando as faixas")
-        other, sr = sf.read(parts["other"], dtype="float32")
-        residue, _ = sf.read(parts["residue"], dtype="float32")
-        n = min(len(other), len(residue))
-        other = other[:n] + residue[:n]
-        sf.write(out / "other.flac", np.clip(other, -1, 1), sr, subtype="PCM_24")
-        for name, path in (("vocals", lead), ("backing", backing), ("drums", parts["drums"]),
-                           ("bass", parts["bass"]), ("guitar", parts["guitar"]), ("piano", parts["piano"])):
-            data, sr = sf.read(path, dtype="float32")
-            sf.write(out / f"{name}.flac", np.clip(data, -1, 1), sr, subtype="PCM_24")
-        progress(1.0, f"Pronto em {time.time() - started:.1f} s")
+            progress(0.02, "vocals")
+            r = self.vocals.separate(str(mix))
+            vocals, inst = find(r, work, "Vocals"), find(r, work, "Instrumental")
+
+            progress(0.40, "backing")
+            r = self.karaoke.separate(str(vocals))
+            lead, backing = find(r, work, "Vocals"), find(r, work, "Instrumental")
+
+            progress(0.65, "instruments")
+            r = self.demucs.separate(str(inst))
+            parts = {k: find(r, work, t) for k, t in
+                     (("drums", "Drums"), ("bass", "Bass"), ("guitar", "Guitar"), ("piano", "Piano"),
+                      ("other", "Other"), ("residue", "Vocals"))}
+
+            progress(0.95, "save")
+            other, sr = sf.read(parts["other"], dtype="float32")
+            residue, _ = sf.read(parts["residue"], dtype="float32")
+            n = min(len(other), len(residue))
+            other = other[:n] + residue[:n]
+            sf.write(out / "other.flac", np.clip(other, -1, 1), sr, subtype="PCM_24")
+            for name, path in (("vocals", lead), ("backing", backing), ("drums", parts["drums"]),
+                               ("bass", parts["bass"]), ("guitar", parts["guitar"]), ("piano", parts["piano"])):
+                data, sr = sf.read(path, dtype="float32")
+                sf.write(out / f"{name}.flac", np.clip(data, -1, 1), sr, subtype="PCM_24")
+            return time.time() - started
+        finally:
+            # Keep the folder (the separators write there), drop this song's files.
+            for f in work.iterdir():
+                if f.is_dir():
+                    shutil.rmtree(f, ignore_errors=True)
+                else:
+                    f.unlink(missing_ok=True)
+
+
+def serve(engine: Engine) -> None:
+    say("READY")
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            job = json.loads(line)
+            took = engine.separate(Path(job["src"]), Path(job["out"]))
+            say(f"DONE {took:.1f}")
+        except Exception as e:  # noqa: BLE001 - reported to the app, the engine keeps running
+            traceback.print_exc(file=sys.stdout)
+            say(f"ERROR {type(e).__name__}: {e}".replace("\n", " "))
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    models = Path(os.environ.get("ENSAIA_MODELS") or DEV_MODELS)
+    if "--models" in args:
+        i = args.index("--models")
+        models = Path(args[i + 1])
+        del args[i:i + 2]
+    engine = Engine(models)
+    try:
+        if args and args[0] == "--serve":
+            serve(engine)
+        elif args and args[0] == "--prepare":
+            say("READY")
+        else:
+            took = engine.separate(Path(args[0]), Path(args[1]))
+            progress(1.0, f"done {took:.1f}")
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        engine.close()
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main()
