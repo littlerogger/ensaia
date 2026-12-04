@@ -1,0 +1,77 @@
+# Builds the signed Android APK and attaches it to a GitHub release.
+# Runs by itself when a release is published, or by hand (Actions > Android APK > Run workflow).
+#
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64   the release keystore, in base64
+#   ANDROID_KEYSTORE_PASSWORD its password
+#   ANDROID_KEY_ALIAS         the key alias
+#   ANDROID_KEY_PASSWORD      the key password
+# Every published APK must be signed with the same key, or phones cannot update.
+name: Android APK
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release (tag) that gets the APK, e.g. v0.4.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download the separation model (HT-Demucs ONNX, MIT)
+        run: |
+          curl -fsSL -o android/app/src/main/assets/htdemucs.onnx \
+            https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx
+          echo "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a  android/app/src/main/assets/htdemucs.onnx" | sha256sum -c -
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" || { echo "Secret ANDROID_KEYSTORE_BASE64 is missing"; exit 1; }
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/ensaia.keystore"
+          {
+            echo "ensaia.keystore=$RUNNER_TEMP/ensaia.keystore"
+            echo "ensaia.keystore.password=$STORE_PASSWORD"
+            echo "ensaia.key.alias=$KEY_ALIAS"
+            echo "ensaia.key.password=$KEY_PASSWORD"
+          } > android/local.properties
+
+      - name: Build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --console=plain
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android/app/build.gradle.kts)
+          apk="Ensaia-Android-$version.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" | grep SHA-256 | head -1
+          gh release upload "$TAG" "$apk" --clobber
+          # Older APKs of the same release (e.g. the previous version kept until this one existed) go away.
+          gh release view "$TAG" --json assets -q '.assets[].name' | grep '^Ensaia-Android-.*\.apk$' | grep -vx "$apk" \
+            | while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done

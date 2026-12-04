@@ -8,6 +8,7 @@
 !/engine/
 !/cloud/
 !/docs/
+!/.github/
 
 # Build output and local settings
 .gradle/
