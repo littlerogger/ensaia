@@ -27,15 +27,16 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Download the separation model (HT-Demucs ONNX, MIT)
         run: |
+          mkdir -p android/app/src/main/assets
           curl -fsSL -o android/app/src/main/assets/htdemucs.onnx \
             https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx
           echo "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a  android/app/src/main/assets/htdemucs.onnx" | sha256sum -c -
