@@ -19,7 +19,9 @@
 
 Todo funciona en tus propios dispositivos. Sin suscripción, sin cuenta, y tu música nunca se sube a servidores de terceros.
 
-> Por ahora, la interfaz de la app está en portugués.
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Descargar para Windows y Android</b></a></p>
+
+> **Versión de prueba.** Un grupo pequeño de músicos está probando Ensaia. Si algo sale mal, [cuéntanoslo aquí](https://github.com/littlerogger/ensaia/issues/new/choose). La app está en portugués, inglés y español.
 
 <p align="center"><img src="pc-player.jpg" alt="Reproductor de Ensaia en Windows con 7 pistas separadas"></p>
 
@@ -53,7 +55,7 @@ La app del PC parece un estudio: una pista por instrumento con la forma de onda 
 - **Biblioteca** en lista, con BPM, número de pistas, duración y filtro.
 - **Busca** Canciones, Álbumes o Vídeos. Un clic descarga y separa la canción.
 - **Añade un archivo** del ordenador: MP3, M4A, WAV, FLAC, OGG, MP4 y más.
-- **Cola** con el progreso de cada separación. Las canciones se separan de una en una, en la tarjeta gráfica.
+- **Cola** con el progreso de cada separación. Las canciones se separan de una en una, en la tarjeta gráfica (o en el procesador si el PC no tiene tarjeta NVIDIA).
 
 **Exportar**
 
@@ -100,6 +102,7 @@ Las flechas cambian de canción y Esc sale.
 - Metrónomo inteligente, cuenta, velocidad, tono, bucle y exportación en WAV.
 - Biblioteca, setlists con arrastrar para reordenar, cola y búsqueda en YouTube Music.
 - **Separa en el propio móvil**, incluso sin PC cerca. Tarda unos minutos por canción, en 4 pistas.
+- En portugués, inglés y español, según el idioma del móvil (se puede cambiar en Configuración).
 
 ## Cómo se comunican el PC y el móvil
 
@@ -121,10 +124,26 @@ En una RTX 3060, una canción de 3 a 5 minutos tarda de 1 a 2 minutos. El BPM y 
 
 ## Instalar
 
-Las versiones listas están en la página de [Releases](https://github.com/littlerogger/ensaia/releases):
+Descarga la última versión en la página de [Releases](https://github.com/littlerogger/ensaia/releases/latest).
 
-- **Android:** `Ensaia-Android-x.y.z.apk`. Necesita Android 8 o superior con procesador de 64 bits. Permite instalar apps de fuera de la tienda cuando Android lo pida.
-- **Windows:** `Ensaia-Setup-x.y.z.exe`. Se instala solo para tu usuario, sin pedir permisos de administrador, y se puede desinstalar en Configuración > Aplicaciones. El instalador pesa unos 100 MB: el motor de separación (Python y bibliotecas, unos 3 GB) y los modelos (1,6 GB) se descargan en la primera separación, con el progreso en la cola. Con una tarjeta NVIDIA la separación usa la tarjeta de video; sin ella usa el procesador y es mucho más lenta. La app está en portugués, inglés y español y sigue el idioma de Windows (se puede cambiar en Configuración).
+**Windows**
+
+Necesita Windows 10 u 11 de 64 bits y unos 6 GB libres. Se recomienda una tarjeta gráfica NVIDIA, pero no es obligatoria: sin ella la separación usa el procesador y es mucho más lenta.
+
+1. Descarga `Ensaia-Setup-x.y.z.exe` y ábrelo.
+2. Es probable que Windows muestre el aviso azul **"Windows protegió su PC"**, porque el instalador no tiene una firma digital de pago. Haz clic en **Más información** y luego en **Ejecutar de todas formas**.
+3. Ensaia se instala solo para tu usuario, sin pedir permisos de administrador. Para desinstalarlo, usa Configuración > Aplicaciones de Windows.
+4. En la primera separación, la app descarga el motor (Python y bibliotecas, unos 3 GB) y los modelos (1,6 GB). El progreso aparece en la cola.
+
+**Android**
+
+Necesita Android 8 o superior con procesador de 64 bits.
+
+1. En el móvil, descarga `Ensaia-Android-x.y.z.apk` y abre el archivo.
+2. Si Android lo pide, permite que el navegador o el gestor de archivos **instale apps desconocidas**.
+3. Para actualizar, instala la versión nueva encima de la anterior. Tus canciones siguen en el móvil.
+
+**Actualizaciones:** al abrirse, la app consulta GitHub para ver si hay una versión nueva y muestra un aviso con el enlace de descarga.
 
 ## Compilar
 
@@ -148,9 +167,18 @@ Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) 
 2. Ejecuta `desktop/Gerar instalador.ps1 -Version x.y.z`. Genera la app y el instalador en `desktop/build/installer/`; con `-Install` también lo instala en este PC.
 3. Después de cambiar textos de la app, ejecuta `python desktop/check-strings.py` para comprobar que todo esté traducido.
 
+## ¿Encontraste un problema?
+
+Ensaia todavía está en pruebas, así que cada reporte ayuda.
+
+1. En la app, abre **Configuración > Acerca de y soporte** y toca **Copiar información para soporte**. Copia la versión, el dispositivo y los últimos errores de la app, sin canciones ni datos personales.
+2. Toca **Reportar un problema** (o abre las [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), cuenta lo que pasó y pega la información. Necesitas una cuenta gratuita de GitHub; si no tienes, envía el reporte a quien te pasó la app.
+
+En el PC, el registro de errores está en `%USERPROFILE%\Ensaia\ensaia.log`.
+
 ## Preguntas frecuentes
 
-**¿Necesito tarjeta gráfica?** Solo para separar en el PC. El móvil separa por sí solo, más despacio y en 4 pistas.
+**¿Necesito tarjeta gráfica?** No. Con una tarjeta NVIDIA, el PC separa una canción en 1 a 2 minutos; sin ella usa el procesador y tarda bastante más. El móvil separa por sí solo, más despacio y en 4 pistas.
 
 **¿Funciona con interfaz de audio?** Sí. Elige la salida en Configuración. Ensaia usa el audio normal de Windows (no ASIO), así que puede compartir la interfaz con un VST de batería en ASIO.
 
@@ -162,6 +190,7 @@ Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) 
 
 - Ensaia es una herramienta de **estudio musical**. Respeta los derechos de las canciones y los términos de los servicios de donde vienen.
 - El servidor de sincronización solo funciona en tu red local y **solo atiende a los móviles que autorizaste**. Los archivos enviados desde el móvil tienen un límite de 300 MB.
+- Al abrirse, la app consulta GitHub para saber si hay una versión nueva. No se envía ningún dato tuyo.
 
 ## Licencia
 

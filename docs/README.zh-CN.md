@@ -19,7 +19,9 @@
 
 所有处理都在你自己的设备上完成。无需订阅，无需账号，你的音乐也不会上传到任何第三方服务器。
 
-> 目前应用界面只有葡萄牙语。
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ 下载 Windows 版和 Android 版</b></a></p>
+
+> **测试版。** Ensaia 目前正由一小群音乐人测试。遇到问题请[在这里告诉我们](https://github.com/littlerogger/ensaia/issues/new/choose)。应用界面支持葡萄牙语、英语和西班牙语。
 
 <p align="center"><img src="pc-player.jpg" alt="Windows 版 Ensaia 播放器，显示 7 条分离音轨"></p>
 
@@ -53,7 +55,7 @@
 - 列表形式的 **曲库**，显示 BPM、音轨数、时长，并可筛选。
 - **搜索** 歌曲、专辑或视频，点一下就会下载并分离。
 - 从电脑 **添加文件**：MP3、M4A、WAV、FLAC、OGG、MP4 等。
-- **队列** 显示每次分离的进度。歌曲在显卡上逐首分离。
+- **队列** 显示每次分离的进度。歌曲在显卡上逐首分离(电脑没有 NVIDIA 显卡时使用处理器)。
 
 **导出**
 
@@ -100,6 +102,7 @@
 - 智能节拍器、预备拍、速度、音调、循环和 WAV 导出。
 - 曲库、可拖动排序的歌单、队列和 YouTube Music 搜索。
 - 即使附近没有电脑，也能 **直接在手机上分离**，每首需要几分钟，分为 4 条音轨。
+- 界面支持葡萄牙语、英语和西班牙语，跟随手机语言(可在设置中更改)。
 
 ## 电脑和手机如何协作
 
@@ -121,10 +124,26 @@
 
 ## 安装
 
-现成的版本在 [Releases](https://github.com/littlerogger/ensaia/releases) 页面：
+在 [Releases](https://github.com/littlerogger/ensaia/releases/latest) 页面下载最新版本。
 
-- **Android：** `Ensaia-Android-x.y.z.apk`。需要 Android 8 或更高版本、64 位处理器。安装时如果 Android 询问，请允许安装来自应用商店以外的应用。
-- **Windows：** `Ensaia-Setup-x.y.z.exe`。只为当前用户安装，不需要管理员权限，可以在 设置 > 应用 中卸载。安装程序约 100 MB：分离引擎（Python 和依赖库，约 3 GB）和模型（1.6 GB）会在第一次分离时下载，进度显示在队列里。有 NVIDIA 显卡时用显卡分离；没有时用处理器，速度会慢很多。应用支持葡萄牙语、英语和西班牙语，默认跟随 Windows 语言（可在设置中更改）。
+**Windows**
+
+需要 64 位的 Windows 10 或 11，以及约 6 GB 可用空间。推荐使用 NVIDIA 显卡，但不是必须的：没有显卡时用处理器分离，速度会慢很多。
+
+1. 下载 `Ensaia-Setup-x.y.z.exe` 并打开。
+2. 由于安装程序没有付费的数字签名，Windows 可能会显示蓝色的 **“Windows 已保护你的电脑”** 提示。点击 **更多信息**，再点击 **仍要运行**。
+3. Ensaia 只为当前用户安装，不需要管理员权限。卸载请到 Windows 设置 > 应用。
+4. 第一次分离时，应用会下载分离引擎(Python 和相关库，约 3 GB)和模型(1.6 GB)，进度显示在队列中。
+
+**Android**
+
+需要 Android 8 或更高版本，64 位处理器。
+
+1. 在手机上下载 `Ensaia-Android-x.y.z.apk` 并打开。
+2. 如果 Android 提示，请允许浏览器或文件管理器 **安装未知应用**。
+3. 更新时直接覆盖安装新版本，歌曲会保留在手机上。
+
+**更新：** 应用打开时会在 GitHub 上检查是否有新版本，并显示下载链接。
 
 ## 编译
 
@@ -148,9 +167,20 @@
 2. 运行 `desktop/Gerar instalador.ps1 -Version x.y.z`。它会在 `desktop/build/installer/` 中生成应用和安装程序；加上 `-Install` 还会安装到本机。
 3. 修改应用文字后，运行 `python desktop/check-strings.py` 检查是否都已翻译。
 
+## 遇到问题？
+
+Ensaia 仍在测试中，每一条反馈都很有帮助。
+
+1. 在应用中打开 **Settings > About and support**，点击 **Copy support info**。它会复制版本、设备和应用最近的错误，不包含歌曲或个人数据。
+2. 点击 **Report a problem**(或打开 [Issues](https://github.com/littlerogger/ensaia/issues/new/choose))，描述发生了什么并粘贴这些信息。需要一个免费的 GitHub 账号；如果没有，请把反馈发给分享这个应用给你的人。
+
+电脑上的错误日志位于 `%USERPROFILE%\Ensaia\ensaia.log`。
+
+> 应用没有中文界面，上面的菜单名称来自英文版。
+
 ## 常见问题
 
-**需要显卡吗？** 只有在电脑上分离时需要。手机可以独立分离，速度较慢，分为 4 条音轨。
+**需要显卡吗？** 不是必须的。有 NVIDIA 显卡时，电脑分离一首歌需要 1 到 2 分钟；没有时使用处理器，会慢很多。手机可以独立分离，速度较慢，分为 4 条音轨。
 
 **能配合声卡使用吗？** 可以，在设置中选择输出即可。Ensaia 使用普通的 Windows 音频（不是 ASIO），因此可以和通过 ASIO 运行的鼓 VST 共用同一个声卡。
 
@@ -162,6 +192,7 @@
 
 - Ensaia 是用于 **音乐练习** 的工具。请尊重歌曲的版权，以及歌曲来源服务的使用条款。
 - 同步服务器只在本地网络中工作，**只响应你允许过的手机**。从手机发送的文件上限为 300 MB。
+- 应用打开时会向 GitHub 查询是否有新版本，不会发送你的任何数据。
 
 ## 许可证
 

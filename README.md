@@ -19,6 +19,10 @@ O **Ensaia** é um app para músicos, para Android e Windows. Ele pega qualquer 
 
 Tudo roda no seu aparelho. Não tem assinatura, conta nem envio das suas músicas para servidores de terceiros.
 
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Baixar para Windows e Android</b></a></p>
+
+> **Versão de teste.** O Ensaia está sendo testado por um grupo pequeno de músicos. Se algo der errado, [conte aqui](https://github.com/littlerogger/ensaia/issues/new/choose). O app está em português, inglês e espanhol.
+
 <p align="center"><img src="docs/pc-player.jpg" alt="Player do Ensaia no Windows com 7 faixas separadas"></p>
 
 ## Destaques
@@ -51,7 +55,7 @@ O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de ond
 - **Biblioteca** em lista, com BPM, número de faixas, duração e filtro.
 - **Buscar** em Músicas, Álbuns ou Vídeos. Um clique baixa e separa a música.
 - **Adicionar arquivo** do computador: MP3, M4A, WAV, FLAC, OGG, MP4 e outros formatos.
-- **Fila** mostrando o andamento de cada separação. As músicas são separadas uma por vez, na placa de vídeo.
+- **Fila** mostrando o andamento de cada separação. As músicas são separadas uma por vez, na placa de vídeo (ou no processador, se o PC não tiver placa NVIDIA).
 
 **Exportar**
 
@@ -98,6 +102,7 @@ As setas trocam de música e Esc sai.
 - Metrônomo inteligente, contagem, velocidade, tom, loop e exportação em WAV.
 - Biblioteca, setlists com arrastar para reordenar, fila e busca no YouTube Music.
 - **Separa no próprio celular**, mesmo sem PC por perto. Leva alguns minutos por música, em 4 faixas.
+- Em português, inglês e espanhol, seguindo o idioma do celular (dá para trocar em Configurações).
 
 ## Como o PC e o celular conversam
 
@@ -119,10 +124,26 @@ Numa RTX 3060, uma música de 3 a 5 minutos leva de 1 a 2 minutos. O BPM e as ba
 
 ## Instalar
 
-As versões prontas ficam na página de [Releases](https://github.com/littlerogger/ensaia/releases):
+Baixe a última versão na página de [Releases](https://github.com/littlerogger/ensaia/releases/latest).
 
-- **Android:** `Ensaia-Android-x.y.z.apk`. Precisa de Android 8 ou mais novo, com processador de 64 bits. Permita a instalação de apps fora da loja quando o Android pedir.
-- **Windows:** `Ensaia-Setup-x.y.z.exe`. Instala só para o seu usuário, sem pedir administrador, e pode ser desinstalado em Configurações > Apps. O instalador tem uns 100 MB: o motor de separação (Python e bibliotecas, cerca de 3 GB) e os modelos (1,6 GB) são baixados na primeira separação, com o progresso na fila. Com placa NVIDIA a separação usa a placa de vídeo; sem ela, usa o processador e fica bem mais lenta. O app está em português, inglês e espanhol e segue o idioma do Windows (dá para trocar em Configurações).
+**Windows**
+
+Precisa de Windows 10 ou 11 de 64 bits e uns 6 GB livres. Placa de vídeo NVIDIA é recomendada, mas não obrigatória: sem ela a separação usa o processador e fica bem mais lenta.
+
+1. Baixe o `Ensaia-Setup-x.y.z.exe` e abra.
+2. O Windows deve mostrar o aviso azul **"O Windows protegeu o computador"**, porque o instalador não tem uma assinatura digital paga. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+3. O Ensaia instala só para o seu usuário, sem pedir administrador. Para desinstalar, use Configurações > Apps do Windows.
+4. Na primeira separação, o app baixa o motor (Python e bibliotecas, cerca de 3 GB) e os modelos (1,6 GB). O progresso aparece na fila.
+
+**Android**
+
+Precisa de Android 8 ou mais novo, com processador de 64 bits.
+
+1. No celular, baixe o `Ensaia-Android-x.y.z.apk` e abra o arquivo.
+2. Se o Android pedir, permita que o navegador ou o app de arquivos **instale apps desconhecidos**.
+3. Para atualizar, instale a versão nova por cima. As músicas continuam no celular.
+
+**Atualizações:** ao abrir, o app confere no GitHub se há uma versão nova e mostra um aviso com o link para baixar.
 
 ## Compilar
 
@@ -146,9 +167,18 @@ Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) 
 2. Rode `desktop/Gerar instalador.ps1 -Version x.y.z`. Ele gera o app e o instalador em `desktop/build/installer/`; com `-Install`, já instala neste PC.
 3. Depois de mudar textos do app, rode `python desktop/check-strings.py` para conferir se tudo tem tradução.
 
+## Encontrou um problema?
+
+O Ensaia está em fase de teste, então cada relato ajuda.
+
+1. No app, abra **Configurações > Sobre e suporte** e toque em **Copiar informações para suporte**. Isso copia a versão, o aparelho e os últimos erros do app, sem músicas nem dados pessoais.
+2. Toque em **Relatar um problema** (ou abra as [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), conte o que aconteceu e cole as informações. Precisa de uma conta gratuita no GitHub; se você não tiver, mande o relato para quem te passou o app.
+
+No PC, o registro de erros fica em `%USERPROFILE%\Ensaia\ensaia.log`.
+
 ## Perguntas frequentes
 
-**Preciso de placa de vídeo?** Só para separar no PC. O celular separa sozinho, mais devagar e em 4 faixas.
+**Preciso de placa de vídeo?** Não. Com uma placa NVIDIA, o PC separa uma música em 1 a 2 minutos; sem ela, usa o processador e demora bem mais. O celular separa sozinho, mais devagar e em 4 faixas.
 
 **Funciona com interface de áudio?** Funciona. Escolha a saída em Configurações. O Ensaia usa o som normal do Windows (não o ASIO), então dá para usar junto com um VST de bateria no ASIO na mesma interface.
 
@@ -160,6 +190,7 @@ Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) 
 
 - O Ensaia é uma ferramenta de **estudo musical**. Respeite os direitos das músicas e os termos de uso dos serviços de onde elas vêm.
 - O servidor de sincronização funciona só na rede local e **só atende celulares que você autorizou**. Arquivos enviados pelo celular têm limite de 300 MB.
+- Ao abrir, o app consulta o GitHub para saber se há versão nova. Nenhum dado seu é enviado nessa consulta.
 
 ## Licença
 

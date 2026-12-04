@@ -19,7 +19,9 @@
 
 Tutto gira sui tuoi dispositivi. Niente abbonamento, niente account, e la tua musica non viene mai caricata su server di terzi.
 
-> Per ora l'interfaccia dell'app è in portoghese.
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Scarica per Windows e Android</b></a></p>
+
+> **Versione di prova.** Ensaia è in test con un piccolo gruppo di musicisti. Se qualcosa non va, [raccontacelo qui](https://github.com/littlerogger/ensaia/issues/new/choose). L'app è in portoghese, inglese e spagnolo.
 
 <p align="center"><img src="pc-player.jpg" alt="Player di Ensaia su Windows con 7 tracce separate"></p>
 
@@ -53,7 +55,7 @@ L'app per PC sembra uno studio: una traccia per strumento con la forma d'onda co
 - **Libreria** in elenco, con BPM, numero di tracce, durata e filtro.
 - **Cerca** Brani, Album o Video. Un clic scarica e separa il brano.
 - **Aggiungi un file** dal computer: MP3, M4A, WAV, FLAC, OGG, MP4 e altri.
-- **Coda** con l'avanzamento di ogni separazione. I brani vengono separati uno alla volta, sulla scheda video.
+- **Coda** con l'avanzamento di ogni separazione. I brani vengono separati uno alla volta, sulla scheda video (o sul processore se il PC non ha una scheda NVIDIA).
 
 **Esportare**
 
@@ -100,6 +102,7 @@ Le frecce cambiano brano ed Esc esce.
 - Metronomo intelligente, conteggio, velocità, tonalità, loop ed esportazione in WAV.
 - Libreria, setlist riordinabili trascinando, coda e ricerca su YouTube Music.
 - **Separa sul telefono stesso**, anche senza PC vicino. Ci vogliono alcuni minuti per brano, in 4 tracce.
+- In portoghese, inglese e spagnolo, secondo la lingua del telefono (si può cambiare nelle Impostazioni).
 
 ## Come comunicano PC e telefono
 
@@ -121,10 +124,26 @@ Su una RTX 3060, un brano da 3 a 5 minuti richiede da 1 a 2 minuti. BPM e battit
 
 ## Installare
 
-Le versioni pronte sono nella pagina [Releases](https://github.com/littlerogger/ensaia/releases):
+Scarica l'ultima versione dalla pagina [Releases](https://github.com/littlerogger/ensaia/releases/latest).
 
-- **Android:** `Ensaia-Android-x.y.z.apk`. Richiede Android 8 o successivo con processore a 64 bit. Consenti l'installazione di app esterne allo store quando Android lo chiede.
-- **Windows:** `Ensaia-Setup-x.y.z.exe`. Si installa solo per il tuo utente, senza diritti di amministratore, e si disinstalla da Impostazioni > App. L'installer pesa circa 100 MB: il motore di separazione (Python e librerie, circa 3 GB) e i modelli (1,6 GB) vengono scaricati alla prima separazione, con l'avanzamento nella coda. Con una scheda NVIDIA la separazione usa la scheda video; senza, usa il processore ed è molto più lenta. L'app è in portoghese, inglese e spagnolo e segue la lingua di Windows (si può cambiare nelle impostazioni).
+**Windows**
+
+Servono Windows 10 o 11 a 64 bit e circa 6 GB liberi. Una scheda video NVIDIA è consigliata ma non obbligatoria: senza, la separazione usa il processore ed è molto più lenta.
+
+1. Scarica `Ensaia-Setup-x.y.z.exe` e aprilo.
+2. Probabilmente Windows mostrerà l'avviso blu **"PC protetto da Windows"**, perché l'installer non ha una firma digitale a pagamento. Clicca su **Ulteriori informazioni** e poi su **Esegui comunque**.
+3. Ensaia si installa solo per il tuo utente, senza chiedere i permessi di amministratore. Per disinstallarlo usa Impostazioni > App di Windows.
+4. Alla prima separazione l'app scarica il motore (Python e librerie, circa 3 GB) e i modelli (1,6 GB). L'avanzamento compare nella coda.
+
+**Android**
+
+Serve Android 8 o successivo, con processore a 64 bit.
+
+1. Sul telefono, scarica `Ensaia-Android-x.y.z.apk` e apri il file.
+2. Se Android lo chiede, consenti al browser o al gestore file di **installare app sconosciute**.
+3. Per aggiornare, installa la nuova versione sopra la vecchia. I tuoi brani restano sul telefono.
+
+**Aggiornamenti:** all'apertura l'app controlla su GitHub se c'è una nuova versione e mostra un avviso con il link per scaricarla.
 
 ## Compilare
 
@@ -148,9 +167,20 @@ Requisiti: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) e
 2. Esegui `desktop/Gerar instalador.ps1 -Version x.y.z`. Genera l'app e l'installer in `desktop/build/installer/`; con `-Install` lo installa anche su questo PC.
 3. Dopo aver cambiato i testi dell'app, esegui `python desktop/check-strings.py` per verificare che tutto sia tradotto.
 
+## Hai trovato un problema?
+
+Ensaia è ancora in fase di test, ogni segnalazione aiuta.
+
+1. Nell'app apri **Settings > About and support** e tocca **Copy support info**. Copia la versione, il dispositivo e gli ultimi errori dell'app, senza brani né dati personali.
+2. Tocca **Report a problem** (o apri le [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), racconta cosa è successo e incolla le informazioni. Serve un account GitHub gratuito; se non ce l'hai, manda la segnalazione a chi ti ha passato l'app.
+
+Sul PC il registro degli errori si trova in `%USERPROFILE%\Ensaia\ensaia.log`.
+
+> L'app non è in italiano: i nomi dei menu qui sopra sono quelli della versione inglese.
+
 ## Domande frequenti
 
-**Serve una scheda video?** Solo per separare sul PC. Il telefono separa da solo, più lentamente e in 4 tracce.
+**Serve una scheda video?** No. Con una scheda NVIDIA il PC separa un brano in 1-2 minuti; senza usa il processore e ci mette molto di più. Il telefono separa da solo, più lentamente e in 4 tracce.
 
 **Funziona con un'interfaccia audio?** Sì. Scegli l'uscita nelle Impostazioni. Ensaia usa l'audio normale di Windows (non ASIO), quindi può condividere l'interfaccia con un VST di batteria in ASIO.
 
@@ -162,6 +192,7 @@ Requisiti: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) e
 
 - Ensaia è uno strumento di **studio musicale**. Rispetta i diritti dei brani e i termini dei servizi da cui provengono.
 - Il server di sincronizzazione funziona solo nella rete locale e **risponde solo ai telefoni che hai autorizzato**. I file inviati dal telefono hanno un limite di 300 MB.
+- All'apertura l'app chiede a GitHub se c'è una nuova versione. Non viene inviato nessun tuo dato.
 
 ## Licenza
 

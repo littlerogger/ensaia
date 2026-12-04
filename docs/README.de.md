@@ -19,7 +19,9 @@
 
 Alles läuft auf deinen eigenen Geräten. Kein Abo, kein Konto, und deine Musik wird nie auf fremde Server hochgeladen.
 
-> Die Oberfläche der App ist vorerst auf Portugiesisch.
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Für Windows und Android herunterladen</b></a></p>
+
+> **Testversion.** Ensaia wird gerade von einer kleinen Gruppe von Musikerinnen und Musikern getestet. Wenn etwas nicht klappt, [sag es uns hier](https://github.com/littlerogger/ensaia/issues/new/choose). Die App ist auf Portugiesisch, Englisch und Spanisch.
 
 <p align="center"><img src="pc-player.jpg" alt="Ensaia-Player unter Windows mit 7 getrennten Spuren"></p>
 
@@ -53,7 +55,7 @@ Die PC-App sieht aus wie ein Studio: eine Spur pro Instrument mit farbiger Welle
 - **Bibliothek** als Liste mit BPM, Anzahl der Spuren, Dauer und Filter.
 - **Suche** nach Songs, Alben oder Videos. Ein Klick lädt den Song herunter und trennt ihn.
 - **Datei hinzufügen** vom Computer: MP3, M4A, WAV, FLAC, OGG, MP4 und mehr.
-- **Warteschlange** mit dem Fortschritt jeder Trennung. Die Songs werden nacheinander auf der Grafikkarte getrennt.
+- **Warteschlange** mit dem Fortschritt jeder Trennung. Die Songs werden nacheinander auf der Grafikkarte getrennt (oder auf dem Prozessor, wenn der PC keine NVIDIA-Karte hat).
 
 **Export**
 
@@ -100,6 +102,7 @@ Die Pfeiltasten wechseln den Song, Esc beendet den Modus.
 - Intelligentes Metronom, Einzähler, Tempo, Tonhöhe, Loop und WAV-Export.
 - Bibliothek, Setlists mit Umsortieren per Ziehen, Warteschlange und Suche in YouTube Music.
 - **Trennt direkt auf dem Handy**, auch ohne PC in der Nähe. Das dauert einige Minuten pro Song, in 4 Spuren.
+- Auf Portugiesisch, Englisch und Spanisch, passend zur Sprache des Handys (änderbar in den Einstellungen).
 
 ## Wie PC und Handy zusammenarbeiten
 
@@ -121,10 +124,26 @@ Auf einer RTX 3060 braucht ein Song von 3 bis 5 Minuten 1 bis 2 Minuten. BPM und
 
 ## Installieren
 
-Fertige Versionen gibt es auf der Seite [Releases](https://github.com/littlerogger/ensaia/releases):
+Die neueste Version gibt es auf der Seite [Releases](https://github.com/littlerogger/ensaia/releases/latest).
 
-- **Android:** `Ensaia-Android-x.y.z.apk`. Benötigt Android 8 oder neuer mit 64-Bit-Prozessor. Erlaube die Installation von Apps außerhalb des Stores, wenn Android danach fragt.
-- **Windows:** `Ensaia-Setup-x.y.z.exe`. Wird nur für deinen Benutzer installiert, ohne Administratorrechte, und lässt sich unter Einstellungen > Apps deinstallieren. Der Installer ist etwa 100 MB groß: Die Trenn-Engine (Python und Bibliotheken, etwa 3 GB) und die Modelle (1,6 GB) werden bei der ersten Trennung heruntergeladen, mit Fortschritt in der Warteschlange. Mit einer NVIDIA-Karte läuft die Trennung auf der Grafikkarte, ohne auf dem Prozessor und deutlich langsamer. Die App gibt es auf Portugiesisch, Englisch und Spanisch; sie folgt der Windows-Sprache (in den Einstellungen änderbar).
+**Windows**
+
+Nötig sind Windows 10 oder 11 (64 Bit) und etwa 6 GB freier Speicher. Eine NVIDIA-Grafikkarte wird empfohlen, ist aber kein Muss: ohne sie trennt der Prozessor, und das dauert deutlich länger.
+
+1. Lade `Ensaia-Setup-x.y.z.exe` herunter und öffne die Datei.
+2. Windows zeigt vermutlich die blaue Warnung **„Der Computer wurde durch Windows geschützt“**, weil das Installationsprogramm keine kostenpflichtige digitale Signatur hat. Klicke auf **Weitere Informationen** und dann auf **Trotzdem ausführen**.
+3. Ensaia wird nur für deinen Benutzer installiert, ohne Administratorrechte. Deinstallieren geht über Windows-Einstellungen > Apps.
+4. Bei der ersten Trennung lädt die App die Engine (Python und Bibliotheken, etwa 3 GB) und die Modelle (1,6 GB) herunter. Der Fortschritt erscheint in der Warteschlange.
+
+**Android**
+
+Nötig ist Android 8 oder neuer mit 64-Bit-Prozessor.
+
+1. Lade auf dem Handy `Ensaia-Android-x.y.z.apk` herunter und öffne die Datei.
+2. Wenn Android fragt, erlaube dem Browser oder Dateimanager, **unbekannte Apps zu installieren**.
+3. Zum Aktualisieren installierst du die neue Version einfach darüber. Deine Songs bleiben auf dem Handy.
+
+**Updates:** Beim Öffnen fragt die App bei GitHub nach einer neuen Version und zeigt einen Hinweis mit dem Download-Link.
 
 ## Bauen
 
@@ -148,9 +167,20 @@ Voraussetzungen: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh
 2. Führe `desktop/Gerar instalador.ps1 -Version x.y.z` aus. Es baut die App und den Installer in `desktop/build/installer/`; mit `-Install` wird er auch auf diesem PC installiert.
 3. Nach Änderungen an Texten der App führe `python desktop/check-strings.py` aus, um zu prüfen, ob alles übersetzt ist.
 
+## Ein Problem gefunden?
+
+Ensaia ist noch in der Testphase, jede Meldung hilft.
+
+1. Öffne in der App **Settings > About and support** und tippe auf **Copy support info**. Das kopiert Version, Gerät und die letzten Fehler der App, ohne Songs oder persönliche Daten.
+2. Tippe auf **Report a problem** (oder öffne die [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), beschreib, was passiert ist, und füge die Infos ein. Du brauchst ein kostenloses GitHub-Konto; ohne Konto schick die Meldung an die Person, von der du die App hast.
+
+Am PC liegt das Fehlerprotokoll unter `%USERPROFILE%\Ensaia\ensaia.log`.
+
+> Die App gibt es nicht auf Deutsch: Die Menünamen oben stammen aus der englischen Version.
+
 ## Häufige Fragen
 
-**Brauche ich eine Grafikkarte?** Nur zum Trennen am PC. Das Handy trennt selbst, langsamer und in 4 Spuren.
+**Brauche ich eine Grafikkarte?** Nein. Mit einer NVIDIA-Karte trennt der PC einen Song in 1 bis 2 Minuten; ohne sie nutzt er den Prozessor und braucht deutlich länger. Das Handy trennt selbst, langsamer und in 4 Spuren.
 
 **Funktioniert es mit einem Audio-Interface?** Ja. Wähle den Ausgang in den Einstellungen. Ensaia nutzt das normale Windows-Audio (nicht ASIO) und kann sich das Interface daher mit einem Schlagzeug-VST unter ASIO teilen.
 
@@ -162,6 +192,7 @@ Voraussetzungen: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh
 
 - Ensaia ist ein Werkzeug zum **Üben**. Achte die Rechte an den Songs und die Bedingungen der Dienste, aus denen sie stammen.
 - Der Sync-Server läuft nur im lokalen Netzwerk und **antwortet nur Handys, die du erlaubt hast**. Vom Handy gesendete Dateien sind auf 300 MB begrenzt.
+- Beim Öffnen fragt die App bei GitHub, ob es eine neue Version gibt. Dabei werden keine Daten von dir gesendet.
 
 ## Lizenz
 

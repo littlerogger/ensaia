@@ -19,7 +19,9 @@
 
 Tout tourne sur vos propres appareils. Pas d'abonnement, pas de compte, et votre musique n'est jamais envoyée sur des serveurs tiers.
 
-> Pour l'instant, l'interface de l'application est en portugais.
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Télécharger pour Windows et Android</b></a></p>
+
+> **Version de test.** Ensaia est testé par un petit groupe de musiciens. Si quelque chose ne va pas, [dites-le ici](https://github.com/littlerogger/ensaia/issues/new/choose). L'application est en portugais, anglais et espagnol.
 
 <p align="center"><img src="pc-player.jpg" alt="Lecteur Ensaia sous Windows avec 7 pistes séparées"></p>
 
@@ -53,7 +55,7 @@ L'application PC ressemble à un studio : une piste par instrument avec sa forme
 - **Bibliothèque** en liste, avec BPM, nombre de pistes, durée et filtre.
 - **Recherche** de Morceaux, Albums ou Vidéos. Un clic télécharge et sépare le morceau.
 - **Ajout de fichiers** depuis l'ordinateur : MP3, M4A, WAV, FLAC, OGG, MP4 et d'autres.
-- **File d'attente** avec l'avancement de chaque séparation. Les morceaux sont séparés un par un, sur la carte graphique.
+- **File d'attente** avec l'avancement de chaque séparation. Les morceaux sont séparés un par un, sur la carte graphique (ou sur le processeur si le PC n'a pas de carte NVIDIA).
 
 **Exporter**
 
@@ -100,6 +102,7 @@ Les flèches changent de morceau et Échap quitte.
 - Métronome intelligent, décompte, vitesse, tonalité, boucle et export en WAV.
 - Bibliothèque, setlists réorganisables par glisser-déposer, file d'attente et recherche sur YouTube Music.
 - **Sépare sur le téléphone lui-même**, même sans PC à proximité. Compter quelques minutes par morceau, en 4 pistes.
+- En portugais, anglais et espagnol, selon la langue du téléphone (modifiable dans les Réglages).
 
 ## Comment le PC et le téléphone communiquent
 
@@ -121,10 +124,26 @@ Sur une RTX 3060, un morceau de 3 à 5 minutes prend 1 à 2 minutes. Le BPM et l
 
 ## Installer
 
-Les versions prêtes à l'emploi sont sur la page [Releases](https://github.com/littlerogger/ensaia/releases) :
+Téléchargez la dernière version sur la page [Releases](https://github.com/littlerogger/ensaia/releases/latest).
 
-- **Android :** `Ensaia-Android-x.y.z.apk`. Nécessite Android 8 ou plus récent avec un processeur 64 bits. Autorisez l'installation d'applications hors store quand Android le demande.
-- **Windows :** `Ensaia-Setup-x.y.z.exe`. Il s'installe pour votre utilisateur seulement, sans droits d'administrateur, et se désinstalle dans Paramètres > Applications. L'installeur fait environ 100 Mo : le moteur de séparation (Python et bibliothèques, environ 3 Go) et les modèles (1,6 Go) sont téléchargés lors de la première séparation, avec la progression dans la file d'attente. Avec une carte NVIDIA, la séparation utilise la carte graphique ; sans elle, elle utilise le processeur et est beaucoup plus lente. L'application est en portugais, anglais et espagnol et suit la langue de Windows (modifiable dans les réglages).
+**Windows**
+
+Il faut Windows 10 ou 11 en 64 bits et environ 6 Go libres. Une carte graphique NVIDIA est recommandée mais pas obligatoire : sans elle, la séparation utilise le processeur et prend beaucoup plus de temps.
+
+1. Téléchargez `Ensaia-Setup-x.y.z.exe` et ouvrez-le.
+2. Windows affichera sans doute l'avertissement bleu **« Windows a protégé votre ordinateur »**, car l'installateur n'a pas de signature numérique payante. Cliquez sur **Informations complémentaires** puis sur **Exécuter quand même**.
+3. Ensaia s'installe uniquement pour votre utilisateur, sans demander de droits administrateur. Pour le désinstaller, passez par Paramètres > Applications de Windows.
+4. Lors de la première séparation, l'application télécharge le moteur (Python et bibliothèques, environ 3 Go) et les modèles (1,6 Go). La progression s'affiche dans la file d'attente.
+
+**Android**
+
+Il faut Android 8 ou plus récent, avec un processeur 64 bits.
+
+1. Sur le téléphone, téléchargez `Ensaia-Android-x.y.z.apk` et ouvrez le fichier.
+2. Si Android le demande, autorisez le navigateur ou le gestionnaire de fichiers à **installer des applications inconnues**.
+3. Pour mettre à jour, installez la nouvelle version par-dessus. Vos morceaux restent sur le téléphone.
+
+**Mises à jour :** à l'ouverture, l'application vérifie sur GitHub s'il existe une nouvelle version et affiche un avis avec le lien de téléchargement.
 
 ## Compiler
 
@@ -148,9 +167,20 @@ Prérequis : JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv)
 2. Lancez `desktop/Gerar instalador.ps1 -Version x.y.z`. Il génère l'application et l'installeur dans `desktop/build/installer/` ; avec `-Install`, il l'installe aussi sur ce PC.
 3. Après avoir modifié des textes de l'application, lancez `python desktop/check-strings.py` pour vérifier que tout est traduit.
 
+## Un problème ?
+
+Ensaia est encore en test, chaque retour compte.
+
+1. Dans l'application, ouvrez **Settings > About and support** et touchez **Copy support info**. Cela copie la version, l'appareil et les dernières erreurs de l'application, sans morceaux ni données personnelles.
+2. Touchez **Report a problem** (ou ouvrez les [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), décrivez ce qui s'est passé et collez les infos. Il faut un compte GitHub gratuit ; sinon, envoyez le retour à la personne qui vous a partagé l'application.
+
+Sur le PC, le journal des erreurs se trouve dans `%USERPROFILE%\Ensaia\ensaia.log`.
+
+> L'interface n'existe pas en français : les noms des menus ci-dessus sont ceux de la version anglaise.
+
 ## Questions fréquentes
 
-**Faut-il une carte graphique ?** Seulement pour séparer sur le PC. Le téléphone sépare tout seul, plus lentement et en 4 pistes.
+**Faut-il une carte graphique ?** Non. Avec une carte NVIDIA, le PC sépare un morceau en 1 à 2 minutes ; sans elle, il utilise le processeur et c'est bien plus long. Le téléphone sépare tout seul, plus lentement et en 4 pistes.
 
 **Ça marche avec une interface audio ?** Oui. Choisissez la sortie dans les Réglages. Ensaia utilise l'audio normal de Windows (pas l'ASIO), il peut donc partager l'interface avec un VST de batterie en ASIO.
 
@@ -162,6 +192,7 @@ Prérequis : JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv)
 
 - Ensaia est un outil de **travail musical**. Respectez les droits des morceaux et les conditions des services d'où ils viennent.
 - Le serveur de synchronisation ne fonctionne que sur votre réseau local et **ne répond qu'aux téléphones que vous avez autorisés**. Les fichiers envoyés depuis le téléphone sont limités à 300 Mo.
+- À l'ouverture, l'application demande à GitHub s'il existe une nouvelle version. Aucune de vos données n'est envoyée.
 
 ## Licence
 

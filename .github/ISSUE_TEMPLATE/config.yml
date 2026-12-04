@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Baixar a última versão / Download the latest version
+    url: https://github.com/littlerogger/ensaia/releases/latest
+    about: Antes de relatar, confira se você está na versão mais nova. / Before reporting, check you have the newest version.

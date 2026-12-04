@@ -1,0 +1,32 @@
+name: Relatar um problema / Report a problem
+description: Algo deu errado no Ensaia / Something went wrong in Ensaia
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por testar o Ensaia! No app, abra **Configurações > Sobre e suporte**, toque em **Copiar informações para suporte** e cole no último campo.
+        Thanks for testing Ensaia! In the app, open **Settings > About and support**, tap **Copy support info** and paste it in the last field.
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde aconteceu? / Where did it happen?
+      options:
+        - Windows
+        - Android
+        - Nos dois / Both
+    validations:
+      required: true
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu? / What happened?
+      description: O que você fez, o que esperava e o que aconteceu. Prints ajudam. / What you did, what you expected and what happened. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: info
+    attributes:
+      label: Informações para suporte / Support info
+      description: Cole aqui o que o botão "Copiar informações para suporte" copiou. / Paste what the "Copy support info" button copied.
+      render: text

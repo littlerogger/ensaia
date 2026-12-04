@@ -19,7 +19,9 @@
 
 Everything runs on your own devices. No subscription, no account, and your music is never uploaded to third-party servers.
 
-> The app's interface is in Portuguese for now.
+<p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Download for Windows and Android</b></a></p>
+
+> **Test version.** Ensaia is being tested by a small group of musicians. If something goes wrong, [tell us here](https://github.com/littlerogger/ensaia/issues/new/choose). The app is in Portuguese, English and Spanish.
 
 <p align="center"><img src="pc-player.jpg" alt="Ensaia player on Windows with 7 separated stems"></p>
 
@@ -53,7 +55,7 @@ The PC app looks like a studio: one lane per instrument with a colored waveform,
 - **Library** as a list with BPM, number of stems, duration and a filter.
 - **Search** Songs, Albums or Videos. One click downloads and separates the song.
 - **Add a file** from your computer: MP3, M4A, WAV, FLAC, OGG, MP4 and more.
-- **Queue** with the progress of each separation. Songs are separated one at a time, on the graphics card.
+- **Queue** with the progress of each separation. Songs are separated one at a time, on the graphics card (or on the processor if the PC has no NVIDIA card).
 
 **Export**
 
@@ -100,6 +102,7 @@ The arrow keys change songs and Esc leaves.
 - Smart metronome, count-in, speed, pitch, loop and WAV export.
 - Library, setlists with drag-to-reorder, queue and YouTube Music search.
 - **Separates on the phone itself**, even with no PC around. It takes a few minutes per song, into 4 stems.
+- In Portuguese, English and Spanish, following the phone's language (you can change it in Settings).
 
 ## How the PC and the phone talk
 
@@ -121,10 +124,26 @@ On an RTX 3060, a 3 to 5 minute song takes 1 to 2 minutes. BPM and beats are det
 
 ## Install
 
-Ready-made builds are on the [Releases](https://github.com/littlerogger/ensaia/releases) page:
+Get the latest version on the [Releases](https://github.com/littlerogger/ensaia/releases/latest) page.
 
-- **Android:** `Ensaia-Android-x.y.z.apk`. Needs Android 8 or newer with a 64-bit processor. Allow installing apps from outside the store when Android asks.
-- **Windows:** `Ensaia-Setup-x.y.z.exe`. It installs for your user only, without asking for administrator rights, and can be uninstalled in Settings > Apps. The installer is about 100 MB: the separation engine (Python and libraries, about 3 GB) and the models (1.6 GB) are downloaded on the first separation, with the progress shown in the queue. With an NVIDIA card separation runs on the graphics card; without one it runs on the processor and is much slower. The app is in Portuguese, English and Spanish and follows the Windows language (you can change it in Settings).
+**Windows**
+
+Needs 64-bit Windows 10 or 11 and about 6 GB of free space. An NVIDIA graphics card is recommended but not required: without one, separation runs on the processor and is much slower.
+
+1. Download `Ensaia-Setup-x.y.z.exe` and open it.
+2. Windows will probably show the blue **"Windows protected your PC"** warning, because the installer has no paid digital signature. Click **More info** and then **Run anyway**.
+3. Ensaia installs for your user only, without asking for administrator rights. To uninstall, use Windows Settings > Apps.
+4. On the first separation, the app downloads the engine (Python and libraries, about 3 GB) and the models (1.6 GB). The progress shows in the queue.
+
+**Android**
+
+Needs Android 8 or newer with a 64-bit processor.
+
+1. On the phone, download `Ensaia-Android-x.y.z.apk` and open the file.
+2. If Android asks, allow your browser or file manager to **install unknown apps**.
+3. To update, install the new version over the old one. Your songs stay on the phone.
+
+**Updates:** when it opens, the app checks GitHub for a new version and shows a notice with the download link.
 
 ## Build
 
@@ -148,9 +167,18 @@ Requirements: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv
 2. Run `desktop/Gerar instalador.ps1 -Version x.y.z`. It builds the app and the installer in `desktop/build/installer/`; with `-Install` it also installs it on this PC.
 3. After changing the app's texts, run `python desktop/check-strings.py` to check that everything is translated.
 
+## Found a problem?
+
+Ensaia is still being tested, so every report helps.
+
+1. In the app, open **Settings > About and support** and tap **Copy support info**. It copies the version, the device and the app's latest errors, with no songs or personal data.
+2. Tap **Report a problem** (or open the [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), describe what happened and paste the info. You need a free GitHub account; if you don't have one, send the report to whoever shared the app with you.
+
+On the PC, the error log is at `%USERPROFILE%\Ensaia\ensaia.log`.
+
 ## FAQ
 
-**Do I need a graphics card?** Only to separate on the PC. The phone separates by itself, more slowly and into 4 stems.
+**Do I need a graphics card?** No. With an NVIDIA card the PC separates a song in 1 to 2 minutes; without one it uses the processor and takes much longer. The phone separates by itself, more slowly and into 4 stems.
 
 **Does it work with an audio interface?** Yes. Pick the output in Settings. Ensaia uses the regular Windows audio (not ASIO), so it can share the interface with a drum VST running on ASIO.
 
@@ -162,6 +190,7 @@ Requirements: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv
 
 - Ensaia is a **music practice** tool. Respect the rights of the songs and the terms of the services they come from.
 - The sync server only works on your local network and **only serves phones you have allowed**. Files sent from the phone are limited to 300 MB.
+- When it opens, the app asks GitHub whether there is a new version. None of your data is sent.
 
 ## License
 
