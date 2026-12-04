@@ -31,6 +31,7 @@ class SeparationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Log.init(this)
         I18n.init(this)
         Sync.init(this)
         val nm = getSystemService(NotificationManager::class.java)
@@ -79,6 +80,7 @@ class SeparationService : Service() {
             report(id, title, tr("Baixando do computador"), 0f)
             Sync.download(id) { stage, f -> report(id, title, stage, f) }
         } catch (t: Throwable) {
+            Log.error("Falha ao baixar \"$title\" do computador", t)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 android.widget.Toast.makeText(this, tr("Falha ao baixar \"%s\": %s", title, t.message), android.widget.Toast.LENGTH_LONG).show()
             }
@@ -146,6 +148,7 @@ class SeparationService : Service() {
             runCatching { Beats.analyze(dir) }
             Library.save(this, song.copy(status = "done", durationMs = durationMs, error = null))
         } catch (t: Throwable) {
+            Log.error("Falha ao processar \"${song.title}\" ($id)", t)
             STEM_FILES.forEach { File(dir, "$it.wav").delete() }
             Library.save(this, song.copy(status = "error", error = t.message ?: t.javaClass.simpleName))
         } finally {

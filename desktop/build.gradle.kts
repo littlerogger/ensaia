@@ -21,9 +21,14 @@ dependencies {
 
 // Files shipped inside the app: the engine scripts (Python itself and the models are downloaded on first use)
 // and uv.exe, which downloads them. uv comes from .tools/uv (https://github.com/astral-sh/uv, MIT/Apache-2.0).
+// The version shown in Settings and compared with GitHub's latest release: -PappVersion=x.y.z (the installer
+// script passes it). Builds without it say "dev" and do not look for updates.
+val appVersion = (findProperty("appVersion") as String?) ?: "dev"
 val appResources = layout.buildDirectory.dir("app-resources")
 val collectEngineFiles by tasks.registering(Sync::class) {
     into(appResources)
+    inputs.property("appVersion", appVersion)
+    doLast { appResources.get().file("common/version.txt").asFile.writeText(appVersion) }
     from(rootDir.resolve("../engine")) {
         include("engine.py", "export.py", "requirements.txt", "requirements-lock.txt")
         into("common/engine")
@@ -46,7 +51,7 @@ compose.desktop {
             appResourcesRootDir.set(appResources)
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Ensaia"
-            packageVersion = "1.0.0"
+            packageVersion = appVersion.takeIf { Regex("""\d+\.\d+\.\d+""").matches(it) } ?: "1.0.0"
             description = "Ensaia"
             vendor = "Ensaia"
             modules("java.naming", "jdk.httpserver", "java.desktop", "jdk.unsupported")

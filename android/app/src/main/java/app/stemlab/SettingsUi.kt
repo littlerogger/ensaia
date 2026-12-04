@@ -20,7 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
@@ -189,7 +192,37 @@ fun SettingsScreen(onClose: () -> Unit) {
                 if (I18n.chosen == l) Icon(Icons.Rounded.Check, null, tint = Accent)
             }
         }
+
+        Text(
+            tr("Sobre e suporte"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 4.dp),
+            fontSize = 16.sp, color = Muted,
+        )
+        Text(tr("Ensaia %s · versão de teste", AppInfo.version), Modifier.padding(horizontal = 24.dp), fontSize = 16.sp)
+        Text(
+            tr("Achou um problema? Copie as informações para suporte e cole no relato. Elas trazem a versão, o celular e os últimos erros do app, sem nenhuma música nem dado pessoal."),
+            Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 14.sp, color = Muted,
+        )
+        var copied by remember { mutableStateOf(false) }
+        SupportRow(Icons.Rounded.ContentCopy, if (copied) tr("Copiado") else tr("Copiar informações para suporte")) {
+            Support.copy(ctx); copied = true
+        }
+        SupportRow(Icons.Rounded.BugReport, tr("Relatar um problema")) { AppInfo.openIssues(ctx) }
+        Updates.available.value?.let { r ->
+            SupportRow(Icons.Rounded.SystemUpdate, tr("Baixar a versão %s", r.version)) { AppInfo.open(ctx, r.url) }
+        }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun SupportRow(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(22.dp), tint = Accent)
+        Spacer(Modifier.width(14.dp))
+        Text(text, fontSize = 16.sp)
     }
 }
 

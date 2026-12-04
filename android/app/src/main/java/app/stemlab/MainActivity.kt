@@ -137,7 +137,9 @@ class MainActivity : ComponentActivity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Library.load(this)
         Setlists.load(this)
+        Log.init(this)
         I18n.init(this)
+        Updates.check()
         Sync.init(this)
         Playback.open = { id, queue, name, startAt -> openSong(id, queue, name, startAt) }
         Playback.skipNext = {
@@ -477,6 +479,19 @@ private fun LibraryTab(
             Spacer(Modifier.width(8.dp))
             RoundIconButton(Icons.Outlined.Settings, tr("Configurações"), onSettings)
         }
+        Updates.available.value?.let { r ->
+            Row(
+                Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(Accent.copy(alpha = 0.18f)).clickable { AppInfo.open(ctx, r.url) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("Nova versão disponível: %s", r.version), Modifier.weight(1f), fontSize = 14.sp)
+                Text(tr("Baixar"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = { Updates.available.value = null }, Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Close, tr("Agora não"), Modifier.size(18.dp), tint = Muted)
+                }
+            }
+        }
         if (filtering) {
             SearchField(filter, tr("Filtrar biblioteca"), { filter = it }, Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp))
         }
@@ -636,7 +651,7 @@ private fun AddScreen(onClose: () -> Unit, onYouTube: () -> Unit) {
                 val song = withContext(Dispatchers.IO) { Library.import(ctx, uri) }
                 SeparationService.enqueue(ctx, song.id)
                 onClose()
-            }.onFailure { Toast.makeText(ctx, tr("Falha ao importar: %s", it.message), Toast.LENGTH_LONG).show() }
+            }.onFailure { Log.error("Falha ao importar", it); Toast.makeText(ctx, tr("Falha ao importar: %s", it.message), Toast.LENGTH_LONG).show() }
         }
     }
     Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().padding(horizontal = 24.dp)) {

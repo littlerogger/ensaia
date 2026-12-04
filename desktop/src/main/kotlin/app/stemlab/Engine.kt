@@ -143,7 +143,10 @@ object SepEngine {
                 }
                 val code = p.waitFor()
                 installing = null
-                if (code != 0) error(tail.lastOrNull { "error" in it.lowercase() } ?: tail.lastOrNull() ?: "uv: código $code")
+                if (code != 0) {
+                    Log.error("Instalação do motor falhou (código $code):\n" + tail.joinToString("\n"))
+                    error(tail.lastOrNull { "error" in it.lowercase() } ?: tail.lastOrNull() ?: "uv: código $code")
+                }
             }
             marker.writeText(wantedVersion())
         } finally {
@@ -170,7 +173,10 @@ object SepEngine {
                 tail.addLast(line); if (tail.size > 6) tail.removeFirst()
             }
         }
-        if (p.waitFor() != 0) error(tail.lastOrNull { "Error" in it } ?: tail.lastOrNull() ?: "erro")
+        if (p.waitFor() != 0) {
+            Log.error("Download dos modelos falhou:\n" + tail.joinToString("\n"))
+            error(tail.lastOrNull { "Error" in it } ?: tail.lastOrNull() ?: "erro")
+        }
     }
 
     fun cancelInstall() { installing?.destroyForcibly() }
@@ -229,6 +235,7 @@ object SepEngine {
             while (true) {
                 val line = r.readLine() ?: run {
                     synchronized(this) { proc = null; reader = null; writer = null }
+                    Log.error("O motor de separação fechou:\n" + tail.joinToString("\n"))
                     error(tr("O motor de separação fechou: %s", tail.lastOrNull { "Error" in it } ?: tail.lastOrNull() ?: "?"))
                 }
                 when {
@@ -241,7 +248,10 @@ object SepEngine {
                         onProgress("download", if (total > 0) done.toFloat() / total else 0f)
                     }
                     line.startsWith("DONE") -> return
-                    line.startsWith("ERROR ") -> error(line.removePrefix("ERROR "))
+                    line.startsWith("ERROR ") -> {
+                        Log.error("Motor: $line\n" + tail.joinToString("\n"))
+                        error(line.removePrefix("ERROR "))
+                    }
                     line == "READY" -> {}
                     line.isNotBlank() -> { tail.addLast(line); if (tail.size > 8) tail.removeFirst() }
                 }

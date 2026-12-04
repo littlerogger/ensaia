@@ -309,6 +309,17 @@ private val EN = mapOf(
     "Última música da setlist" to "Last song of the setlist",
     "Espaço: tocar/pausar   ·   ← →: música anterior/próxima   ·   M: metrônomo   ·   Esc: sair" to
         "Space: play/pause   ·   ← →: previous/next song   ·   M: metronome   ·   Esc: leave",
+    "Nova versão do Ensaia disponível: %s" to "New version of Ensaia available: %s",
+    "Baixar" to "Download",
+    "Agora não" to "Not now",
+    "Sobre e suporte" to "About and support",
+    "Ensaia %s · versão de teste" to "Ensaia %s · test version",
+    "Achou um problema? Copie as informações para suporte e cole no relato. Elas trazem a versão, o computador e os últimos erros do app, sem nenhuma música nem dado pessoal." to "Found a problem? Copy the support info and paste it into your report. It has the version, the computer and the app's latest errors, with no songs or personal data.",
+    "Copiado" to "Copied",
+    "Copiar informações para suporte" to "Copy support info",
+    "Relatar um problema" to "Report a problem",
+    "Abrir registro de erros" to "Open error log",
+    "Baixar a versão %s" to "Download version %s",
 )
 
 private val ES = mapOf(
@@ -566,4 +577,15 @@ private val ES = mapOf(
     "Última música da setlist" to "Última canción del setlist",
     "Espaço: tocar/pausar   ·   ← →: música anterior/próxima   ·   M: metrônomo   ·   Esc: sair" to
         "Espacio: reproducir/pausar   ·   ← →: canción anterior/siguiente   ·   M: metrónomo   ·   Esc: salir",
+    "Nova versão do Ensaia disponível: %s" to "Nueva versión de Ensaia disponible: %s",
+    "Baixar" to "Descargar",
+    "Agora não" to "Ahora no",
+    "Sobre e suporte" to "Acerca de y soporte",
+    "Ensaia %s · versão de teste" to "Ensaia %s · versión de prueba",
+    "Achou um problema? Copie as informações para suporte e cole no relato. Elas trazem a versão, o computador e os últimos erros do app, sem nenhuma música nem dado pessoal." to "¿Encontraste un problema? Copia la información para soporte y pégala en tu reporte. Incluye la versión, la computadora y los últimos errores de la app, sin canciones ni datos personales.",
+    "Copiado" to "Copiado",
+    "Copiar informações para suporte" to "Copiar información para soporte",
+    "Relatar um problema" to "Reportar un problema",
+    "Abrir registro de erros" to "Abrir registro de errores",
+    "Baixar a versão %s" to "Descargar la versión %s",
 )

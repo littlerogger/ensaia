@@ -156,7 +156,7 @@ fun ExportDialog(song: Song, e: PlayerEngine, onClose: () -> Unit) {
                 thread(name = "export") {
                     runCatching { Export.run(song, e.params, stems, f, apply, d) }
                         .onSuccess { result = if (it.size == 1) tr("Pronto: %s", it[0].name) else tr("Pronto: %d arquivos salvos", it.size) }
-                        .onFailure { error = it.message ?: tr("Falha ao exportar") }
+                        .onFailure { Log.error("Falha ao exportar", it); error = it.message ?: tr("Falha ao exportar") }
                 }
             }, icon = Icons.Rounded.FileDownload, primary = can, enabled = can)
         }

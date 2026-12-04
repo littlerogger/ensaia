@@ -1,9 +1,9 @@
 ﻿# Builds the Windows installer: desktop\build\installer\Ensaia-Setup-<version>.exe
-#   .\Gerar instalador.ps1 -Version 0.4.0            builds it
-#   .\Gerar instalador.ps1 -Version 0.4.0 -Install   builds it and installs it on this PC
+#   .\Gerar instalador.ps1 -Version 0.5.0            builds it
+#   .\Gerar instalador.ps1 -Version 0.5.0 -Install   builds it and installs it on this PC
 # Needs (in the project's .tools folder): jdk-21.0.13+9, innosetup (ISCC.exe) and uv\uv.exe.
 param(
-    [string]$Version = "0.4.0",
+    [string]$Version = "0.5.0",
     [switch]$Install
 )
 $ErrorActionPreference = "Stop"
@@ -16,7 +16,7 @@ if (-not (Test-Path (Join-Path $tools "uv\uv.exe"))) { throw "uv.exe não encont
 $env:JAVA_HOME = Join-Path $tools "jdk-21.0.13+9"
 Push-Location $PSScriptRoot
 try {
-    & .\gradlew.bat createDistributable --quiet
+    & .\gradlew.bat createDistributable --quiet "-PappVersion=$Version"
     if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o app" }
     & $iscc /Q "/DAppVersion=$Version" "installer\Ensaia.iss"
     if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o instalador" }

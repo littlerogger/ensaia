@@ -16,7 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
@@ -129,6 +132,27 @@ fun SettingsScreen() {
         EngineSection()
         Spacer(Modifier.height(6.dp))
         Text(tr("Músicas ficam em %s", Paths.songs.path), color = Muted, fontSize = 13.sp)
+
+        Header(tr("Sobre e suporte"))
+        Text(tr("Ensaia %s · versão de teste", AppInfo.version), fontSize = 14.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            tr("Achou um problema? Copie as informações para suporte e cole no relato. Elas trazem a versão, o computador e os últimos erros do app, sem nenhuma música nem dado pessoal."),
+            Modifier.width(720.dp), color = Muted, fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        var copied by remember { mutableStateOf(false) }
+        Row {
+            Pill(if (copied) tr("Copiado") else tr("Copiar informações para suporte"), { Support.copy(); copied = true }, icon = Icons.Rounded.ContentCopy)
+            Spacer(Modifier.width(8.dp))
+            Pill(tr("Relatar um problema"), { AppInfo.openIssues() }, icon = Icons.Rounded.BugReport)
+            Spacer(Modifier.width(8.dp))
+            Pill(tr("Abrir registro de erros"), { runCatching { java.awt.Desktop.getDesktop().open(Log.file) } }, icon = Icons.Rounded.Description, enabled = Log.file.exists())
+        }
+        Updates.available.value?.let { r ->
+            Spacer(Modifier.height(10.dp))
+            Pill(tr("Baixar a versão %s", r.version), { AppInfo.open(r.url) }, icon = Icons.Rounded.Download, primary = true)
+        }
 
         Header(tr("Atalhos de teclado"))
         listOf(

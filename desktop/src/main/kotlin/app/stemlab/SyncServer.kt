@@ -51,6 +51,7 @@ object SyncServer {
                 try {
                     route(ex)
                 } catch (t: Throwable) {
+                    Log.error("Servidor do celular: ${ex.requestMethod} ${ex.requestURI.path}", t)
                     runCatching { sendJson(ex, 500, JSONObject().put("error", t.message ?: t.javaClass.simpleName)) }
                 } finally {
                     ex.close()
@@ -58,6 +59,7 @@ object SyncServer {
             }
             server.start()
         } catch (t: Throwable) {
+            Log.error("Servidor do celular não iniciou", t)
             problem.value = "A porta $HTTP_PORT está ocupada. Feche o outro programa que usa essa porta e abra o Ensaia de novo."
             return
         }

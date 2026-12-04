@@ -97,8 +97,10 @@ private object SingleInstance {
 
 fun main(args: Array<String>) {
     if (!SingleInstance.claim()) return
+    Log.install()
     // Started with Windows: stay as an icon by the clock, the server and the queue keep working.
     val startHidden = "--minimized" in args
+    Updates.check()
     Library.load()
     Setlists.load()
     Devices.load()
@@ -220,6 +222,7 @@ fun App() {
     LaunchedEffect(Playback.engine) { if (Playback.engine != null) Nav.screen = Screen.Player }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
+            UpdateBanner()
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 NavRail()
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -294,6 +297,21 @@ private fun NavRail() {
             }
         }
         if (progress.isEmpty()) Unit
+    }
+}
+
+/** Thin bar shown when GitHub has a newer version; it can be hidden until the next start. */
+@Composable
+private fun UpdateBanner() {
+    val release = Updates.available.value ?: return
+    Row(
+        Modifier.fillMaxWidth().background(AccentDim).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(tr("Nova versão do Ensaia disponível: %s", release.version), Modifier.weight(1f), fontSize = 13.sp)
+        Pill(tr("Baixar"), { AppInfo.open(release.url) }, primary = true)
+        Spacer(Modifier.width(8.dp))
+        Pill(tr("Agora não"), { Updates.available.value = null })
     }
 }
 

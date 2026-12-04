@@ -68,6 +68,7 @@ object Worker {
             source.delete()
             Library.save(song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, bpm = bpm, error = null))
         } catch (t: Throwable) {
+            Log.error("Falha ao processar \"${song.title}\" ($id)", t)
             if (Library.get(id) != null) Library.save(song.copy(status = "error", error = t.message ?: t.javaClass.simpleName))
         } finally {
             Library.clearProgress(id)
