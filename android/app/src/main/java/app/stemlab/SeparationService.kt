@@ -31,12 +31,13 @@ class SeparationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        I18n.init(this)
         Sync.init(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Separação de faixas", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, tr("Separação de faixas"), NotificationManager.IMPORTANCE_LOW)
         )
-        val n = notification("Preparando…", 0f)
+        val n = notification(tr("Preparando…"), 0f)
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -75,11 +76,11 @@ class SeparationService : Service() {
     private fun downloadFromPc(id: String) {
         val title = Library.get(id)?.title ?: return
         try {
-            report(id, title, "Baixando do computador", 0f)
+            report(id, title, tr("Baixando do computador"), 0f)
             Sync.download(id) { stage, f -> report(id, title, stage, f) }
         } catch (t: Throwable) {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                android.widget.Toast.makeText(this, "Falha ao baixar \"$title\": ${t.message}", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this, tr("Falha ao baixar \"%s\": %s", title, t.message), android.widget.Toast.LENGTH_LONG).show()
             }
         } finally {
             Library.clearProgress(id)
@@ -97,7 +98,7 @@ class SeparationService : Service() {
         Library.dir(this, pcId).mkdirs()
         cover?.let { File(Library.dir(this, pcId), Library.COVER).writeBytes(it) }
         Library.save(this, moved)
-        Library.setProgress(pcId, "Na fila do computador", 0f)
+        Library.setProgress(pcId, tr("Na fila do computador"), 0f)
         Setlists.replaceSong(this, id, pcId)
         if (Playback.currentId == id) Playback.currentId = null
         Sync.startLoop()
@@ -111,10 +112,10 @@ class SeparationService : Service() {
     private fun processInner(id: String) {
         val song = Library.get(id) ?: return
         if (Prefs.usePc(this)) {
-            report(id, song.title, "Enviando ao computador", 0f)
+            report(id, song.title, tr("Enviando ao computador"), 0f)
             if (handToPc(id, song)) { Library.clearProgress(id); return }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                android.widget.Toast.makeText(this, "Computador não encontrado. Separando no celular.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this, tr("Computador não encontrado. Separando no celular."), android.widget.Toast.LENGTH_LONG).show()
             }
         }
         val dir = Library.dir(this, id)
@@ -123,25 +124,25 @@ class SeparationService : Service() {
             Library.save(this, song.copy(status = "processing", error = null))
             val source = File(dir, Library.SOURCE)
             if (!source.exists() && song.url != null) {
-                report(id, song.title, "Baixando", 0f)
+                report(id, song.title, tr("Baixando"), 0f)
                 val part = File(dir, "source.part")
-                YouTube.download(song.url, part) { report(id, song.title, "Baixando", it) }
+                YouTube.download(song.url, part) { report(id, song.title, tr("Baixando"), it) }
                 part.renameTo(source)
             }
-            report(id, song.title, "Lendo áudio", 0f)
-            val frames = Decoder.decodeToPcm(source, mix) { report(id, song.title, "Lendo áudio", it) }
+            report(id, song.title, tr("Lendo áudio"), 0f)
+            val frames = Decoder.decodeToPcm(source, mix) { report(id, song.title, tr("Lendo áudio"), it) }
             val durationMs = frames * 1000 / SAMPLE_RATE
 
             run {
-                report(id, song.title, "Carregando modelo", 0f)
+                report(id, song.title, tr("Carregando modelo"), 0f)
                 val sep = separator ?: Separator(modelFile().absolutePath).also { separator = it }
 
-                report(id, song.title, "Separando", 0f)
-                sep.separate(mix, dir) { report(id, song.title, "Separando", it) }
+                report(id, song.title, tr("Separando"), 0f)
+                sep.separate(mix, dir) { report(id, song.title, tr("Separando"), it) }
             }
 
             source.delete()
-            report(id, song.title, "Analisando batidas", 0f)
+            report(id, song.title, tr("Analisando batidas"), 0f)
             runCatching { Beats.analyze(dir) }
             Library.save(this, song.copy(status = "done", durationMs = durationMs, error = null))
         } catch (t: Throwable) {

@@ -103,24 +103,24 @@ fun SearchScreen(onBack: () -> Unit) {
             r.onSuccess {
                 results = it.first
                 albums = it.second
-                if (it.first.isEmpty() && it.second.isEmpty()) error = "Nada encontrado."
-            }.onFailure { error = "Falha na busca: ${it.message ?: it.javaClass.simpleName}" }
+                if (it.first.isEmpty() && it.second.isEmpty()) error = tr("Nada encontrado.")
+            }.onFailure { error = tr("Falha na busca: %s", it.message ?: it.javaClass.simpleName) }
         }
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(32.dp), tint = Color.White)
+                Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(32.dp), tint = Color.White)
             }
-            Text("Buscar", Modifier.padding(start = 6.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Buscar"), Modifier.padding(start = 6.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         SearchField(
-            query, if (mode == VIDEOS) "Buscar no YouTube" else "Buscar no YouTube Music", { query = it },
+            query, if (mode == VIDEOS) tr("Buscar no YouTube") else tr("Buscar no YouTube Music"), { query = it },
             Modifier.padding(horizontal = 16.dp), onSearch = ::search,
         )
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((label, v) in listOf("Músicas" to SONGS, "Álbuns" to ALBUMS, "Vídeos" to VIDEOS)) {
+            for ((label, v) in listOf(tr("Músicas") to SONGS, tr("Álbuns") to ALBUMS, tr("Vídeos") to VIDEOS)) {
                 Box(
                     Modifier.height(38.dp).clip(RoundedCornerShape(19.dp))
                         .background(if (mode == v) Color.White else CardBg)
@@ -146,8 +146,7 @@ fun SearchScreen(onBack: () -> Unit) {
         error?.let { Text(it, Modifier.padding(24.dp), color = Muted, fontSize = 16.sp) }
         if (!loading && error == null && results.isEmpty() && albums.isEmpty()) {
             Text(
-                "Digite o nome da música, do álbum ou do artista. \"Músicas\" e \"Álbuns\" buscam as gravações de estúdio do " +
-                    "YouTube Music; \"Vídeos\" busca clipes e outros vídeos.",
+                tr("Digite o nome da música, do álbum ou do artista. \"Músicas\" e \"Álbuns\" buscam as gravações de estúdio do YouTube Music; \"Vídeos\" busca clipes e outros vídeos."),
                 Modifier.padding(24.dp), color = Muted, fontSize = 16.sp,
             )
         }
@@ -164,7 +163,7 @@ fun SearchScreen(onBack: () -> Unit) {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(a.title, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
-                        Text(a.artist.ifEmpty { "Álbum" }, fontSize = 14.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(a.artist.ifEmpty { tr("Álbum") }, fontSize = 14.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.Rounded.KeyboardArrowRight, null, tint = Muted)
                 }
@@ -183,7 +182,7 @@ fun SearchScreen(onBack: () -> Unit) {
                             val song = Library.addRemote(ctx, r.title, r.uploader, r.url, cover)
                             SeparationService.enqueue(ctx, song.id)
                             adding = adding - r.url
-                            Toast.makeText(ctx, "Adicionada à fila", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, tr("Adicionada à fila"), Toast.LENGTH_SHORT).show()
                         }
                     }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -199,9 +198,9 @@ fun SearchScreen(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.width(8.dp))
                     when {
-                        inLibrary -> Icon(Icons.Rounded.Check, "Na biblioteca", tint = Accent)
+                        inLibrary -> Icon(Icons.Rounded.Check, tr("Na biblioteca"), tint = Accent)
                         busy -> CircularProgressIndicator(Modifier.size(22.dp), color = Accent, strokeWidth = 2.dp)
-                        else -> Icon(Icons.Rounded.FileDownload, "Baixar e separar", tint = Muted)
+                        else -> Icon(Icons.Rounded.FileDownload, tr("Baixar e separar"), tint = Muted)
                     }
                 }
             }
@@ -223,8 +222,8 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
 
     LaunchedEffect(album.url) {
         withContext(Dispatchers.IO) { runCatching { YouTube.albumTracks(album) } }
-            .onSuccess { tracks = it; if (it.isEmpty()) error = "Este álbum não tem faixas disponíveis." }
-            .onFailure { error = "Falha ao abrir o álbum: ${it.message ?: it.javaClass.simpleName}" }
+            .onSuccess { tracks = it; if (it.isEmpty()) error = tr("Este álbum não tem faixas disponíveis.") }
+            .onFailure { error = tr("Falha ao abrir o álbum: %s", it.message ?: it.javaClass.simpleName) }
     }
 
     val list = tracks ?: emptyList()
@@ -234,16 +233,16 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(32.dp), tint = Color.White)
+                Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(32.dp), tint = Color.White)
             }
             Cover(album.thumb, Modifier.padding(start = 6.dp).size(72.dp), corner = 12.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(album.title, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 23.sp)
+                Text(album.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 23.sp)
                 Text(
                     listOfNotNull(
                         album.artist.ifEmpty { null },
-                        if (list.isNotEmpty()) "${list.size} faixas · ${Math.round(totalSec / 60.0)} min" else null,
+                        if (list.isNotEmpty()) tr("%d faixas · %d min", list.size, Math.round(totalSec / 60.0)) else null,
                     ).joinToString(" · "),
                     fontSize = 14.sp, color = Muted, maxLines = 2,
                 )
@@ -276,7 +275,7 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
                         val setlist = Setlists.all.value.firstOrNull { it.name == album.title } ?: Setlists.create(ctx, album.title)
                         ids.forEach { Setlists.addSong(ctx, setlist.id, it) }
                         working = false
-                        Toast.makeText(ctx, "$added faixas na fila. Setlist \"${album.title}\" criada.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, tr("%d faixas na fila. Setlist \"%s\" criada.", added, album.title), Toast.LENGTH_LONG).show()
                         onBack()
                     }
                 },
@@ -287,10 +286,10 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text(
                 when {
-                    tracks == null && error == null -> "Carregando faixas…"
-                    toDownload.isEmpty() -> "Nada para baixar"
-                    toDownload.size == list.size -> "Baixar álbum"
-                    else -> "Baixar ${toDownload.size} faixas"
+                    tracks == null && error == null -> tr("Carregando faixas…")
+                    toDownload.isEmpty() -> tr("Nada para baixar")
+                    toDownload.size == list.size -> tr("Baixar álbum")
+                    else -> tr("Baixar %d faixas", toDownload.size)
                 },
                 fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = fg,
             )
@@ -321,14 +320,14 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
                             color = if (on || inLibrary) Color.White else Muted,
                         )
                         Text(
-                            if (inLibrary) "Já está na biblioteca" else fmtSec(t.durationSec),
+                            if (inLibrary) tr("Já está na biblioteca") else fmtSec(t.durationSec),
                             fontSize = 13.sp, color = if (inLibrary) Accent else Muted,
                         )
                     }
                     when {
-                        inLibrary -> Icon(Icons.Rounded.Check, "Na biblioteca", tint = Accent)
-                        on -> Icon(Icons.Rounded.CheckBox, "Marcada", tint = Accent)
-                        else -> Icon(Icons.Rounded.CheckBoxOutlineBlank, "Desmarcada", tint = Muted)
+                        inLibrary -> Icon(Icons.Rounded.Check, tr("Na biblioteca"), tint = Accent)
+                        on -> Icon(Icons.Rounded.CheckBox, tr("Marcada"), tint = Accent)
+                        else -> Icon(Icons.Rounded.CheckBoxOutlineBlank, tr("Desmarcada"), tint = Muted)
                     }
                 }
             }

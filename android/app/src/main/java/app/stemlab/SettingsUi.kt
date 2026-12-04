@@ -74,25 +74,25 @@ fun SettingsScreen(onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(32.dp), tint = Color.White)
+                Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(32.dp), tint = Color.White)
             }
-            Text("Configurações", Modifier.padding(start = 6.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Configurações"), Modifier.padding(start = 6.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         var autoPlay by remember { mutableStateOf(Prefs.autoPlay(ctx)) }
         Text(
-            "Ao abrir uma música", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+            tr("Ao abrir uma música"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
             fontSize = 16.sp, color = Muted,
         )
-        ChoiceCard(Icons.Rounded.PlayArrow, "Tocar automaticamente", "A música começa assim que abre.", selected = autoPlay) {
+        ChoiceCard(Icons.Rounded.PlayArrow, tr("Tocar automaticamente"), tr("A música começa assim que abre."), selected = autoPlay) {
             autoPlay = true; Prefs.setAutoPlay(ctx, true)
         }
         Spacer(Modifier.height(12.dp))
-        ChoiceCard(Icons.Rounded.Pause, "Começar pausada", "A música abre parada e você dá o play.", selected = !autoPlay) {
+        ChoiceCard(Icons.Rounded.Pause, tr("Começar pausada"), tr("A música abre parada e você dá o play."), selected = !autoPlay) {
             autoPlay = false; Prefs.setAutoPlay(ctx, false)
         }
         var mode by remember { mutableStateOf(Prefs.playMode(ctx)) }
         Text(
-            "Modo: o que você toca", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+            tr("Modo: o que você toca"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
             fontSize = 16.sp, color = Muted,
         )
         PlayMode.entries.forEach { m ->
@@ -111,17 +111,17 @@ fun SettingsScreen(onClose: () -> Unit) {
             Spacer(Modifier.height(12.dp))
         }
         Text(
-            "Onde separar as faixas", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+            tr("Onde separar as faixas"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
             fontSize = 16.sp, color = Muted,
         )
         ChoiceCard(
-            Icons.Rounded.PhoneAndroid, "Celular", "Funciona em qualquer lugar. Mais lento.",
+            Icons.Rounded.PhoneAndroid, tr("Celular"), tr("Funciona em qualquer lugar. Mais lento."),
             selected = !usePc,
         ) { usePc = false; Prefs.setUsePc(ctx, false) }
         Spacer(Modifier.height(12.dp))
         ChoiceCard(
-            Icons.Rounded.Computer, "Computador",
-            "O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi.",
+            Icons.Rounded.Computer, tr("Computador"),
+            tr("O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi."),
             selected = usePc,
         ) { usePc = true; Prefs.setUsePc(ctx, true) }
 
@@ -130,15 +130,14 @@ fun SettingsScreen(onClose: () -> Unit) {
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Computadores na rede", Modifier.weight(1f), fontSize = 16.sp, color = Muted)
+                Text(tr("Computadores na rede"), Modifier.weight(1f), fontSize = 16.sp, color = Muted)
                 CircularProgressIndicator(Modifier.size(18.dp), color = Muted, strokeWidth = 2.dp)
             }
             // The chosen computer stays listed even when it is not answering right now.
             val rows = found + listOfNotNull(chosen?.takeIf { c -> found.none { it.host == c.host } })
             if (rows.isEmpty()) {
                 Text(
-                    if (searched) "Nenhum computador encontrado. Abra o Ensaia no PC e confira se " +
-                        "o celular está no mesmo Wi-Fi." else "Procurando…",
+                    if (searched) tr("Nenhum computador encontrado. Abra o Ensaia no PC e confira se o celular está no mesmo Wi-Fi.") else tr("Procurando…"),
                     Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 15.sp, color = Muted,
                 )
             }
@@ -158,24 +157,39 @@ fun SettingsScreen(onClose: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(pc.name, fontSize = 17.sp, color = if (online) Color.White else Muted)
                         Text(
-                            if (online) "Disponível · ${pc.host}" else "Sem resposta · ${pc.host}",
+                            if (online) tr("Disponível · %s", pc.host) else tr("Sem resposta · %s", pc.host),
                             fontSize = 14.sp, color = if (online) Accent else Muted,
                         )
                     }
-                    if (isChosen) Icon(Icons.Rounded.Check, "Selecionado", tint = Accent)
+                    if (isChosen) Icon(Icons.Rounded.Check, tr("Selecionado"), tint = Accent)
                 }
             }
             if (chosen == null && rows.isNotEmpty()) {
                 Text(
-                    "Toque no computador que deve fazer a separação.",
+                    tr("Toque no computador que deve fazer a separação."),
                     Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 15.sp, color = Muted,
                 )
             }
             Text(
-                "Se o computador não responder na hora de separar, o app avisa e faz a separação no celular. As músicas e setlists do PC aparecem na biblioteca mesmo no modo Celular.",
+                tr("Se o computador não responder na hora de separar, o app avisa e faz a separação no celular. As músicas e setlists do PC aparecem na biblioteca mesmo no modo Celular."),
                 Modifier.padding(horizontal = 24.dp, vertical = 16.dp), fontSize = 14.sp, color = Muted.copy(alpha = 0.8f),
             )
         }
+
+        Text(
+            tr("Idioma"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 4.dp),
+            fontSize = 16.sp, color = Muted,
+        )
+        (listOf<Lang?>(null) + Lang.entries).forEach { l ->
+            Row(
+                Modifier.fillMaxWidth().clickable { I18n.choose(ctx, l) }.padding(horizontal = 24.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(l?.label ?: tr("Automático (%s)", I18n.system.label), Modifier.weight(1f), fontSize = 16.sp)
+                if (I18n.chosen == l) Icon(Icons.Rounded.Check, null, tint = Accent)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -190,7 +204,7 @@ private fun ChoiceCard(icon: ImageVector, title: String, text: String, selected:
         Icon(icon, null, Modifier.size(34.dp), tint = if (selected) Accent else Color.White)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(text, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
         }
         if (selected) Icon(Icons.Rounded.Check, null, tint = Accent)

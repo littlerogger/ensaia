@@ -22,24 +22,27 @@ val STEM_ORDER_IDS = listOf("vocals", "backing", "drums", "bass", "guitar", "pia
 
 /** Songs separated on the phone call the guitar track "other"; PC songs have a real "guitar". */
 fun stemLabel(id: String, stems: List<String>): String = when (id) {
-    "vocals" -> "Vocais"
+    "vocals" -> tr("Vocais")
     "backing" -> "Backing"
-    "drums" -> "Bateria"
-    "bass" -> "Baixo"
-    "guitar" -> "Guitarra"
-    "piano" -> "Teclado"
-    "other" -> if ("guitar" in stems) "Outros" else "Guitarra"
+    "drums" -> tr("Bateria")
+    "bass" -> tr("Baixo")
+    "guitar" -> tr("Guitarra")
+    "piano" -> tr("Teclado")
+    "other" -> if ("guitar" in stems) tr("Outros") else tr("Guitarra")
     else -> id
 }
 
 /** Which instrument the user plays: its stems start muted in every song. Kept per device. */
-enum class PlayMode(val label: String, val text: String) {
-    ALL("Padrão", "Cada música abre como você a deixou."),
-    SINGER("Cantor", "Abre sem a voz principal."),
-    DRUMMER("Baterista", "Abre sem a bateria."),
-    BASSIST("Baixista", "Abre sem o baixo."),
-    GUITARIST("Guitarrista", "Abre sem a guitarra (base e solo juntas)."),
-    KEYS("Tecladista", "Abre sem o piano e o teclado.");
+enum class PlayMode(private val pt: String, private val ptText: String) {
+    ALL(tk("Padrão"), tk("Cada música abre como você a deixou.")),
+    SINGER(tk("Cantor"), tk("Abre sem a voz principal.")),
+    DRUMMER(tk("Baterista"), tk("Abre sem a bateria.")),
+    BASSIST(tk("Baixista"), tk("Abre sem o baixo.")),
+    GUITARIST(tk("Guitarrista"), tk("Abre sem a guitarra (base e solo juntas).")),
+    KEYS(tk("Tecladista"), tk("Abre sem o piano e o teclado."));
+
+    val label: String get() = tr(pt)
+    val text: String get() = tr(ptText)
 
     fun mutes(id: String, stems: List<String>): Boolean = when (this) {
         ALL -> false
@@ -105,7 +108,7 @@ object Decoder {
         }
         if (trackIndex < 0 || format == null) {
             extractor.release()
-            throw IllegalArgumentException("O arquivo não contém áudio")
+            throw IllegalArgumentException(tr("O arquivo não contém áudio"))
         }
         extractor.selectTrack(trackIndex)
         val durationUs =
@@ -199,7 +202,7 @@ object Decoder {
             codec.release()
             extractor.release()
         }
-        if (frames == 0L) throw IllegalStateException("Não foi possível decodificar o áudio")
+        if (frames == 0L) throw IllegalStateException(tr("Não foi possível decodificar o áudio"))
         return frames
     }
 }

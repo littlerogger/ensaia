@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,11 +13,28 @@ android {
         applicationId = "app.stemlab"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    // The release key comes from local.properties (not in git). Every published APK must use the same key,
+    // or phones cannot update and would have to uninstall (losing their songs).
+    val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+    val keystore = local.getProperty("ensaia.keystore")
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = local.getProperty("ensaia.keystore.password")
+            keyAlias = local.getProperty("ensaia.key.alias")
+            keyPassword = local.getProperty("ensaia.key.password")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

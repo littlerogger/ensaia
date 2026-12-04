@@ -95,15 +95,15 @@ fun SetlistsTab(onOpen: (String) -> Unit, currentId: String?) {
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Setlists", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("Setlists", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Box(
                     Modifier.size(42.dp).clip(CircleShape).background(Accent).clickable { naming = true },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Add, "Nova setlist", Modifier.size(28.dp), tint = Color(0xFF04342C)) }
+                ) { Icon(Icons.Rounded.Add, tr("Nova setlist"), Modifier.size(28.dp), tint = Color(0xFF04342C)) }
             }
             if (setlists.isEmpty()) {
                 Text(
-                    "Crie setlists para organizar suas músicas em pastas, na ordem que quiser.",
+                    tr("Crie setlists para organizar suas músicas em pastas, na ordem que quiser."),
                     Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp), color = Muted, fontSize = 16.sp,
                 )
             }
@@ -135,7 +135,7 @@ fun SetlistsTab(onOpen: (String) -> Unit, currentId: String?) {
                                 Text(summary(songs), fontSize = 13.sp, color = Muted, maxLines = 1)
                             }
                             IconButton(onClick = { menuFor = s }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Rounded.MoreVert, "Opções", tint = Muted)
+                                Icon(Icons.Rounded.MoreVert, tr("Opções"), tint = Muted)
                             }
                         }
                     }
@@ -147,46 +147,46 @@ fun SetlistsTab(onOpen: (String) -> Unit, currentId: String?) {
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(Icons.Rounded.Add, null, Modifier.size(30.dp), tint = Muted)
-                        Text("Nova setlist", Modifier.padding(top = 6.dp), fontSize = 14.sp, color = Muted)
+                        Text(tr("Nova setlist"), Modifier.padding(top = 6.dp), fontSize = 14.sp, color = Muted)
                     }
                 }
             }
         }
     }
 
-    if (naming) NameSheet("Nova setlist", "", onDismiss = { naming = false }) {
+    if (naming) NameSheet(tr("Nova setlist"), "", onDismiss = { naming = false }) {
         naming = false
         openId = Setlists.create(ctx, it).id
     }
     renaming?.let { s ->
-        NameSheet("Renomear setlist", s.name, onDismiss = { renaming = null }) {
+        NameSheet(tr("Renomear setlist"), s.name, onDismiss = { renaming = null }) {
             Setlists.rename(ctx, s.id, it)
             renaming = null
         }
     }
     menuFor?.let { s ->
         AppSheet(s.name, onDismiss = { menuFor = null }) {
-            SheetItem(Icons.Rounded.Edit, "Renomear") { menuFor = null; renaming = s }
-            SheetItem(Icons.Outlined.DeleteOutline, "Excluir setlist") { menuFor = null; confirmDelete = s }
+            SheetItem(Icons.Rounded.Edit, tr("Renomear")) { menuFor = null; renaming = s }
+            SheetItem(Icons.Outlined.DeleteOutline, tr("Excluir setlist")) { menuFor = null; confirmDelete = s }
         }
     }
     confirmDelete?.let { s ->
-        AppSheet("Excluir \"${s.name}\"?", onDismiss = { confirmDelete = null }) {
+        AppSheet(tr("Excluir \"%s\"?", s.name), onDismiss = { confirmDelete = null }) {
             Text(
-                "As músicas continuam na biblioteca.",
+                tr("As músicas continuam na biblioteca."),
                 Modifier.padding(horizontal = 28.dp, vertical = 8.dp), color = Muted, fontSize = 16.sp,
             )
-            SheetItem(Icons.Outlined.DeleteOutline, "Excluir", tint = Danger) {
+            SheetItem(Icons.Outlined.DeleteOutline, tr("Excluir"), tint = Danger) {
                 confirmDelete = null
                 if (openId == s.id) openId = null
                 Setlists.delete(ctx, s.id)
             }
-            SheetItem(Icons.Rounded.Close, "Cancelar") { confirmDelete = null }
+            SheetItem(Icons.Rounded.Close, tr("Cancelar")) { confirmDelete = null }
         }
     }
 }
 
-private fun countLabel(n: Int) = if (n == 1) "1 música" else "$n músicas"
+private fun countLabel(n: Int) = if (n == 1) tr("1 música") else tr("%d músicas", n)
 
 private fun summary(songs: List<Song>): String {
     val min = Math.round(songs.sumOf { it.durationMs } / 60000.0)
@@ -210,13 +210,13 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, "Voltar", Modifier.size(32.dp), tint = Color.White)
+                Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(32.dp), tint = Color.White)
             }
             Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                Text(setlist.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(setlist.name, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(summary(songs), fontSize = 14.sp, color = Muted)
             }
-            IconButton(onClick = onMenu) { Icon(Icons.Rounded.MoreVert, "Opções", tint = Color.White) }
+            IconButton(onClick = onMenu) { Icon(Icons.Rounded.MoreVert, tr("Opções"), tint = Color.White) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -228,22 +228,22 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
                 val fg = if (ready.isEmpty()) Muted else Color(0xFF04342C)
                 Icon(Icons.Rounded.PlayArrow, null, Modifier.size(26.dp), tint = fg)
                 Spacer(Modifier.width(6.dp))
-                Text("Tocar em ordem", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = fg)
+                Text(tr("Tocar em ordem"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = fg)
             }
             val remote = songs.filter { it.status == "remote" }
             if (remote.isNotEmpty()) {
                 Box(
                     Modifier.size(52.dp).clip(CircleShape).background(CardBg).clickable { remote.forEach { SeparationService.download(ctx, it.id) } },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.FileDownload, "Baixar todas do computador", Modifier.size(26.dp), tint = Accent) }
+                ) { Icon(Icons.Rounded.FileDownload, tr("Baixar todas do computador"), Modifier.size(26.dp), tint = Accent) }
             }
             Box(
                 Modifier.size(52.dp).clip(CircleShape).background(CardBg).clickable { adding = true },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Add, "Adicionar músicas", Modifier.size(26.dp), tint = Color.White) }
+            ) { Icon(Icons.Rounded.Add, tr("Adicionar músicas"), Modifier.size(26.dp), tint = Color.White) }
         }
         if (songs.isEmpty()) {
-            Text("Esta setlist está vazia. Toque em + para adicionar músicas.", Modifier.padding(24.dp), color = Muted, fontSize = 16.sp)
+            Text(tr("Esta setlist está vazia. Toque em + para adicionar músicas."), Modifier.padding(24.dp), color = Muted, fontSize = 16.sp)
         }
         LazyColumn(
             Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 220.dp),
@@ -267,7 +267,7 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
-                        if (current) Icon(Icons.Rounded.GraphicEq, "Tocando", Modifier.size(20.dp), tint = Accent)
+                        if (current) Icon(Icons.Rounded.GraphicEq, tr("Tocando"), Modifier.size(20.dp), tint = Accent)
                         else Text("${i + 1}", fontSize = 15.sp, color = Muted)
                     }
                     Spacer(Modifier.width(8.dp))
@@ -282,16 +282,16 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
                         Text(
                             if (isReady) listOfNotNull(bpm?.let { "$it BPM" }, fmtSec(song.durationMs / 1000)).joinToString(" · ")
                             else when (song.status) {
-                                "remote" -> "No computador · toque para baixar"
-                                "downloading" -> "Baixando do computador…"
-                                "pc" -> "Separando no computador…"
-                                else -> "Ainda processando"
+                                "remote" -> tr("No computador · toque para baixar")
+                                "downloading" -> tr("Baixando do computador…")
+                                "pc" -> tr("Separando no computador…")
+                                else -> tr("Ainda processando")
                             },
                             fontSize = 13.sp, color = Muted, maxLines = 1,
                         )
                     }
                     IconButton(onClick = { Setlists.removeSong(ctx, setlist.id, song.id) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.Close, "Remover da setlist", Modifier.size(18.dp), tint = Muted)
+                        Icon(Icons.Rounded.Close, tr("Remover da setlist"), Modifier.size(18.dp), tint = Muted)
                     }
                     Box(
                         Modifier.size(width = 44.dp, height = 66.dp).pointerInput(song.id, setlist.id) {
@@ -315,16 +315,16 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
                             }
                         },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.DragIndicator, "Arrastar para reordenar", tint = if (dragging) Color.White else Muted) }
+                    ) { Icon(Icons.Rounded.DragIndicator, tr("Arrastar para reordenar"), tint = if (dragging) Color.White else Muted) }
                 }
             }
         }
     }
 
     if (adding) {
-        AppSheet("Adicionar a \"${setlist.name}\"", onDismiss = { adding = false }) {
+        AppSheet(tr("Adicionar a \"%s\"", setlist.name), onDismiss = { adding = false }) {
             if (library.isEmpty()) {
-                Text("Sua biblioteca está vazia.", Modifier.padding(28.dp), color = Muted, fontSize = 16.sp)
+                Text(tr("Sua biblioteca está vazia."), Modifier.padding(28.dp), color = Muted, fontSize = 16.sp)
             }
             LazyColumn(Modifier.fillMaxWidth().height(420.dp)) {
                 items(library, key = { it.id }) { song ->
@@ -341,8 +341,8 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
                             Text(song.title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (song.artist.isNotEmpty()) Text(song.artist, fontSize = 14.sp, color = Muted, maxLines = 1)
                         }
-                        if (inList) Icon(Icons.Rounded.Check, "Na setlist", tint = Accent)
-                        else Icon(Icons.Rounded.Add, "Adicionar", tint = Muted)
+                        if (inList) Icon(Icons.Rounded.Check, tr("Na setlist"), tint = Accent)
+                        else Icon(Icons.Rounded.Add, tr("Adicionar"), tint = Muted)
                     }
                 }
             }
@@ -357,15 +357,15 @@ fun SetlistPicker(song: Song, onDismiss: () -> Unit) {
     val setlists by Setlists.all.collectAsState()
     var naming by remember { mutableStateOf(false) }
     if (naming) {
-        NameSheet("Nova setlist", "", onDismiss = { naming = false }) {
+        NameSheet(tr("Nova setlist"), "", onDismiss = { naming = false }) {
             Setlists.addSong(ctx, Setlists.create(ctx, it).id, song.id)
             naming = false
             onDismiss()
         }
         return
     }
-    AppSheet("Adicionar à setlist", onDismiss = onDismiss) {
-        SheetItem(Icons.Rounded.Add, "Nova setlist") { naming = true }
+    AppSheet(tr("Adicionar à setlist"), onDismiss = onDismiss) {
+        SheetItem(Icons.Rounded.Add, tr("Nova setlist")) { naming = true }
         setlists.forEach { s ->
             val inList = song.id in s.songs
             SheetItem(
@@ -389,7 +389,7 @@ fun NameSheet(title: String, initial: String, onDismiss: () -> Unit, onSave: (St
                 .clip(RoundedCornerShape(16.dp)).background(Color(0xFF34373C)).padding(horizontal = 18.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (name.isEmpty()) Text("Nome da setlist", color = Muted, fontSize = 18.sp)
+            if (name.isEmpty()) Text(tr("Nome da setlist"), color = Muted, fontSize = 18.sp)
             BasicTextField(
                 name, { name = it.take(60) }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
                 textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
@@ -403,7 +403,7 @@ fun NameSheet(title: String, initial: String, onDismiss: () -> Unit, onSave: (St
                 .clip(RoundedCornerShape(28.dp)).background(if (name.isBlank()) Track else Color.White)
                 .clickable(enabled = name.isNotBlank()) { save() },
             contentAlignment = Alignment.Center,
-        ) { Text("Salvar", color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+        ) { Text(tr("Salvar"), color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

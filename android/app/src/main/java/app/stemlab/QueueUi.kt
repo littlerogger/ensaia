@@ -47,17 +47,17 @@ fun QueueTab(onDelete: (String) -> Unit) {
     // Oldest first: that is the order the service works through them.
     val waiting = songs.filter { it.status == "queued" }.sortedBy { it.createdAt }
     val failed = songs.filter { it.status == "error" }
-    val where = if (Prefs.usePc(ctx)) Prefs.pc(ctx)?.name?.let { "Separação no computador $it" } else null
+    val where = if (Prefs.usePc(ctx)) Prefs.pc(ctx)?.name?.let { tr("Separação no computador %s", it) } else null
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Text("Fila", Modifier.padding(start = 24.dp, top = 28.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Fila"), Modifier.padding(start = 24.dp, top = 28.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(
-            where ?: "Separação no celular", Modifier.padding(start = 24.dp, top = 2.dp, bottom = 14.dp),
+            where ?: tr("Separação no celular"), Modifier.padding(start = 24.dp, top = 2.dp, bottom = 14.dp),
             fontSize = 14.sp, color = Muted,
         )
         if (running.isEmpty() && waiting.isEmpty() && failed.isEmpty()) {
             Text(
-                "Nada na fila. As músicas que você baixar aparecem aqui enquanto são separadas.",
+                tr("Nada na fila. As músicas que você baixar aparecem aqui enquanto são separadas."),
                 Modifier.padding(horizontal = 24.dp), color = Muted, fontSize = 16.sp,
             )
         }
@@ -65,25 +65,25 @@ fun QueueTab(onDelete: (String) -> Unit) {
             Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 220.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (running.isNotEmpty()) item(key = "h1") { Header("Em andamento") }
+            if (running.isNotEmpty()) item(key = "h1") { Header(tr("Em andamento")) }
             items(running, key = { it.id }) { song ->
                 val prog = progress[song.id]
-                QueueRow(song, prog?.let { "${it.first} · ${(it.second * 100).toInt()}%" } ?: "Iniciando", Accent, prog?.second ?: 0f) {}
+                QueueRow(song, prog?.let { "${it.first} · ${(it.second * 100).toInt()}%" } ?: tr("Iniciando"), Accent, prog?.second ?: 0f) {}
             }
-            if (waiting.isNotEmpty()) item(key = "h2") { Header("Aguardando (${waiting.size})") }
+            if (waiting.isNotEmpty()) item(key = "h2") { Header(tr("Aguardando (%d)", waiting.size)) }
             items(waiting, key = { it.id }) { song ->
-                QueueRow(song, song.artist.ifEmpty { "Na fila" }, Muted, null) {
-                    IconButton(onClick = { onDelete(song.id) }) { Icon(Icons.Rounded.Close, "Cancelar", tint = Muted) }
+                QueueRow(song, song.artist.ifEmpty { tr("Na fila") }, Muted, null) {
+                    IconButton(onClick = { onDelete(song.id) }) { Icon(Icons.Rounded.Close, tr("Cancelar"), tint = Muted) }
                 }
             }
-            if (failed.isNotEmpty()) item(key = "h3") { Header("Com erro (${failed.size})") }
+            if (failed.isNotEmpty()) item(key = "h3") { Header(tr("Com erro (%d)", failed.size)) }
             items(failed, key = { it.id }) { song ->
-                QueueRow(song, song.error ?: "Erro desconhecido", Danger, null) {
+                QueueRow(song, song.error ?: tr("Erro desconhecido"), Danger, null) {
                     IconButton(onClick = {
                         Library.save(ctx, song.copy(status = "queued", error = null))
                         SeparationService.enqueue(ctx, song.id)
-                    }) { Icon(Icons.Rounded.Refresh, "Tentar novamente", tint = Color.White) }
-                    IconButton(onClick = { onDelete(song.id) }) { Icon(Icons.Rounded.Close, "Remover", tint = Muted) }
+                    }) { Icon(Icons.Rounded.Refresh, tr("Tentar novamente"), tint = Color.White) }
+                    IconButton(onClick = { onDelete(song.id) }) { Icon(Icons.Rounded.Close, tr("Remover"), tint = Muted) }
                 }
             }
         }

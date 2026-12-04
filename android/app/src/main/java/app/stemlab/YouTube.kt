@@ -85,7 +85,7 @@ object YouTube {
         streams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }.takeIf { it.isNotEmpty() }?.let { streams = it }
         val best = streams.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
             ?: streams.maxByOrNull { it.averageBitrate }
-            ?: error("Nenhuma faixa de áudio disponível para este vídeo")
+            ?: error(tr("Nenhuma faixa de áudio disponível para este vídeo"))
 
         // Ranged requests: a single open-ended request gets throttled by the server.
         var total = -1L
@@ -100,11 +100,11 @@ object YouTube {
                 c.setRequestProperty("Range", "bytes=$done-${done + CHUNK - 1}")
                 try {
                     val code = c.responseCode
-                    if (code != 206 && code != 200) error("Falha no download (HTTP $code)")
+                    if (code != 206 && code != 200) error(tr("Falha no download (HTTP %d)", code))
                     if (total < 0) {
                         total = if (code == 200) c.contentLengthLong
                         else c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1
-                        if (total <= 0) error("Tamanho do áudio desconhecido")
+                        if (total <= 0) error(tr("Tamanho do áudio desconhecido"))
                     }
                     val before = done
                     c.inputStream.use { input ->
@@ -116,7 +116,7 @@ object YouTube {
                             onProgress(done.toFloat() / total)
                         }
                     }
-                    if (done == before) error("Download interrompido")
+                    if (done == before) error(tr("Download interrompido"))
                 } finally {
                     c.disconnect()
                 }

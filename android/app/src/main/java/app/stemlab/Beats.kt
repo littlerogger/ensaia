@@ -113,7 +113,7 @@ object Beats {
         val mixer = StemMixer(dir, stems)
         try {
             val n = (mixer.totalFrames / HOP).toInt()
-            if (n < 400) error("Música curta demais para detectar batidas")
+            if (n < 400) error(tr("Música curta demais para detectar batidas"))
             val weight = mapOf("drums" to 0.6f, "bass" to 0.3f)
             val gains = FloatArray(stems.size) { weight[stems[it]] ?: 0.15f }
             val buf = ByteBuffer.allocateDirect(HOP * 4).order(ByteOrder.nativeOrder())
@@ -153,7 +153,7 @@ object Beats {
             var sq = 0.0
             for (v in env) sq += v * v
             val std = sqrt(sq / n).toFloat()
-            if (std <= 1e-6f) error("Sem batidas detectáveis")
+            if (std <= 1e-6f) error(tr("Sem batidas detectáveis"))
             for (i in 0 until n) env[i] /= std
             return env
         } finally {

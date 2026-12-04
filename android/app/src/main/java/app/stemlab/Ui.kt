@@ -331,6 +331,34 @@ fun BassIcon(tint: Color, modifier: Modifier = Modifier, hole: Color = CardBg) {
     }
 }
 
+/** The app icon (four coloured faders), drawn in code so it stays sharp at any size. */
+@Composable
+fun LogoMark(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(36.dp)) {
+        val k = size.width / 160f
+        drawRoundRect(Color(0xFF1C1F24), cornerRadius = androidx.compose.ui.geometry.CornerRadius(36 * k))
+        val colors = listOf(Color(0xFFED93B1), Color(0xFFEF9F27), Color(0xFF85B7EB), Color(0xFF5DCAA5))
+        val levels = listOf(70f, 55f, 85f, 62f)
+        fun rr(x: Float, y: Float, w: Float, h: Float, r: Float, c: Color) =
+            drawRoundRect(c, Offset(x * k, y * k), Size(w * k, h * k), androidx.compose.ui.geometry.CornerRadius(r * k))
+        for (i in 0..3) {
+            val x = 28f + i * 28f
+            rr(x, 40f, 16f, 92f, 8f, Color(0xFF2A2D31))
+            rr(x, levels[i], 16f, 132f - levels[i], 8f, colors[i])
+            rr(x - 6f, levels[i] - 6f, 28f, 12f, 6f, Color.White)
+        }
+    }
+}
+
+/** Round tonal button for the top bars (settings, search). */
+@Composable
+fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
+    Box(
+        Modifier.size(42.dp).clip(CircleShape).background(if (active) AccentDim else Panel).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, Modifier.size(22.dp), tint = if (active) Accent else Color.White) }
+}
+
 @Composable
 fun MetronomeIcon(tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(30.dp)) {
@@ -377,7 +405,7 @@ fun AppSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Un
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 20.dp)) {
             Text(
                 title, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
+                fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
             )
             content()
         }
@@ -392,8 +420,8 @@ fun SheetItem(icon: ImageVector, label: String, tint: Color = Color.White, trail
     ) {
         Icon(icon, null, Modifier.size(28.dp), tint = tint)
         Spacer(Modifier.width(22.dp))
-        Text(label, Modifier.weight(1f), fontSize = 19.sp, color = tint)
-        if (trailing != null) Text(trailing, fontSize = 17.sp, color = Muted)
+        Text(label, Modifier.weight(1f), fontSize = 17.sp, color = tint)
+        if (trailing != null) Text(trailing, fontSize = 15.sp, color = Muted)
     }
 }
 
@@ -421,16 +449,16 @@ fun StepperSheet(
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onMinus, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Rounded.Remove, "Diminuir", Modifier.size(32.dp), tint = Color.White)
+                    Icon(Icons.Rounded.Remove, tr("Diminuir"), Modifier.size(32.dp), tint = Color.White)
                 }
                 Ruler(Modifier.weight(1f).padding(horizontal = 12.dp))
                 IconButton(onClick = onPlus, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Rounded.Add, "Aumentar", Modifier.size(32.dp), tint = Color.White)
+                    Icon(Icons.Rounded.Add, tr("Aumentar"), Modifier.size(32.dp), tint = Color.White)
                 }
             }
             Spacer(Modifier.height(28.dp))
             Text(
-                "Voltar ao original",
+                tr("Voltar ao original"),
                 Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = changed, onClick = onReset).padding(12.dp),
                 fontSize = 18.sp, color = if (changed) Color.White else Muted.copy(alpha = 0.6f),
             )
@@ -447,10 +475,10 @@ fun SearchField(value: String, hint: String, onChange: (String) -> Unit, modifie
         Icon(Icons.Rounded.Search, null, tint = Muted)
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(hint, color = Muted, fontSize = 17.sp)
+            if (value.isEmpty()) Text(hint, color = Muted, fontSize = 16.sp)
             BasicTextField(
                 value, onChange, Modifier.fillMaxWidth(), singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
                 cursorBrush = SolidColor(Accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),

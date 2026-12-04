@@ -95,7 +95,7 @@ object Library {
 
     /** Copies the picked file into the library and returns the queued song. */
     fun import(ctx: Context, uri: Uri): Song {
-        var name = "Música"
+        var name = tr("Música")
         ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0)?.let { name = it.substringBeforeLast('.') }
         }

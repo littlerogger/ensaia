@@ -125,7 +125,7 @@ object Sync {
                     stems = stems, origin = "pc", autoDownload = local?.autoDownload ?: false, sizeBytes = j.optLong("sizeBytes"),
                 )
                 if (local != s) Library.save(app, s)
-                if (!done) Library.setProgress(id, j.optString("stage").ifEmpty { "Na fila do computador" }, j.optDouble("progress", 0.0).toFloat())
+                if (!done) Library.setProgress(id, j.optString("stage").ifEmpty { tr("Na fila do computador") }, j.optDouble("progress", 0.0).toFloat())
                 else Library.clearProgress(id)
                 if (j.optBoolean("hasCover") && !File(Library.dir(app, id), Library.COVER).exists()) {
                     runCatching { File(Library.dir(app, id), Library.COVER).writeBytes(getBytes("${base(pc)}/songs/$id/${Library.COVER}")) }
@@ -184,7 +184,7 @@ object Sync {
     /** Downloads the stems of a PC song and turns them into the WAV files the player reads. */
     fun download(id: String, report: (String, Float) -> Unit) {
         val song = Library.get(id) ?: return
-        val pc = pc() ?: error("Computador não encontrado no Wi-Fi")
+        val pc = pc() ?: error(tr("Computador não encontrado no Wi-Fi"))
         val dir = Library.dir(app, id).apply { mkdirs() }
         Library.save(app, song.copy(status = "downloading", autoDownload = false))
         try {
@@ -193,8 +193,8 @@ object Sync {
                 val flac = File(dir, "$stem.dl.flac")
                 val c = open("${base(pc)}/songs/$id/$stem.flac")
                 try {
-                    if (c.responseCode == 401) error("Este celular não está autorizado no computador")
-                    if (c.responseCode != 200) error("Falha ao baixar ${stemLabel(stem, stems)} (HTTP ${c.responseCode})")
+                    if (c.responseCode == 401) error(tr("Este celular não está autorizado no computador"))
+                    if (c.responseCode != 200) error(tr("Falha ao baixar %s (HTTP %d)", stemLabel(stem, stems), c.responseCode))
                     val total = c.contentLengthLong.coerceAtLeast(1)
                     var got = 0L
                     val buf = ByteArray(1 shl 16)
@@ -205,13 +205,13 @@ object Sync {
                                 if (n < 0) break
                                 out.write(buf, 0, n)
                                 got += n
-                                report("Baixando do computador", (i + 0.8f * got / total) / stems.size)
+                                report(tr("Baixando do computador"), (i + 0.8f * got / total) / stems.size)
                             }
                         }
                     }
                 } finally { c.disconnect() }
                 val pcm = File(dir, "$stem.pcm")
-                Decoder.decodeToPcm(flac, pcm) { report("Preparando faixas", (i + 0.8f + 0.2f * it) / stems.size) }
+                Decoder.decodeToPcm(flac, pcm) { report(tr("Preparando faixas"), (i + 0.8f + 0.2f * it) / stems.size) }
                 flac.delete()
                 pcmToWav(pcm, File(dir, "$stem.wav"))
             }
@@ -298,7 +298,7 @@ object Sync {
 
     private fun json(c: HttpURLConnection): JSONObject = try {
         if (c.responseCode == 401) throw Unpaired()
-        if (c.responseCode != 200) error("O computador respondeu HTTP ${c.responseCode}")
+        if (c.responseCode != 200) error(tr("O computador respondeu HTTP %d", c.responseCode))
         JSONObject(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
     } finally {
         c.disconnect()

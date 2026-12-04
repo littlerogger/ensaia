@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -136,6 +137,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Library.load(this)
         Setlists.load(this)
+        I18n.init(this)
         Sync.init(this)
         Playback.open = { id, queue, name, startAt -> openSong(id, queue, name, startAt) }
         Playback.skipNext = {
@@ -156,7 +158,7 @@ class MainActivity : ComponentActivity() {
                 if (File(Library.dir(this, it.id), Library.SOURCE).exists() || it.url != null) {
                     SeparationService.enqueue(this, it.id)
                 } else {
-                    Library.save(this, it.copy(status = "error", error = "Processamento interrompido"))
+                    Library.save(this, it.copy(status = "error", error = tr("Processamento interrompido")))
                 }
             }
         }
@@ -219,7 +221,7 @@ class MainActivity : ComponentActivity() {
             val dir = Library.dir(this, id)
             val stems = Library.get(id)?.stemIds ?: STEM_FILES
             val e = runCatching { PlayerEngine(dir, stems) }.getOrElse {
-                Toast.makeText(this, "Não foi possível abrir: ${it.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr("Não foi possível abrir: %s", it.message), Toast.LENGTH_LONG).show()
                 return
             }
             engine = e
@@ -320,7 +322,7 @@ private fun HomeScreen(
                 listOf(
                     Triple("Play", Icons.Rounded.GraphicEq, tab == 0),
                     Triple("Setlists", Icons.Rounded.LibraryMusic, tab == 1),
-                    Triple(if (pending > 0) "Fila ($pending)" else "Fila", Icons.Rounded.FileDownload, tab == 2),
+                    Triple(if (pending > 0) tr("Fila (%d)", pending) else tr("Fila"), Icons.Rounded.FileDownload, tab == 2),
                 ),
                 onSelect = onTab,
             )
@@ -334,7 +336,7 @@ private fun queueLine(id: String, songs: List<Song>): String? {
     val i = q.indexOf(id)
     if (i < 0 || q.size < 2) return null
     val next = Playback.nextId(id)?.let { n -> songs.firstOrNull { it.id == n }?.title }
-    return "${i + 1} de ${q.size}" + (next?.let { " · próxima: $it" } ?: " · última")
+    return tr("%d de %d", i + 1, q.size) + (next?.let { tr(" · próxima: %s", it) } ?: tr(" · última"))
 }
 
 @Composable
@@ -358,7 +360,7 @@ private fun ContinueCard(song: Song, startAt: Long) {
             .background(CardBg).border(1.dp, Accent.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
             .clickable { open() }.padding(14.dp),
     ) {
-        Text(if (playing) "Tocando agora" else "Continuar tocando", fontSize = 13.sp, color = Muted)
+        Text(if (playing) tr("Tocando agora") else tr("Continuar tocando"), fontSize = 13.sp, color = Muted)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cover(coverPath(ctx, song.id), Modifier.size(52.dp))
@@ -377,7 +379,7 @@ private fun ContinueCard(song: Song, startAt: Long) {
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Tocar", Modifier.size(30.dp), tint = Color(0xFF04342C))
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(30.dp), tint = Color(0xFF04342C))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -412,11 +414,11 @@ private fun MiniPlayer(engine: PlayerEngine, id: String, onExpand: () -> Unit) {
             Text(queueLine(id, songs) ?: song?.artist?.ifEmpty { "-" } ?: "-", fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = { if (engine.playing) engine.pause() else engine.play() }, modifier = Modifier.size(48.dp)) {
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Tocar", Modifier.size(34.dp), tint = Color.White)
+            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(34.dp), tint = Color.White)
         }
         if (Playback.nextId(id) != null) {
             IconButton(onClick = { Playback.skipNext() }, modifier = Modifier.size(44.dp)) {
-                Icon(Icons.Rounded.SkipNext, "Próxima", Modifier.size(28.dp), tint = Color.White)
+                Icon(Icons.Rounded.SkipNext, tr("Próxima"), Modifier.size(28.dp), tint = Color.White)
             }
         }
     }
@@ -447,35 +449,36 @@ private fun LibraryTab(
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 28.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Play", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            LogoMark()
+            Spacer(Modifier.width(12.dp))
             val pcName by Sync.connected.collectAsState()
             val toPair by Sync.needsPair.collectAsState()
-            Row(
-                Modifier.weight(1f).padding(start = 12.dp).clip(RoundedCornerShape(10.dp))
-                    .clickable { toPair?.let { Sync.pair(it) } ?: Sync.refresh() }.padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val on = pcName != null || toPair != null
-                Icon(Icons.Rounded.Computer, null, Modifier.size(18.dp), tint = if (on) Accent else Muted)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    pcName ?: toPair?.let { "Conectar ao ${it.name}" } ?: "PC desconectado",
-                    fontSize = 13.sp, color = if (on) Accent else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+            Column(Modifier.weight(1f)) {
+                Text("Ensaia", fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp)
+                Row(
+                    Modifier.clip(RoundedCornerShape(8.dp)).clickable { toPair?.let { Sync.pair(it) } ?: Sync.refresh() }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val on = pcName != null || toPair != null
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (pcName != null) Accent else if (toPair != null) Color(0xFFFFC233) else Track))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        pcName ?: toPair?.let { tr("Conectar ao %s", it.name) } ?: tr("PC desconectado"),
+                        fontSize = 12.sp, color = if (on) Color(0xFFB5BAC1) else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             PairSheet()
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Rounded.Settings, "Configurações", Modifier.size(28.dp), tint = Color.White)
-            }
-            IconButton(onClick = { filtering = !filtering; if (!filtering) filter = "" }) {
-                Icon(if (filtering) Icons.Rounded.Close else Icons.Rounded.Search, "Filtrar", Modifier.size(30.dp), tint = Color.White)
-            }
+            RoundIconButton(if (filtering) Icons.Rounded.Close else Icons.Rounded.Search, tr("Filtrar"), { filtering = !filtering; if (!filtering) filter = "" }, active = filtering)
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(Icons.Outlined.Settings, tr("Configurações"), onSettings)
         }
         if (filtering) {
-            SearchField(filter, "Filtrar biblioteca", { filter = it }, Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp))
+            SearchField(filter, tr("Filtrar biblioteca"), { filter = it }, Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp))
         }
         val lastPlayed = remember(Playback.currentId) { Prefs.last(ctx) }
         val contId = Playback.currentId ?: lastPlayed?.first
@@ -487,7 +490,7 @@ private fun LibraryTab(
             BigButton("YouTube", Modifier.weight(1f), onYouTube) {
                 YouTubeIcon()
             }
-            BigButton("Adicionar", Modifier.weight(1f), onAdd) {
+            BigButton(tr("Adicionar"), Modifier.weight(1f), onAdd) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(28.dp), tint = Color.White)
             }
         }
@@ -497,19 +500,19 @@ private fun LibraryTab(
         ) {
             Icon(Icons.Rounded.FilterList, null, tint = Muted)
             Spacer(Modifier.width(10.dp))
-            Text("Todas (${shown.size})", Modifier.weight(1f), fontSize = 15.sp, color = Muted)
+            Text(tr("Todas (%d)", shown.size), Modifier.weight(1f), fontSize = 15.sp, color = Muted)
             Row(
                 Modifier.clip(RoundedCornerShape(8.dp)).clickable { byName = !byName }.padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (byName) "Nome" else "Data", fontSize = 15.sp, color = Muted)
+                Text(if (byName) tr("Nome") else tr("Data"), fontSize = 15.sp, color = Muted)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Rounded.ArrowDownward, null, Modifier.size(20.dp), tint = Muted)
             }
         }
         if (songs.isEmpty()) {
             Text(
-                "Nenhuma música ainda.\nBusque no YouTube ou adicione um arquivo para separar em vocais, bateria, baixo e guitarra.",
+                tr("Nenhuma música ainda.\nBusque no YouTube ou adicione um arquivo para separar em vocais, bateria, baixo e guitarra."),
                 Modifier.padding(24.dp), color = Muted, fontSize = 16.sp,
             )
         }
@@ -536,11 +539,11 @@ private fun LibraryTab(
                             color = if (song.id == currentId) Accent else Color.White,
                         )
                         val sub = when (song.status) {
-                            "done" -> song.artist.ifEmpty { "Arquivo do aparelho" }
-                            "error" -> "Erro: ${song.error ?: "desconhecido"}"
-                            "remote" -> "No computador · ${song.stemIds.size} faixas · ${song.sizeBytes / 1_000_000} MB · toque para baixar"
-                            "pc" -> prog?.let { "No PC: ${it.first} · ${(it.second * 100).toInt()}%" } ?: "Na fila do computador"
-                            else -> prog?.let { "${it.first} · ${(it.second * 100).toInt()}%" } ?: "Na fila"
+                            "done" -> song.artist.ifEmpty { tr("Arquivo do aparelho") }
+                            "error" -> tr("Erro: %s", song.error ?: tr("desconhecido"))
+                            "remote" -> tr("No computador · %d faixas · %d MB · toque para baixar", song.stemIds.size, song.sizeBytes / 1_000_000)
+                            "pc" -> prog?.let { tr("No PC: %s · %d%%", it.first, (it.second * 100).toInt()) } ?: tr("Na fila do computador")
+                            else -> prog?.let { "${it.first} · ${(it.second * 100).toInt()}%" } ?: tr("Na fila")
                         }
                         Text(
                             sub, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -555,7 +558,7 @@ private fun LibraryTab(
                         }
                     }
                     if (song.status == "remote") {
-                        Icon(Icons.Rounded.FileDownload, "Baixar do computador", Modifier.padding(start = 8.dp), tint = Accent)
+                        Icon(Icons.Rounded.FileDownload, tr("Baixar do computador"), Modifier.padding(start = 8.dp), tint = Accent)
                     }
                     if (song.status == "done") {
                         Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
@@ -564,7 +567,7 @@ private fun LibraryTab(
                         }
                     }
                     IconButton(onClick = { menuFor = song }, enabled = !busy && song.status != "remote") {
-                        Icon(Icons.Rounded.MoreVert, "Opções", tint = if (busy) Track else Muted)
+                        Icon(Icons.Rounded.MoreVert, tr("Opções"), tint = if (busy) Track else Muted)
                     }
                 }
             }
@@ -574,17 +577,17 @@ private fun LibraryTab(
     menuFor?.let { song ->
         AppSheet(song.title, onDismiss = { menuFor = null }) {
             if (song.status == "error") {
-                SheetItem(Icons.Rounded.Refresh, "Tentar novamente") {
+                SheetItem(Icons.Rounded.Refresh, tr("Tentar novamente")) {
                     menuFor = null
                     Library.save(ctx, song.copy(status = "queued", error = null))
                     SeparationService.enqueue(ctx, song.id)
                 }
             }
-            SheetItem(Icons.Rounded.LibraryMusic, "Adicionar à setlist") {
+            SheetItem(Icons.Rounded.LibraryMusic, tr("Adicionar à setlist")) {
                 menuFor = null
                 pickFor = song
             }
-            SheetItem(Icons.Outlined.DeleteOutline, if (song.origin == "pc") "Remover do celular" else "Excluir da biblioteca") {
+            SheetItem(Icons.Outlined.DeleteOutline, if (song.origin == "pc") tr("Remover do celular") else tr("Excluir da biblioteca")) {
                 menuFor = null
                 confirmDelete = song
             }
@@ -592,17 +595,17 @@ private fun LibraryTab(
     }
     pickFor?.let { song -> SetlistPicker(song, onDismiss = { pickFor = null }) }
     confirmDelete?.let { song ->
-        AppSheet("Excluir \"${song.title}\"?", onDismiss = { confirmDelete = null }) {
+        AppSheet(tr("Excluir \"%s\"?", song.title), onDismiss = { confirmDelete = null }) {
             Text(
-                if (song.origin == "pc") "As faixas baixadas saem do celular. A música continua no computador e pode ser baixada de novo."
-                else "A música e suas faixas separadas serão apagadas do aparelho.",
+                if (song.origin == "pc") tr("As faixas baixadas saem do celular. A música continua no computador e pode ser baixada de novo.")
+                else tr("A música e suas faixas separadas serão apagadas do aparelho."),
                 Modifier.padding(horizontal = 28.dp, vertical = 8.dp), color = Muted, fontSize = 16.sp,
             )
-            SheetItem(Icons.Outlined.DeleteOutline, "Excluir", tint = Danger) {
+            SheetItem(Icons.Outlined.DeleteOutline, tr("Excluir"), tint = Danger) {
                 confirmDelete = null
                 onDelete(song.id)
             }
-            SheetItem(Icons.Rounded.Close, "Cancelar") { confirmDelete = null }
+            SheetItem(Icons.Rounded.Close, tr("Cancelar")) { confirmDelete = null }
         }
     }
 }
@@ -615,7 +618,7 @@ fun BigButton(label: String, modifier: Modifier, onClick: () -> Unit, icon: @Com
     ) {
         icon()
         Spacer(Modifier.width(14.dp))
-        Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -633,18 +636,18 @@ private fun AddScreen(onClose: () -> Unit, onYouTube: () -> Unit) {
                 val song = withContext(Dispatchers.IO) { Library.import(ctx, uri) }
                 SeparationService.enqueue(ctx, song.id)
                 onClose()
-            }.onFailure { Toast.makeText(ctx, "Falha ao importar: ${it.message}", Toast.LENGTH_LONG).show() }
+            }.onFailure { Toast.makeText(ctx, tr("Falha ao importar: %s", it.message), Toast.LENGTH_LONG).show() }
         }
     }
     Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().padding(horizontal = 24.dp)) {
         Box(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 36.dp), contentAlignment = Alignment.Center) {
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(Icons.Rounded.Close, "Fechar", Modifier.size(30.dp), tint = Color.White)
+                Icon(Icons.Rounded.Close, tr("Fechar"), Modifier.size(30.dp), tint = Color.White)
             }
-            Text("Adicione uma música", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Adicione uma música"), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         }
         SourceCard(
-            "Arquivos do aparelho", "Músicas do app Arquivos, Google Drive e outros.",
+            tr("Arquivos do aparelho"), tr("Músicas do app Arquivos, Google Drive e outros."),
             Color.White, Icons.Rounded.Folder, Color(0xFF2B6DE0),
         ) {
             if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -652,11 +655,11 @@ private fun AddScreen(onClose: () -> Unit, onYouTube: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         SourceCard(
-            "YouTube", "Busque uma música, baixe o áudio e separe as faixas.",
+            "YouTube", tr("Busque uma música, baixe o áudio e separe as faixas."),
             Danger, Icons.Rounded.PlayArrow, Color.White, onYouTube,
         )
         Spacer(Modifier.height(28.dp))
-        Text("Formatos compatíveis", fontSize = 15.sp, color = Muted)
+        Text(tr("Formatos compatíveis"), fontSize = 15.sp, color = Muted)
         Spacer(Modifier.height(6.dp))
         Text("MP3, WAV, FLAC, M4A, OGG, MP4", fontSize = 14.sp, color = Muted.copy(alpha = 0.7f))
     }
@@ -674,7 +677,7 @@ private fun SourceCard(title: String, text: String, tile: Color, icon: ImageVect
         }
         Spacer(Modifier.width(16.dp))
         Column {
-            Text(title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             Text(text, fontSize = 15.sp, color = Muted, lineHeight = 20.sp)
         }
@@ -742,7 +745,7 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
         // Header
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onCollapse) {
-                Icon(Icons.Rounded.KeyboardArrowDown, "Minimizar", Modifier.size(32.dp), tint = Color.White)
+                Icon(Icons.Rounded.KeyboardArrowDown, tr("Minimizar"), Modifier.size(32.dp), tint = Color.White)
             }
             Spacer(Modifier.width(6.dp))
             Cover(coverPath(ctx, songId), Modifier.size(54.dp))
@@ -754,12 +757,12 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                         song?.artist?.ifEmpty { null },
                         engine.grid?.let { "%.0f BPM".format(it.bpm) },
                         Playback.queue.indexOf(songId).takeIf { it >= 0 && Playback.queue.size > 1 }
-                            ?.let { "${it + 1} de ${Playback.queue.size}" },
+                            ?.let { tr("%d de %d", it + 1, Playback.queue.size) },
                     ).joinToString(" · ").ifEmpty { "Ensaia" },
                     fontSize = 15.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = { sheet = "options" }) { Icon(Icons.Rounded.MoreVert, "Opções", tint = Color.White) }
+            IconButton(onClick = { sheet = "options" }) { Icon(Icons.Rounded.MoreVert, tr("Opções"), tint = Color.White) }
         }
 
         // Stems: one vertical channel strip per stem
@@ -800,7 +803,7 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                         DropdownMenu(expanded = stemMenu == i, onDismissRequest = { stemMenu = -1 }, containerColor = Color(0xFF34373C)) {
                             DropdownMenuItem(text = { Text(label, color = Muted) }, onClick = {}, enabled = false)
                             DropdownMenuItem(
-                                text = { Text("Exportar", fontSize = 17.sp) },
+                                text = { Text(tr("Exportar"), fontSize = 17.sp) },
                                 trailingIcon = { Icon(Icons.Rounded.FileDownload, null) },
                                 onClick = { stemMenu = -1; exportChoice = i; sheet = "export" },
                             )
@@ -853,20 +856,20 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                 MetronomeIcon(if (engine.metroOn || p.speed != 1f) Accent else Color.White)
             }
             IconButton(onClick = { engine.seek((engine.position - 10L * SAMPLE_RATE).coerceAtLeast(0)) }, modifier = Modifier.size(64.dp)) {
-                Icon(Icons.Rounded.FastRewind, "Voltar 10 s", Modifier.size(44.dp), tint = Color.White)
+                Icon(Icons.Rounded.FastRewind, tr("Voltar 10 s"), Modifier.size(44.dp), tint = Color.White)
             }
             Box(
                 Modifier.size(74.dp).clip(CircleShape).background(Accent)
                     .clickable { if (engine.playing) engine.pause() else engine.play() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Tocar", Modifier.size(48.dp), tint = Color(0xFF04342C))
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(48.dp), tint = Color(0xFF04342C))
             }
             IconButton(onClick = { engine.seek((engine.position + 10L * SAMPLE_RATE).coerceAtMost(total - 1)) }, modifier = Modifier.size(64.dp)) {
-                Icon(Icons.Rounded.FastForward, "Avançar 10 s", Modifier.size(44.dp), tint = Color.White)
+                Icon(Icons.Rounded.FastForward, tr("Avançar 10 s"), Modifier.size(44.dp), tint = Color.White)
             }
             IconButton(onClick = { sheet = "pitch" }, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Rounded.Tag, "Tom", Modifier.size(30.dp), tint = if (p.semitones != 0) Accent else Color.White)
+                Icon(Icons.Rounded.Tag, tr("Tom"), Modifier.size(30.dp), tint = if (p.semitones != 0) Accent else Color.White)
             }
         }
 
@@ -883,11 +886,11 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                 Box(
                     Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(28.dp)).clickable { sheet = "loop" },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Repeat, "Repetir trecho", Modifier.size(30.dp), tint = if (engine.loopA >= 0) Accent else Color.White) }
+                ) { Icon(Icons.Rounded.Repeat, tr("Repetir trecho"), Modifier.size(30.dp), tint = if (engine.loopA >= 0) Accent else Color.White) }
                 Box(
                     Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(28.dp)).clickable { exportChoice = -1; sheet = "export" },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.FileDownload, "Exportar", Modifier.size(30.dp), tint = Color.White) }
+                ) { Icon(Icons.Rounded.FileDownload, tr("Exportar"), Modifier.size(30.dp), tint = Color.White) }
             }
             Spacer(Modifier.width(14.dp))
             Box(
@@ -895,7 +898,7 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                     resetAll(engine); tick++
                 },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.RestartAlt, "Voltar ao original", Modifier.size(30.dp), tint = if (changed()) Color.White else Muted) }
+            ) { Icon(Icons.Rounded.RestartAlt, tr("Voltar ao original"), Modifier.size(30.dp), tint = if (changed()) Color.White else Muted) }
         }
     }
 
@@ -926,7 +929,7 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                 exporting = false
                 Toast.makeText(
                     ctx,
-                    if (result.isSuccess) "Exportado" else "Falha ao exportar: ${result.exceptionOrNull()?.message}",
+                    if (result.isSuccess) tr("Exportado") else tr("Falha ao exportar: %s", result.exceptionOrNull()?.message),
                     Toast.LENGTH_LONG,
                 ).show()
             }
@@ -934,24 +937,24 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
     }
 
     when (sheet) {
-        "options" -> AppSheet("Opções da música", onDismiss = { sheet = "" }) {
-            SheetItem(Icons.Rounded.RestartAlt, "Voltar ao original") { resetAll(engine); tick++; sheet = "" }
-            SheetItem(Icons.Rounded.FileDownload, "Exportar") { exportChoice = -1; sheet = "export" }
-            SheetItem(Icons.Rounded.Speed, "Metrônomo e velocidade", trailing = if (engine.metroOn) "ON" else "OFF") { sheet = "speed" }
-            SheetItem(Icons.Rounded.Tag, "Tom da Música", trailing = semis(p.semitones)) { sheet = "pitch" }
-            SheetItem(Icons.Rounded.Repeat, "Repetir trecho", trailing = if (engine.loopA >= 0) "ON" else "OFF") { sheet = "loop" }
-            SheetItem(Icons.Outlined.DeleteOutline, "Excluir da biblioteca") { sheet = "delete" }
+        "options" -> AppSheet(tr("Opções da música"), onDismiss = { sheet = "" }) {
+            SheetItem(Icons.Rounded.RestartAlt, tr("Voltar ao original")) { resetAll(engine); tick++; sheet = "" }
+            SheetItem(Icons.Rounded.FileDownload, tr("Exportar")) { exportChoice = -1; sheet = "export" }
+            SheetItem(Icons.Rounded.Speed, tr("Metrônomo e velocidade"), trailing = if (engine.metroOn) "ON" else "OFF") { sheet = "speed" }
+            SheetItem(Icons.Rounded.Tag, tr("Tom da Música"), trailing = semis(p.semitones)) { sheet = "pitch" }
+            SheetItem(Icons.Rounded.Repeat, tr("Repetir trecho"), trailing = if (engine.loopA >= 0) "ON" else "OFF") { sheet = "loop" }
+            SheetItem(Icons.Outlined.DeleteOutline, tr("Excluir da biblioteca")) { sheet = "delete" }
         }
-        "delete" -> AppSheet("Excluir \"${song?.title ?: ""}\"?", onDismiss = { sheet = "" }) {
-            SheetItem(Icons.Outlined.DeleteOutline, "Excluir", tint = Danger) { sheet = ""; onDelete() }
-            SheetItem(Icons.Rounded.Close, "Cancelar") { sheet = "" }
+        "delete" -> AppSheet(tr("Excluir \"%s\"?", song?.title ?: ""), onDismiss = { sheet = "" }) {
+            SheetItem(Icons.Outlined.DeleteOutline, tr("Excluir"), tint = Danger) { sheet = ""; onDelete() }
+            SheetItem(Icons.Rounded.Close, tr("Cancelar")) { sheet = "" }
         }
         "speed" -> {
             val g = engine.grid
             val bpmNow = g?.let { Math.round(it.bpm * p.speed) }
             StepperSheet(
-                "Metrônomo Inteligente", bpmNow?.toString() ?: "%.2fx".format(p.speed),
-                caption = bpmNow?.let { tempoName(it) } ?: "Velocidade",
+                tr("Metrônomo Inteligente"), bpmNow?.toString() ?: "%.2fx".format(p.speed),
+                caption = bpmNow?.let { tempoName(it) } ?: tr("Velocidade"),
                 changed = p.speed != 1f,
                 onMinus = {
                     if (g != null && bpmNow != null) setSpeedRaw(engine, (bpmNow - 1) / g.bpm) else setSpeed(engine, p.speed - 0.05f)
@@ -967,9 +970,9 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when {
-                            g != null -> "Clique nas batidas · %.0f BPM detectado".format(g.bpm)
-                            analyzing -> "Analisando batidas…"
-                            else -> "Não foi possível detectar as batidas"
+                            g != null -> tr("Clique nas batidas · %.0f BPM detectado", g.bpm)
+                            analyzing -> tr("Analisando batidas…")
+                            else -> tr("Não foi possível detectar as batidas")
                         },
                         Modifier.weight(1f), fontSize = 15.sp, color = Muted,
                     )
@@ -980,22 +983,22 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                     )
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 18.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Volume", fontSize = 16.sp, color = Muted)
+                    Text(tr("Volume"), fontSize = 16.sp, color = Muted)
                     Spacer(Modifier.width(12.dp))
                     ThinSlider(engine.metroGain, { engine.metroGain = it; tick++ }, Modifier.weight(1f), dim = !engine.metroOn)
                 }
-                Text("Subdivisão", Modifier.padding(start = 28.dp, top = 6.dp, bottom = 8.dp), fontSize = 16.sp, color = Muted)
+                Text(tr("Subdivisão"), Modifier.padding(start = 28.dp, top = 6.dp, bottom = 8.dp), fontSize = 16.sp, color = Muted)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     for ((label, v) in listOf("0.5x" to 0.5f, "1x" to 1f, "2x" to 2f)) {
                         LoopButton(label, engine.metroSub == v, Modifier.weight(1f)) { engine.setSub(v); tick++ }
                     }
                 }
                 Text(
-                    if (g != null) "Contagem antes de tocar (batidas)" else "Contagem antes de tocar: precisa das batidas detectadas",
+                    if (g != null) tr("Contagem antes de tocar (batidas)") else tr("Contagem antes de tocar: precisa das batidas detectadas"),
                     Modifier.padding(start = 28.dp, top = 14.dp, bottom = 8.dp), fontSize = 16.sp, color = Muted,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for ((label, v) in listOf("Não" to 0, "4" to 1, "8" to 2)) {
+                    for ((label, v) in listOf(tr("Não") to 0, "4" to 1, "8" to 2)) {
                         LoopButton(label, engine.countIn == v, Modifier.weight(1f)) { engine.countIn = v; tick++ }
                     }
                 }
@@ -1003,48 +1006,48 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
             }
         }
         "pitch" -> StepperSheet(
-            "Tom da Música", semis(p.semitones),
-            caption = if (p.semitones == 0) "Original" else "semitons",
+            tr("Tom da Música"), semis(p.semitones),
+            caption = if (p.semitones == 0) "Original" else tr("semitons"),
             changed = p.semitones != 0,
             onMinus = { if (p.semitones > -12) { p.semitones--; engine.paramsChanged(); tick++ } },
             onPlus = { if (p.semitones < 12) { p.semitones++; engine.paramsChanged(); tick++ } },
             onReset = { p.semitones = 0; engine.paramsChanged(); tick++ },
             onDismiss = { sheet = "" },
         )
-        "loop" -> AppSheet("Repetir trecho", onDismiss = { sheet = "" }) {
+        "loop" -> AppSheet(tr("Repetir trecho"), onDismiss = { sheet = "" }) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LoopButton(if (engine.loopA >= 0) "A  ${fmtSec(sec(engine.loopA))}" else "Marcar A", engine.loopA >= 0, Modifier.weight(1f)) {
+                LoopButton(if (engine.loopA >= 0) "A  ${fmtSec(sec(engine.loopA))}" else tr("Marcar A"), engine.loopA >= 0, Modifier.weight(1f)) {
                     engine.loopA = engine.position
                     if (engine.loopB <= engine.loopA) engine.loopB = -1
                     tick++
                 }
-                LoopButton(if (engine.loopB >= 0) "B  ${fmtSec(sec(engine.loopB))}" else "Marcar B", engine.loopB >= 0, Modifier.weight(1f)) {
+                LoopButton(if (engine.loopB >= 0) "B  ${fmtSec(sec(engine.loopB))}" else tr("Marcar B"), engine.loopB >= 0, Modifier.weight(1f)) {
                     if (engine.loopA >= 0 && engine.position > engine.loopA) { engine.loopB = engine.position; tick++ }
                 }
             }
             Text(
-                "Toque em A no início e em B no fim do trecho enquanto a música toca.",
+                tr("Toque em A no início e em B no fim do trecho enquanto a música toca."),
                 Modifier.padding(horizontal = 28.dp), color = Muted, fontSize = 15.sp,
             )
-            SheetItem(Icons.Rounded.Close, "Limpar repetição", tint = if (engine.loopA >= 0) Color.White else Muted) {
+            SheetItem(Icons.Rounded.Close, tr("Limpar repetição"), tint = if (engine.loopA >= 0) Color.White else Muted) {
                 engine.loopA = -1; engine.loopB = -1; tick++
             }
         }
         "export" -> {
             var withFx by remember { mutableStateOf(true) }
-            AppSheet("Exportar", onDismiss = { sheet = "" }) {
-                (listOf("Mixagem atual") + stems.map { stemLabel(it, stems) }).forEachIndexed { idx, label ->
+            AppSheet(tr("Exportar"), onDismiss = { sheet = "" }) {
+                (listOf(tr("Mixagem atual")) + stems.map { stemLabel(it, stems) }).forEachIndexed { idx, label ->
                     val v = idx - 1
                     Row(
                         Modifier.fillMaxWidth().clickable { exportChoice = v }.padding(horizontal = 28.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(label, Modifier.weight(1f), fontSize = 18.sp)
+                        Text(label, Modifier.weight(1f), fontSize = 16.sp)
                         if (exportChoice == v) Icon(Icons.Rounded.Check, null, tint = Accent)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Aplicar tom e velocidade", Modifier.weight(1f), fontSize = 15.sp, color = Muted)
+                    Text(tr("Aplicar tom e velocidade"), Modifier.weight(1f), fontSize = 15.sp, color = Muted)
                     Switch(
                         checked = withFx, onCheckedChange = { withFx = it },
                         colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Color.White),
@@ -1056,10 +1059,10 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
                             sheet = ""
                             pendingExport = exportChoice to withFx
                             val suffix = if (exportChoice < 0) "mix" else stemLabel(stems[exportChoice], stems).lowercase()
-                            saver.launch("${song?.title ?: "musica"} - $suffix.wav")
+                            saver.launch("${song?.title ?: tr("musica")} - $suffix.wav")
                         },
                     contentAlignment = Alignment.Center,
-                ) { Text("Salvar WAV", color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+                ) { Text(tr("Salvar WAV"), color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -1122,7 +1125,7 @@ private fun LoopButton(label: String, on: Boolean, modifier: Modifier, onClick: 
         modifier.height(60.dp).clip(RoundedCornerShape(30.dp)).background(if (on) Color.White else Color(0xFF34373C))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (on) Color.Black else Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium) }
+    ) { Text(label, color = if (on) Color.Black else Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
 }
 
 /** Shows the pairing code while the PC asks the user to allow this phone. */
@@ -1130,23 +1133,23 @@ private fun LoopButton(label: String, on: Boolean, modifier: Modifier, onClick: 
 private fun PairSheet() {
     val state by Sync.pairing.collectAsState()
     val (code, status) = state ?: return
-    AppSheet("Conectar ao computador", onDismiss = { Sync.pairing.value = null }) {
+    AppSheet(tr("Conectar ao computador"), onDismiss = { Sync.pairing.value = null }) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when (status) {
                 "waiting" -> {
-                    Text("No computador, confira se aparece o mesmo código e toque em Permitir.", color = Muted, fontSize = 16.sp,
+                    Text(tr("No computador, confira se aparece o mesmo código e toque em Permitir."), color = Muted, fontSize = 16.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(Modifier.height(18.dp))
                     Text(code.toCharArray().joinToString("  "), fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Accent)
                     Spacer(Modifier.height(18.dp))
                     CircularProgressIndicator(Modifier.size(28.dp), color = Accent, strokeWidth = 3.dp)
                 }
-                "approved" -> Text("Pronto! Este celular agora sincroniza com o computador.", fontSize = 17.sp,
+                "approved" -> Text(tr("Pronto! Este celular agora sincroniza com o computador."), fontSize = 17.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                "refused" -> Text("O computador recusou a conexão.", fontSize = 17.sp, color = Danger)
-                "expired" -> Text("O tempo acabou. Toque no nome do computador para tentar de novo.", fontSize = 17.sp, color = Muted,
+                "refused" -> Text(tr("O computador recusou a conexão."), fontSize = 17.sp, color = Danger)
+                "expired" -> Text(tr("O tempo acabou. Toque no nome do computador para tentar de novo."), fontSize = 17.sp, color = Muted,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                else -> Text("Não foi possível falar com o computador.", fontSize = 17.sp, color = Danger)
+                else -> Text(tr("Não foi possível falar com o computador."), fontSize = 17.sp, color = Danger)
             }
             Spacer(Modifier.height(24.dp))
         }

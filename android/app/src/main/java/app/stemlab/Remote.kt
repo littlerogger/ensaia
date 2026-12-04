@@ -102,7 +102,7 @@ object Remote {
         }
 
     private fun json(c: HttpURLConnection): JSONObject = try {
-        if (c.responseCode != 200) error("O computador respondeu HTTP ${c.responseCode}")
+        if (c.responseCode != 200) error(tr("O computador respondeu HTTP %d", c.responseCode))
         JSONObject(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
     } finally {
         c.disconnect()
@@ -116,7 +116,7 @@ object Remote {
         val base = "http://${pc.host}:${pc.port}"
         val size = mixPcm.length()
 
-        onProgress("Enviando ao computador", 0f)
+        onProgress(tr("Enviando ao computador"), 0f)
         val up = open("$base/jobs", "POST")
         up.doOutput = true
         up.setFixedLengthStreamingMode(size)
@@ -130,7 +130,7 @@ object Remote {
                     if (n < 0) break
                     out.write(buf, 0, n)
                     sent += n
-                    onProgress("Enviando ao computador", sent.toFloat() / size)
+                    onProgress(tr("Enviando ao computador"), sent.toFloat() / size)
                 }
             }
         }
@@ -141,15 +141,15 @@ object Remote {
                 val st = json(open("$base/jobs/$id"))
                 when (st.getString("status")) {
                     "done" -> break
-                    "error" -> error("Erro no computador: ${st.optString("error")}")
+                    "error" -> error(tr("Erro no computador: %s", st.optString("error")))
                 }
-                onProgress("Separando no computador", st.optDouble("progress", 0.0).toFloat())
+                onProgress(tr("Separando no computador"), st.optDouble("progress", 0.0).toFloat())
                 Thread.sleep(300)
             }
             STEM_FILES.forEachIndexed { i, name ->
                 val c = open("$base/jobs/$id/$name.wav")
                 try {
-                    if (c.responseCode != 200) error("Falha ao baixar a faixa $name (HTTP ${c.responseCode})")
+                    if (c.responseCode != 200) error(tr("Falha ao baixar a faixa %s (HTTP %d)", name, c.responseCode))
                     val total = c.contentLengthLong.coerceAtLeast(1)
                     var got = 0L
                     val buf = ByteArray(1 shl 16)
@@ -160,11 +160,11 @@ object Remote {
                                 if (n < 0) break
                                 out.write(buf, 0, n)
                                 got += n
-                                onProgress("Recebendo faixas", (i + got.toFloat() / total) / STEM_FILES.size)
+                                onProgress(tr("Recebendo faixas"), (i + got.toFloat() / total) / STEM_FILES.size)
                             }
                         }
                     }
-                    if (got != total) error("Faixa $name incompleta")
+                    if (got != total) error(tr("Faixa %s incompleta", name))
                 } finally {
                     c.disconnect()
                 }
