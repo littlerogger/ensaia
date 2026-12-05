@@ -288,11 +288,13 @@ private fun Ruler(e: PlayerEngine, pos: Long, total: Long, modifier: Modifier, o
             val every = when { barPx > 40 -> 1; barPx > 18 -> 2; barPx > 9 -> 4; else -> 8 }
             beats.forEachIndexed { i, b ->
                 val x = size.width * b / total
+                // The beat grid can run past the end of the audio; drawText also needs room on the right.
+                if (x > size.width) return@forEachIndexed
                 val bar = i % 4 == 0
                 if (bar) {
                     val n = i / 4 + 1
                     drawLine(Color(0xFF4A4F57), Offset(x, size.height * 0.45f), Offset(x, size.height), 1f)
-                    if ((n - 1) % every == 0) {
+                    if ((n - 1) % every == 0 && x + 3 < size.width - 16) {
                         drawText(measurer, "$n", Offset(x + 3, 2f), style)
                     }
                 } else if (barPx > 30) {
@@ -305,7 +307,7 @@ private fun Ruler(e: PlayerEngine, pos: Long, total: Long, modifier: Modifier, o
             while (s < secs) {
                 val x = size.width * s * SAMPLE_RATE / total
                 drawLine(Color(0xFF4A4F57), Offset(x, size.height * 0.5f), Offset(x, size.height), 1f)
-                drawText(measurer, fmtSec(s), Offset(x + 3, 2f), style)
+                if (x + 3 < size.width - 30) drawText(measurer, fmtSec(s), Offset(x + 3, 2f), style)
                 s += 15
             }
         }
