@@ -294,9 +294,9 @@ private fun NavRail() {
                     }
                 }
                 Spacer(Modifier.height(3.dp))
-                // Long labels ("Configurações") may use the rail's margin instead of being cut.
+                // Long labels ("Configurações") get a smaller size and may use the rail's margin instead of being cut.
                 Text(
-                    s.label, Modifier.wrapContentWidth(unbounded = true), fontSize = 10.sp,
+                    s.label, Modifier.wrapContentWidth(unbounded = true), fontSize = if (s.label.length > 10) 8.5.sp else 10.sp,
                     color = if (selected) Color.White else Muted, maxLines = 1, softWrap = false,
                 )
             }

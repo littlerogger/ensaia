@@ -64,6 +64,7 @@ window.I18N = {
     "r1.b2": "Each song remembers how you left it",
     "r1.b3": "Export tracks as WAV, FLAC or MP3",
     "r1.alt": "Ensaia mixer on the PC",
+    "r1.clip": "Real video of the app: the drums drop out, come back, then the vocals.",
     "r2.eyebrow": "Stage mode",
     "r2.title": "At the gig, only what matters.",
     "r2.lead": "Full screen with the song name, BPM, time left and a light that blinks on the beat, brighter on the first beat of each bar.",
