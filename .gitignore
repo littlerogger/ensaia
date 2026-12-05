@@ -8,6 +8,7 @@
 !/engine/
 !/cloud/
 !/docs/
+!/site/
 !/.github/
 
 # Build output and local settings
