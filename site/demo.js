@@ -171,7 +171,7 @@
   // ---------- Playback ----------
   function position() {
     if (!meta) return 0;
-    var p = playing ? offset + (ctx.currentTime - startedAt) : offset;
+    var p = playing ? offset + Math.max(0, ctx.currentTime - startedAt) : offset;
     return ((p % meta.duration) + meta.duration) % meta.duration;
   }
 
@@ -250,7 +250,9 @@
     clearInterval(clickTimer);
     if (!meta) return;
     var beats = meta.beats, dur = meta.duration;
-    var songT = position();
+    // Where playback starts (not position(): the sources start a few ms ahead, and position() would
+    // wrap a slightly negative time to the end of the excerpt and skip the whole first pass).
+    var songT = offset;
     nextBeat = 0;
     while (nextBeat < beats.length && beats[nextBeat] < songT) nextBeat++;
     var loopBase = startedAt - offset; // context time when position 0 of the first pass plays
