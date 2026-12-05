@@ -1,5 +1,6 @@
-/* Demo mixer: a 16-bar excerpt of a real song, separated by Ensaia into 5 tracks. All tracks start
-   together in Web Audio, each with its own gain so it can be muted. Click a waveform to jump there. */
+/* Demo mixer: a 16-bar excerpt of a real song, separated by Ensaia into 5 tracks, plus a metronome track
+   on the song's detected beats. Each track has mute, solo and a volume knob, like the app. All tracks
+   start together in Web Audio. Click a waveform to jump there. */
 (function () {
   "use strict";
 
@@ -9,8 +10,11 @@
     { id: "bass", color: "#85b7eb" },
     { id: "guitar", color: "#5dcaa5" },
     { id: "keys", color: "#afa9ec" },
+    { id: "metro", color: "#00d8e8", metro: true },
   ];
+  var STEMS = LANES.filter(function (l) { return !l.metro; });
   var BASE = "audio/";
+  var UNITY = 80; // knob value that plays at the original level
 
   var lanesEl = document.getElementById("lanes");
   if (!lanesEl) return;
@@ -18,58 +22,123 @@
   var ctx = null, master = null, meta = null, buffers = null, loading = null;
   var tracks = {};
   var playing = false, startedAt = 0, offset = 0, sources = [];
-  var metro = false, clickTimer = null, nextBeat = 0;
+  var clickTimer = null, nextBeat = 0;
 
   // ---------- Lanes UI ----------
   LANES.forEach(function (l) {
     var lane = document.createElement("div");
-    lane.className = "lane";
+    lane.className = "lane" + (l.metro ? " metro-lane" : "");
     lane.style.setProperty("--c", l.color);
     lane.innerHTML =
-      '<div class="lane-head"><span class="dot"></span><span class="name" data-lane="' + l.id + '"></span>' +
-      '<button class="mute" type="button" aria-pressed="false">M</button></div><canvas></canvas>';
+      '<div class="lane-head">' +
+      '<span class="dot"></span><span class="name" data-lane="' + l.id + '"></span>' +
+      '<div class="ctrls">' +
+      '<button class="ms m" type="button" aria-pressed="false">M</button>' +
+      '<button class="ms s" type="button" aria-pressed="false">S</button>' +
+      '<div class="vknob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100">' +
+      '<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="13"/>' +
+      '<path class="val" d=""/><line class="tick" x1="18" y1="18" x2="18" y2="7"/></svg></div>' +
+      "</div></div><canvas></canvas>";
     lanesEl.appendChild(lane);
-    var t = { lane: lane, canvas: lane.querySelector("canvas"), muted: false, color: l.color, peaks: null };
+    var t = {
+      id: l.id, metro: !!l.metro, lane: lane, canvas: lane.querySelector("canvas"),
+      muted: false, solo: false, vol: UNITY, color: l.color, peaks: null,
+    };
     tracks[l.id] = t;
-    lane.querySelector(".mute").addEventListener("click", function () {
-      setMuted(l.id, !t.muted);
-      syncChips();
-    });
+    lane.querySelector(".m").addEventListener("click", function () { t.muted = !t.muted; applyMix(); syncChips(); });
+    lane.querySelector(".s").addEventListener("click", function () { t.solo = !t.solo; applyMix(); });
+    setupKnob(t, lane.querySelector(".vknob"));
     t.canvas.addEventListener("click", function (e) {
       if (!meta) return;
       var r = t.canvas.getBoundingClientRect();
       seek(((e.clientX - r.left) / r.width) * meta.duration);
     });
   });
+  // The metronome starts off (muted), as in the app.
+  tracks.metro.muted = true;
 
-  function setMuted(id, m) {
-    var t = tracks[id];
-    t.muted = m;
-    t.lane.classList.toggle("muted", m);
-    t.lane.querySelector(".mute").setAttribute("aria-pressed", String(m));
-    if (t.gain) t.gain.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02);
+  // ---------- Volume knob: drag up/down, wheel, arrow keys; double-click resets ----------
+  function arc(v) {
+    // 270° sweep from 135° (bottom left) clockwise.
+    var a0 = 135 * Math.PI / 180, a1 = a0 + (v / 100) * 270 * Math.PI / 180, r = 13;
+    var x0 = 18 + r * Math.cos(a0), y0 = 18 + r * Math.sin(a0), x1 = 18 + r * Math.cos(a1), y1 = 18 + r * Math.sin(a1);
+    var large = (a1 - a0) > Math.PI ? 1 : 0;
+    return v <= 0 ? "" : "M" + x0.toFixed(2) + " " + y0.toFixed(2) + " A" + r + " " + r + " 0 " + large + " 1 " + x1.toFixed(2) + " " + y1.toFixed(2);
+  }
+  function drawKnob(t) {
+    var k = t.knob;
+    k.querySelector(".val").setAttribute("d", arc(t.vol));
+    k.querySelector(".tick").setAttribute("transform", "rotate(" + (-135 + t.vol * 2.7) + " 18 18)");
+    k.setAttribute("aria-valuenow", String(Math.round(t.vol)));
+    k.setAttribute("aria-valuetext", Math.round(t.vol / UNITY * 100) + "%");
+  }
+  function setVol(t, v) {
+    t.vol = Math.max(0, Math.min(100, v));
+    drawKnob(t);
+    applyMix();
+  }
+  function setupKnob(t, k) {
+    t.knob = k;
+    drawKnob(t);
+    var startY = 0, startV = 0, dragging = false;
+    k.addEventListener("pointerdown", function (e) {
+      dragging = true; startY = e.clientY; startV = t.vol;
+      k.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    k.addEventListener("pointermove", function (e) {
+      if (dragging) setVol(t, startV + (startY - e.clientY) * 0.6);
+    });
+    k.addEventListener("pointerup", function () { dragging = false; });
+    k.addEventListener("pointercancel", function () { dragging = false; });
+    k.addEventListener("wheel", function (e) { e.preventDefault(); setVol(t, t.vol - Math.sign(e.deltaY) * 4); }, { passive: false });
+    k.addEventListener("dblclick", function () { setVol(t, UNITY); });
+    k.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") { setVol(t, t.vol + 4); e.preventDefault(); }
+      if (e.key === "ArrowDown" || e.key === "ArrowLeft") { setVol(t, t.vol - 4); e.preventDefault(); }
+      if (e.key === "Home") { setVol(t, 0); e.preventDefault(); }
+      if (e.key === "End") { setVol(t, 100); e.preventDefault(); }
+    });
+  }
+
+  // ---------- Mute / solo ----------
+  function audible(t) {
+    var anySolo = LANES.some(function (l) { return tracks[l.id].solo; });
+    return !t.muted && (!anySolo || t.solo);
+  }
+  function applyMix() {
+    LANES.forEach(function (l) {
+      var t = tracks[l.id], on = audible(t);
+      t.lane.classList.toggle("muted", !on);
+      t.lane.querySelector(".m").setAttribute("aria-pressed", String(t.muted));
+      t.lane.querySelector(".s").setAttribute("aria-pressed", String(t.solo));
+      if (t.gain) t.gain.gain.setTargetAtTime(on ? Math.pow(t.vol / UNITY, 2) : 0, ctx.currentTime, 0.02);
+    });
   }
 
   var chips = document.querySelectorAll("[data-mode]");
   chips.forEach(function (c) {
     c.addEventListener("click", function () {
       var mode = c.getAttribute("data-mode");
-      LANES.forEach(function (l) { setMuted(l.id, l.id === mode); });
+      STEMS.forEach(function (l) { tracks[l.id].muted = l.id === mode; tracks[l.id].solo = false; });
+      tracks.metro.solo = false;
+      applyMix();
       syncChips();
       if (!playing) toggle();
     });
   });
   function syncChips() {
-    var muted = LANES.filter(function (l) { return tracks[l.id].muted; }).map(function (l) { return l.id; });
+    var muted = STEMS.filter(function (l) { return tracks[l.id].muted; }).map(function (l) { return l.id; });
     var mode = muted.length === 0 ? "none" : muted.length === 1 ? muted[0] : "";
     chips.forEach(function (c) { c.setAttribute("aria-pressed", String(c.getAttribute("data-mode") === mode)); });
   }
+  applyMix();
 
   // ---------- Loading ----------
   // The waveforms come first (small JSON) so the lanes are drawn before anyone presses play.
   fetch(BASE + "demo.json").then(function (r) { return r.json(); }).then(function (m) {
     meta = m;
-    LANES.forEach(function (l) { tracks[l.id].peaks = m.peaks[l.id]; });
+    STEMS.forEach(function (l) { tracks[l.id].peaks = m.peaks[l.id]; });
     updateLabels();
   }).catch(function () { /* lanes stay empty; play shows an error */ });
 
@@ -83,10 +152,10 @@
     LANES.forEach(function (l) {
       var t = tracks[l.id];
       t.gain = ctx.createGain();
-      t.gain.gain.value = t.muted ? 0 : 1;
       t.gain.connect(master);
     });
-    loading = Promise.all(LANES.map(function (l) {
+    applyMix();
+    loading = Promise.all(STEMS.map(function (l) {
       return fetch(BASE + l.id + ".m4a")
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(function (data) {
@@ -94,7 +163,7 @@
         });
     })).then(function (list) {
       buffers = {};
-      LANES.forEach(function (l, i) { buffers[l.id] = list[i]; });
+      STEMS.forEach(function (l, i) { buffers[l.id] = list[i]; });
     });
     return loading;
   }
@@ -108,7 +177,7 @@
 
   function startSources(at) {
     var when = ctx.currentTime + 0.05;
-    sources = LANES.map(function (l) {
+    sources = STEMS.map(function (l) {
       var s = ctx.createBufferSource();
       s.buffer = buffers[l.id];
       s.loop = true;
@@ -118,11 +187,12 @@
     });
     startedAt = when;
     offset = at;
-    scheduleClicks(true);
+    scheduleClicks();
   }
   function stopSources() {
     sources.forEach(function (s) { try { s.stop(); } catch (e) { /* already stopped */ } });
     sources = [];
+    clearInterval(clickTimer);
   }
 
   function seek(t) {
@@ -166,29 +236,24 @@
     updateLabels();
   }
 
-  // ---------- Metronome (on the song's own beats) ----------
-  var metroBtn = document.getElementById("metro");
-  metroBtn.addEventListener("click", function () {
-    metro = !metro;
-    metroBtn.setAttribute("aria-checked", String(metro));
-  });
+  // ---------- Metronome track (on the song's own beats) ----------
   function click(t, accent) {
     var o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.value = accent ? 1760 : 1320;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(accent ? 0.45 : 0.28, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.32, t + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.07);
+    o.connect(g); g.connect(tracks.metro.gain); o.start(t); o.stop(t + 0.07);
   }
-  // Schedules clicks a little ahead; restarts when the position jumps.
-  function scheduleClicks(reset) {
+  // Clicks are always scheduled; the metronome track's gain decides whether they are heard.
+  function scheduleClicks() {
     clearInterval(clickTimer);
     if (!meta) return;
     var beats = meta.beats, dur = meta.duration;
     var songT = position();
     nextBeat = 0;
     while (nextBeat < beats.length && beats[nextBeat] < songT) nextBeat++;
-    var loopBase = startedAt - offset; // context time when the excerpt position 0 played (first pass)
+    var loopBase = startedAt - offset; // context time when position 0 of the first pass plays
     var pass = 0;
     clickTimer = setInterval(function () {
       if (!playing) return;
@@ -197,7 +262,7 @@
         if (nextBeat >= beats.length) { nextBeat = 0; pass++; }
         var t = loopBase + pass * dur + beats[nextBeat];
         if (t > horizon) break;
-        if (metro && t > ctx.currentTime - 0.01) click(t, nextBeat % 4 === 0);
+        if (t > ctx.currentTime - 0.01) click(t, nextBeat % 4 === 0);
         nextBeat++;
       }
     }, 30);
@@ -207,9 +272,15 @@
   function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function updateLabels() {
     if (meta) document.getElementById("bpm").textContent = Math.round(meta.bpm) + " BPM";
-    playBtn.setAttribute("aria-label", window.Site ? window.Site.t(playing ? "demo.pause" : "demo.play") : "Tocar");
+    var T = window.Site ? window.Site.t : function (k) { return k; };
+    playBtn.setAttribute("aria-label", T(playing ? "demo.pause" : "demo.play"));
     document.querySelectorAll("[data-lane]").forEach(function (el) {
-      el.textContent = window.Site ? window.Site.t("lane." + el.getAttribute("data-lane")) : el.getAttribute("data-lane");
+      var id = el.getAttribute("data-lane");
+      el.textContent = T("lane." + id);
+      var lane = tracks[id].lane;
+      lane.querySelector(".m").setAttribute("aria-label", T("demo.mute") + " · " + el.textContent);
+      lane.querySelector(".s").setAttribute("aria-label", T("demo.solo") + " · " + el.textContent);
+      lane.querySelector(".vknob").setAttribute("aria-label", T("demo.volume") + " · " + el.textContent);
     });
   }
   window.Demo = { refresh: updateLabels };
@@ -220,6 +291,7 @@
   function draw() {
     var pos = position();
     var frac = meta ? pos / meta.duration : 0;
+    var started = playing || frac > 0;
     LANES.forEach(function (l) {
       var t = tracks[l.id], c = t.canvas;
       var w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
@@ -228,20 +300,30 @@
       var g = c.getContext("2d");
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      if (!t.peaks) return;
-      var n = t.peaks.length, mid = h / 2, peak = 0;
-      for (var k = 0; k < n; k++) peak = Math.max(peak, t.peaks[k]);
-      var norm = Math.max(peak, 0.2);
-      var bw = w / n;
+      if (!meta) return;
       g.fillStyle = t.color;
-      for (var i = 0; i < n; i++) {
-        var v = t.peaks[i] / norm;
-        var bh = Math.max(1, v * (h - 10));
-        g.globalAlpha = i / n <= frac && (playing || frac > 0) ? 1 : 0.55;
-        g.fillRect(i * bw, mid - bh / 2, Math.max(1, bw - 0.5), bh);
+      var mid = h / 2;
+      if (t.metro) {
+        // One tick per beat, taller on the first beat of each bar.
+        meta.beats.forEach(function (b, i) {
+          var x = (b / meta.duration) * w, bh = i % 4 === 0 ? h * 0.62 : h * 0.3;
+          g.globalAlpha = started && b / meta.duration <= frac ? 1 : 0.5;
+          g.fillRect(x, mid - bh / 2, 2, bh);
+        });
+      } else if (t.peaks) {
+        var n = t.peaks.length, peak = 0;
+        for (var k = 0; k < n; k++) peak = Math.max(peak, t.peaks[k]);
+        var norm = Math.max(peak, 0.2), bw = w / n;
+        // The knob also scales the drawn waveform, like the app's faders do visually.
+        var scale = Math.min(1.25, t.vol / UNITY);
+        for (var i = 0; i < n; i++) {
+          var bh = Math.max(1, (t.peaks[i] / norm) * (h - 10) * scale);
+          g.globalAlpha = started && i / n <= frac ? 1 : 0.55;
+          g.fillRect(i * bw, mid - bh / 2, Math.max(1, bw - 0.5), bh);
+        }
       }
       g.globalAlpha = 1;
-      if (meta && (playing || frac > 0)) {
+      if (started) {
         g.fillStyle = "#ffffff";
         g.fillRect(Math.round(frac * w), 0, 2, h);
       }

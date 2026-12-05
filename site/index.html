@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -98,15 +98,9 @@
           <button class="chip" type="button" data-mode="guitar" aria-pressed="false" data-i18n="mode.guitar">Guitarra</button>
           <button class="chip" type="button" data-mode="keys" aria-pressed="false" data-i18n="mode.keys">Teclado</button>
         </div>
-        <div class="knobs one">
-          <div class="knob">
-            <div class="toggle"><span data-i18n="demo.metro">Metrônomo</span><button class="switch" type="button" role="switch" aria-checked="false" id="metro" aria-label="Metrônomo"></button></div>
-            <p class="demo-note" style="margin:0" data-i18n="demo.metronote">Toca junto com as batidas que o Ensaia detectou na própria música.</p>
-          </div>
-        </div>
         <p class="demo-error" id="demo-error" hidden data-i18n="demo.error">Não foi possível carregar o áudio. Confira a internet e tente de novo.</p>
       </div>
-      <p class="demo-note" data-i18n="demo.note">Trecho de 33 segundos separado pelo Ensaia do PC. Toque numa onda para pular até aquele ponto. No app você também muda a velocidade e o tom sem distorcer o som.</p>
+      <p class="demo-note" data-i18n="demo.note">Trecho de 33 segundos separado pelo Ensaia do PC. M tira a faixa, S deixa só ela, e o knob muda o volume (arraste para cima ou para baixo; dois cliques voltam ao normal). O metrônomo segue as batidas que o Ensaia detectou. Toque numa onda para pular até aquele ponto.</p>
     </div>
   </section>
 
@@ -277,8 +271,8 @@
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada"><img alt=""></div>
 
-<script src="i18n.js?v=3"></script>
-<script src="demo.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
+<script src="demo.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
