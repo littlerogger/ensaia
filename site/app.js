@@ -185,6 +185,8 @@
     .catch(function () { /* the links keep pointing at the releases page */ });
 
   // ---------- Start ----------
-  var start = stored() || ((navigator.language || "pt").toLowerCase().indexOf("pt") === 0 ? "pt" : "en");
+  // /en opens in English (data-default-lang); the main page follows the visitor's choice, then the browser.
+  var forced = document.documentElement.getAttribute("data-default-lang");
+  var start = forced || stored() || ((navigator.language || "pt").toLowerCase().indexOf("pt") === 0 ? "pt" : "en");
   setLang(start);
 })();

@@ -13,7 +13,8 @@
     { id: "metro", color: "#00d8e8", metro: true },
   ];
   var STEMS = LANES.filter(function (l) { return !l.metro; });
-  var BASE = "audio/";
+  // Next to this script, so pages in subfolders (/en) find the audio too.
+  var BASE = ((document.currentScript && document.currentScript.src) || location.href).replace(/[^/]*$/, "") + "audio/";
   var UNITY = 80; // knob value that plays at the original level
 
   var lanesEl = document.getElementById("lanes");
