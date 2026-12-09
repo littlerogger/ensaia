@@ -231,6 +231,7 @@ class MainActivity : ComponentActivity() {
             // Restore how this song was left, and its beat grid, before anything plays.
             SongSettings.load(dir, e)
             e.params.applyMode(Prefs.playMode(this))
+            Prefs.countIn(this).let { if (it > 0) e.countIn = it }
             Beats.load(dir)?.let { e.setGrid(it) }
             if (startAt > 0 && startAt < e.totalFrames) e.seek(startAt)
             if (play ?: Prefs.autoPlay(this)) e.play()

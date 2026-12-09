@@ -28,6 +28,11 @@ object Prefs {
         get() = PlayMode.entries.firstOrNull { it.name == json.optString("playMode") } ?: PlayMode.ALL
         set(v) { json.put("playMode", v.name); write() }
 
+    /** Count-in used for every song (0 off, 1 = 4 beats, 2 = 8 beats); a song's own choice is kept when this is off. */
+    var countIn: Int
+        get() = json.optInt("countIn", 0).coerceIn(0, 2)
+        set(v) { json.put("countIn", v.coerceIn(0, 2)); write() }
+
     /** Chosen language, or null to follow Windows. */
     var language: Lang?
         get() = Lang.entries.firstOrNull { it.code == json.optString("language") }
@@ -77,6 +82,7 @@ object Playback {
                     PlayerEngine(s, Prefs.output).also { e ->
                         SongSettings.load(Library.dir(s.id), e)
                         e.params.applyMode(Prefs.playMode)
+                        if (Prefs.countIn > 0) e.countIn = Prefs.countIn
                         e.setGrid(grid)
                         if (startAt > 0) e.seek(startAt)
                     }

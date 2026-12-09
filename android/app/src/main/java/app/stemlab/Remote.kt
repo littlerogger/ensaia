@@ -29,6 +29,10 @@ object Prefs {
     fun autoPlay(ctx: Context) = sp(ctx).getBoolean("autoPlay", true)
     fun setAutoPlay(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("autoPlay", v).apply()
 
+    /** Count-in used for every song (0 off, 1 = 4 beats, 2 = 8 beats); a song's own choice is kept when this is off. */
+    fun countIn(ctx: Context) = sp(ctx).getInt("countIn", 0).coerceIn(0, 2)
+    fun setCountIn(ctx: Context, v: Int) = sp(ctx).edit().putInt("countIn", v.coerceIn(0, 2)).apply()
+
     fun playMode(ctx: Context): PlayMode =
         PlayMode.entries.firstOrNull { it.name == sp(ctx).getString("playMode", null) } ?: PlayMode.ALL
     fun setPlayMode(ctx: Context, m: PlayMode) = sp(ctx).edit().putString("playMode", m.name).apply()

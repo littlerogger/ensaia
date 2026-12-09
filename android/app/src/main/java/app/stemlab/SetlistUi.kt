@@ -75,12 +75,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** The setlist open in the Setlists tab. Kept here, outside the screen, so closing the player goes back to it. */
+object SetlistNav {
+    var openId by mutableStateOf<String?>(null)
+}
+
 @Composable
 fun SetlistsTab(onOpen: (String) -> Unit, currentId: String?) {
     val ctx = LocalContext.current
     val setlists by Setlists.all.collectAsState()
     val library by Library.songs.collectAsState()
-    var openId by remember { mutableStateOf<String?>(null) }
+    var openId by SetlistNav::openId
     var naming by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Setlist?>(null) }
     var renaming by remember { mutableStateOf<Setlist?>(null) }

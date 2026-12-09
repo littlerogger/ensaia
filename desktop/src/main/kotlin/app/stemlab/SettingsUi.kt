@@ -110,6 +110,25 @@ fun SettingsScreen() {
         Choice(Icons.Rounded.PlayArrow, tr("Tocar automaticamente"), tr("A música começa assim que abre."), autoPlay) { autoPlay = true; Prefs.autoPlay = true }
         Choice(Icons.Rounded.Pause, tr("Começar pausada"), tr("A música abre parada e você dá o play."), !autoPlay) { autoPlay = false; Prefs.autoPlay = false }
 
+        Header(tr("Contagem antes de começar"))
+        Text(
+            tr("Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas."),
+            Modifier.width(720.dp), color = Muted, fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        var countIn by remember { mutableStateOf(Prefs.countIn) }
+        Row {
+            listOf(0 to tr("Desligada"), 1 to tr("4 tempos"), 2 to tr("8 tempos")).forEach { (v, l) ->
+                Pill(l, {
+                    countIn = v
+                    Prefs.countIn = v
+                    // The open song follows right away.
+                    Playback.engine?.let { e -> e.countIn = v; Playback.revision++ }
+                }, active = countIn == v)
+                Spacer(Modifier.width(8.dp))
+            }
+        }
+
         Header(tr("Modo: o que você toca"))
         var mode by remember { mutableStateOf(Prefs.playMode) }
         PlayMode.entries.forEach { m ->

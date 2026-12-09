@@ -315,6 +315,11 @@ private val EN = mapOf(
     "Copiar informações para suporte" to "Copy support info",
     "Relatar um problema" to "Report a problem",
     "Baixar a versão %s" to "Download version %s",
+    "Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas." to "Applies to every song: the metronome counts in before the song starts from the beginning. Needs the detected beats.",
+    "Desligada" to "Off",
+    "4 tempos" to "4 beats",
+    "8 tempos" to "8 beats",
+    "Contagem antes de começar" to "Count-in before starting",
 )
 
 private val ES = mapOf(
@@ -559,4 +564,9 @@ private val ES = mapOf(
     "Copiar informações para suporte" to "Copiar información para soporte",
     "Relatar um problema" to "Reportar un problema",
     "Baixar a versão %s" to "Descargar la versión %s",
+    "Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas." to "Vale para todas las canciones: el metrónomo cuenta antes de que la canción empiece desde el inicio. Necesita los pulsos detectados.",
+    "Desligada" to "Desactivada",
+    "4 tempos" to "4 tiempos",
+    "8 tempos" to "8 tiempos",
+    "Contagem antes de começar" to "Cuenta antes de empezar",
 )

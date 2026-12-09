@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,6 +93,32 @@ fun SettingsScreen(onClose: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         ChoiceCard(Icons.Rounded.Pause, tr("Começar pausada"), tr("A música abre parada e você dá o play."), selected = !autoPlay) {
             autoPlay = false; Prefs.setAutoPlay(ctx, false)
+        }
+
+        Text(
+            tr("Contagem antes de começar"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 4.dp),
+            fontSize = 16.sp, color = Muted,
+        )
+        Text(
+            tr("Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas."),
+            Modifier.padding(horizontal = 24.dp), fontSize = 14.sp, color = Muted.copy(alpha = 0.8f), lineHeight = 19.sp,
+        )
+        var countIn by remember { mutableStateOf(Prefs.countIn(ctx)) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(0 to tr("Desligada"), 1 to tr("4 tempos"), 2 to tr("8 tempos")).forEach { (v, l) ->
+                val on = countIn == v
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp))
+                        .background(if (on) Accent else Panel)
+                        .clickable {
+                            countIn = v
+                            Prefs.setCountIn(ctx, v)
+                            // The open song follows right away.
+                            Playback.engine?.countIn = v
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Text(l, color = if (on) Color(0xFF04342C) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+            }
         }
         var mode by remember { mutableStateOf(Prefs.playMode(ctx)) }
         Text(
