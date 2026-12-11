@@ -146,6 +146,7 @@ class SeparationService : Service() {
             source.delete()
             report(id, song.title, tr("Analisando batidas"), 0f)
             runCatching { Beats.analyze(dir) }
+            runCatching { Keys.analyze(dir) }
             Library.save(this, song.copy(status = "done", durationMs = durationMs, error = null))
         } catch (t: Throwable) {
             Log.error("Falha ao processar \"${song.title}\" ($id)", t)

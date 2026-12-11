@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
@@ -61,6 +63,7 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.Tune
@@ -90,10 +93,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -143,7 +149,14 @@ class MainActivity : ComponentActivity() {
         Sync.init(this)
         Playback.open = { id, queue, name, startAt -> openSong(id, queue, name, startAt) }
         Playback.skipNext = {
-            Playback.nextId()?.let { openSong(it, Playback.queue, Playback.queueName, show = false, play = true) }
+            Playback.neighbor(1)?.let { openSong(it, Playback.queue, Playback.queueName, show = false, play = engine?.playing != false) }
+        }
+        Playback.skipPrev = {
+            val e = engine
+            val prev = Playback.neighbor(-1)
+            // Like a music player: first back to the start, then to the previous song.
+            if (e != null && (e.position > 3L * SAMPLE_RATE || prev == null)) e.seek(0)
+            else if (prev != null) openSong(prev, Playback.queue, Playback.queueName, show = false, play = e?.playing != false)
         }
         Playback.playNow = { id, queue, name -> openSong(id, queue, name, play = true) }
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
@@ -175,7 +188,8 @@ class MainActivity : ComponentActivity() {
                         while (eng != null && id != null) {
                             if (eng.ended) {
                                 eng.ended = false
-                                Playback.skipNext()
+                                // Only a setlist moves on by itself; a single song stops at its end.
+                                Playback.nextId()?.let { openSong(it, Playback.queue, Playback.queueName, show = false, play = true) }
                             }
                             if (n++ % 7 == 0) {
                                 Prefs.setLast(this@MainActivity, id, eng.position)
@@ -310,20 +324,25 @@ private fun HomeScreen(
     val pending = allSongs.count { it.status == "queued" || it.status == "processing" || it.status == "downloading" || it.status == "pc" }
     Box(Modifier.fillMaxSize()) {
         when (tab) {
-            0 -> LibraryTab(onAdd, onSettings, onSearch, onOpen, onDelete, currentId)
+            0 -> LibraryTab(onSettings, onOpen, onDelete, currentId)
             1 -> SetlistsTab(onOpen, currentId)
             else -> QueueTab(onDelete)
         }
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Bg)))
-                .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (engine != null && currentId != null && tab != 0) MiniPlayer(engine, currentId, onExpand)
-            NavPill(
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            if (tab == 0) {
+                // One button to add music: YouTube or a file, chosen on the next screen.
+                Box(
+                    Modifier.align(Alignment.End).padding(end = 16.dp, bottom = 12.dp).size(56.dp)
+                        .clip(RoundedCornerShape(16.dp)).background(Accent).clickable(onClick = onAdd),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Add, tr("Adicionar"), Modifier.size(30.dp), tint = Color(0xFF04342C)) }
+            }
+            if (engine != null && currentId != null && tab != 0) {
+                Box(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp)) { MiniPlayer(engine, currentId, onExpand) }
+            }
+            StudioNav(
                 listOf(
-                    Triple("Play", Icons.Rounded.GraphicEq, tab == 0),
+                    Triple("Ensaia", Icons.Rounded.Tune, tab == 0),
                     Triple("Setlists", Icons.Rounded.LibraryMusic, tab == 1),
                     Triple(if (pending > 0) tr("Fila (%d)", pending) else tr("Fila"), Icons.Rounded.FileDownload, tab == 2),
                 ),
@@ -334,6 +353,9 @@ private fun HomeScreen(
 }
 
 /** "2 de 8 · próxima: X" while a setlist is playing. */
+/** Not on this phone yet: kept on the PC, or still being separated there. */
+private val Song.onPcOnly get() = status == "remote" || status == "pc"
+
 private fun queueLine(id: String, songs: List<Song>): String? {
     val q = Playback.queue
     val i = q.indexOf(id)
@@ -359,8 +381,8 @@ private fun ContinueCard(song: Song, startAt: Long) {
     fun open() = if (engine != null) Playback.open(song.id, Playback.queue, Playback.queueName, 0)
     else Playback.open(song.id, emptyList(), "", startAt)
     Column(
-        Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(CardBg).border(1.dp, Accent.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+        Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(LaneBg)
             .clickable { open() }.padding(14.dp),
     ) {
         Text(if (playing) tr("Tocando agora") else tr("Continuar tocando"), fontSize = 13.sp, color = Muted)
@@ -376,7 +398,7 @@ private fun ContinueCard(song: Song, startAt: Long) {
                 )
             }
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(Accent).clickable {
+                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Accent).clickable {
                     if (engine != null) { if (engine.playing) engine.pause() else engine.play() }
                     else Playback.playNow(song.id, emptyList(), "")
                 },
@@ -406,8 +428,8 @@ private fun MiniPlayer(engine: PlayerEngine, id: String, onExpand: () -> Unit) {
         }
     }
     Row(
-        Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(36.dp)).background(Color(0xFF24272B))
-            .clickable(onClick = onExpand).padding(start = 22.dp, end = 10.dp),
+        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(14.dp)).background(LaneBg)
+            .clickable(onClick = onExpand).padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(coverPath(ctx, id), Modifier.size(44.dp), corner = 8.dp)
@@ -429,9 +451,7 @@ private fun MiniPlayer(engine: PlayerEngine, id: String, onExpand: () -> Unit) {
 
 @Composable
 private fun LibraryTab(
-    onAdd: () -> Unit,
     onSettings: () -> Unit,
-    onYouTube: () -> Unit,
     onOpen: (String) -> Unit,
     onDelete: (String) -> Unit,
     currentId: String?,
@@ -442,12 +462,14 @@ private fun LibraryTab(
     var filtering by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("") }
     var byName by remember { mutableStateOf(false) }
+    var where by remember { mutableIntStateOf(0) } // 0 all, 1 on this phone, 2 only on the PC
     var menuFor by remember { mutableStateOf<Song?>(null) }
     var confirmDelete by remember { mutableStateOf<Song?>(null) }
     var pickFor by remember { mutableStateOf<Song?>(null) }
 
     val shown = songs
         .filter { filter.isBlank() || it.title.contains(filter, true) || it.artist.contains(filter, true) }
+        .filter { when (where) { 1 -> !it.onPcOnly; 2 -> it.onPcOnly; else -> true } }
         .let { l -> if (byName) l.sortedBy { it.title.lowercase() } else l }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -477,7 +499,7 @@ private fun LibraryTab(
             }
             PairSheet()
             RoundIconButton(if (filtering) Icons.Rounded.Close else Icons.Rounded.Search, tr("Filtrar"), { filtering = !filtering; if (!filtering) filter = "" }, active = filtering)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
             RoundIconButton(Icons.Outlined.Settings, tr("Configurações"), onSettings)
         }
         Updates.available.value?.let { r ->
@@ -499,55 +521,56 @@ private fun LibraryTab(
         val lastPlayed = remember(Playback.currentId) { Prefs.last(ctx) }
         val contId = Playback.currentId ?: lastPlayed?.first
         val contSong = songs.firstOrNull { it.id == contId && it.status == "done" }
-        if (contSong != null && !filtering) {
-            ContinueCard(contSong, if (Playback.currentId == null) lastPlayed?.second ?: 0 else 0)
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton("YouTube", Modifier.weight(1f), onYouTube) {
-                YouTubeIcon()
+        // The card and the filters scroll away with the list, so the songs get the whole screen.
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 170.dp)) {
+            item(key = "head") {
+                Column {
+                    if (contSong != null && !filtering) {
+                        ContinueCard(contSong, if (Playback.currentId == null) lastPlayed?.second ?: 0 else 0)
+                }
+                // Where the songs are, and the order
+                val onPhone = songs.count { !it.onPcOnly }
+                val onPcOnly = songs.size - onPhone
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 4.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    PlaceChip(tr("Todas %d", songs.size), where == 0) { where = 0 }
+                    if (onPcOnly > 0) {
+                        PlaceChip(tr("No celular %d", onPhone), where == 1) { where = 1 }
+                        PlaceChip(tr("Só no PC %d", onPcOnly), where == 2) { where = 2 }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { byName = !byName }.padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.ArrowDownward, null, Modifier.size(16.dp), tint = Muted)
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (byName) tr("Nome") else tr("Data"), fontSize = 13.sp, color = Muted)
+                    }
+                }
+                }
             }
-            BigButton(tr("Adicionar"), Modifier.weight(1f), onAdd) {
-                Icon(Icons.Rounded.Add, null, Modifier.size(28.dp), tint = Color.White)
+            if (songs.isEmpty()) item(key = "empty") {
+                Text(
+                    tr("Nenhuma música ainda.\nBusque no YouTube ou adicione um arquivo para separar em vocais, bateria, baixo e guitarra."),
+                    Modifier.padding(24.dp), color = Muted, fontSize = 16.sp,
+                )
             }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.FilterList, null, tint = Muted)
-            Spacer(Modifier.width(10.dp))
-            Text(tr("Todas (%d)", shown.size), Modifier.weight(1f), fontSize = 15.sp, color = Muted)
-            Row(
-                Modifier.clip(RoundedCornerShape(8.dp)).clickable { byName = !byName }.padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(if (byName) tr("Nome") else tr("Data"), fontSize = 15.sp, color = Muted)
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.Rounded.ArrowDownward, null, Modifier.size(20.dp), tint = Muted)
-            }
-        }
-        if (songs.isEmpty()) {
-            Text(
-                tr("Nenhuma música ainda.\nBusque no YouTube ou adicione um arquivo para separar em vocais, bateria, baixo e guitarra."),
-                Modifier.padding(24.dp), color = Muted, fontSize = 16.sp,
-            )
-        }
-        LazyColumn(
-            Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 130.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
             items(shown, key = { it.id }) { song ->
                 val prog = progress[song.id]
                 val busy = song.status != "done" && song.status != "error" && song.status != "remote"
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp)
                         .clickable(enabled = song.status == "done" || song.status == "remote") {
                             if (song.status == "remote") SeparationService.download(ctx, song.id) else onOpen(song.id)
                         }
-                        .padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+                        .drawBehind { drawLine(Hairline, Offset(68.dp.toPx(), size.height), Offset(size.width, size.height), 1f) }
+                        .padding(top = 9.dp, bottom = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Cover(coverPath(ctx, song.id), Modifier.size(52.dp))
+                    Cover(coverPath(ctx, song.id), Modifier.size(52.dp), corner = 8.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -555,7 +578,7 @@ private fun LibraryTab(
                             color = if (song.id == currentId) Accent else Color.White,
                         )
                         val sub = when (song.status) {
-                            "done" -> song.artist.ifEmpty { tr("Arquivo do aparelho") }
+                            "done" -> listOf(song.artist.ifEmpty { tr("Arquivo do aparelho") }, fmtSec(song.durationMs / 1000)).joinToString(" · ")
                             "error" -> tr("Erro: %s", song.error ?: tr("desconhecido"))
                             "remote" -> tr("No computador · %d faixas · %d MB · toque para baixar", song.stemIds.size, song.sizeBytes / 1_000_000)
                             "pc" -> prog?.let { tr("No PC: %s · %d%%", it.first, (it.second * 100).toInt()) } ?: tr("Na fila do computador")
@@ -577,9 +600,9 @@ private fun LibraryTab(
                         Icon(Icons.Rounded.FileDownload, tr("Baixar do computador"), Modifier.padding(start = 8.dp), tint = Accent)
                     }
                     if (song.status == "done") {
-                        Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
+                        Row(Modifier.padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             rememberBpm(song.id)?.let { Tag("$it BPM") }
-                            Text(fmtSec(song.durationMs / 1000), Modifier.padding(top = 3.dp), fontSize = 13.sp, color = Muted)
+                            rememberKey(song.id)?.let { Tag(it.name) }
                         }
                     }
                     IconButton(onClick = { menuFor = song }, enabled = !busy && song.status != "remote") {
@@ -655,48 +678,47 @@ private fun AddScreen(onClose: () -> Unit, onYouTube: () -> Unit) {
             }.onFailure { Log.error("Falha ao importar", it); Toast.makeText(ctx, tr("Falha ao importar: %s", it.message), Toast.LENGTH_LONG).show() }
         }
     }
-    Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().padding(horizontal = 24.dp)) {
-        Box(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 36.dp), contentAlignment = Alignment.Center) {
-            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(Icons.Rounded.Close, tr("Fechar"), Modifier.size(30.dp), tint = Color.White)
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 20.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Rounded.Close, tr("Fechar"), Modifier.size(28.dp), tint = Color.White)
             }
-            Text(tr("Adicione uma música"), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Adicione uma música"), Modifier.padding(start = 6.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         SourceCard(
             tr("Arquivos do aparelho"), tr("Músicas do app Arquivos, Google Drive e outros."),
-            Color.White, Icons.Rounded.Folder, Color(0xFF2B6DE0),
+            Color(0xFF2B6DE0), Icons.Rounded.Folder, Color.White,
         ) {
             if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             picker.launch(arrayOf("audio/*", "video/*"))
         }
-        Spacer(Modifier.height(16.dp))
         SourceCard(
             "YouTube", tr("Busque uma música, baixe o áudio e separe as faixas."),
             Danger, Icons.Rounded.PlayArrow, Color.White, onYouTube,
         )
-        Spacer(Modifier.height(28.dp))
-        Text(tr("Formatos compatíveis"), fontSize = 15.sp, color = Muted)
-        Spacer(Modifier.height(6.dp))
-        Text("MP3, WAV, FLAC, M4A, OGG, MP4", fontSize = 14.sp, color = Muted.copy(alpha = 0.7f))
+        Text(
+            tr("Formatos compatíveis") + ": MP3, WAV, FLAC, M4A, OGG, MP4",
+            Modifier.padding(horizontal = 24.dp, vertical = 20.dp), fontSize = 13.sp, color = Muted,
+        )
     }
 }
 
 @Composable
 private fun SourceCard(title: String, text: String, tile: Color, icon: ImageVector, iconTint: Color, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1E1E1F))
-            .clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp)
+            .hairline().padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(tile), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(36.dp), tint = iconTint)
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(tile), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(28.dp), tint = iconTint)
         }
         Spacer(Modifier.width(16.dp))
-        Column {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            Text(text, fontSize = 15.sp, color = Muted, lineHeight = 20.sp)
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(text, fontSize = 13.sp, color = Muted, lineHeight = 18.sp)
         }
+        Icon(Icons.Rounded.KeyboardArrowRight, null, tint = Muted)
     }
 }
 
@@ -744,6 +766,12 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
         }
     }
 
+    // Key of the song, detected once and kept beside it; shown transposed as the key changes.
+    var key by remember(engine) { mutableStateOf<MusicKey?>(null) }
+    LaunchedEffect(engine) {
+        key = withContext(Dispatchers.Default) { Keys.load(dir) ?: runCatching { Keys.analyze(dir) }.getOrNull() }
+    }
+
     tick // read so edits to the plain engine fields below are picked up
     Playback.revision // and settings replaced by a sync with the PC
     val p = engine.params
@@ -781,140 +809,151 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
             IconButton(onClick = { sheet = "options" }) { Icon(Icons.Rounded.MoreVert, tr("Opções"), tint = Color.White) }
         }
 
-        // Stems: one vertical channel strip per stem
-        // Up to 4 strips share the width; with more (PC songs have 7) the row scrolls sideways.
-        val wide = nStems > 4
-        Row(
-            Modifier.fillMaxWidth().weight(1f)
-                .then(if (wide) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 10.dp),
-        ) {
-            for (i in stems.indices) {
-                val id = stems[i]
-                val label = stemLabel(id, stems)
-                val silent = effective[i] == 0f
-                val color = stemColor(id, stems)
-                val tint = if (silent) Color(0xFF6B7078) else color
-                Column(
-                    (if (wide) Modifier.width(78.dp).fillMaxHeight() else Modifier.weight(1f).fillMaxSize())
-                        .clip(RoundedCornerShape(18.dp)).background(CardBg).padding(vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box {
-                        Box(
-                            Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).clickable { stemMenu = i },
-                            contentAlignment = Alignment.Center,
+        // Studio: a bar ruler, then one lane per stem with its waveform, as on the PC.
+        val peaks = rememberPeaks(dir, stems)
+        val shown = dragging?.let { (it * total).toLong() } ?: position
+        val progress = shown.toFloat() / total
+        val loopStart = if (engine.loopA >= 0) engine.loopA.toFloat() / total else -1f
+        val loopEnd = if (engine.loopB >= 0) engine.loopB.toFloat() / total else -1f
+        val seek = Modifier.seekGesture(
+            onChange = { dragging = it },
+            onFinish = {
+                dragging?.let { engine.seek((it * total).toLong()) }
+                dragging = null
+            },
+        )
+        // With few stems (4 on the phone) the lanes keep the height they have with 7, centred, instead of stretching.
+        Column(Modifier.fillMaxWidth().weight(1f).padding(start = 10.dp, end = 10.dp, top = 12.dp), verticalArrangement = Arrangement.Center) {
+            Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(LANE_HEAD))
+                TimeRuler(total, progress, loopStart, loopEnd, Modifier.weight(1f).fillMaxHeight().then(seek))
+            }
+            Spacer(Modifier.height(4.dp))
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in stems.indices) {
+                    val id = stems[i]
+                    val label = stemLabel(id, stems)
+                    val silent = effective[i] == 0f
+                    val color = stemColor(id, stems)
+                    val tint = if (silent) Color(0xFF6B7078) else color
+                    Row(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 76.dp).clip(RoundedCornerShape(10.dp)).background(LaneBg)) {
+                        Column(
+                            Modifier.width(LANE_HEAD).fillMaxHeight().padding(start = 8.dp, end = 6.dp),
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            when (id) {
-                                "vocals" -> Icon(Icons.Outlined.Mic, label, Modifier.size(28.dp), tint = tint)
-                                "backing" -> Icon(Icons.Rounded.RecordVoiceOver, label, Modifier.size(28.dp), tint = tint)
-                                "piano" -> Icon(Icons.Rounded.Piano, label, Modifier.size(28.dp), tint = tint)
-                                "drums" -> DrumIcon(tint)
-                                "bass" -> BassIcon(tint)
-                                "other" -> if ("guitar" in stems) Icon(Icons.Rounded.Tune, label, Modifier.size(28.dp), tint = tint) else GuitarIcon(tint)
-                                else -> GuitarIcon(tint)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f)) {
+                                    Row(
+                                        Modifier.clip(RoundedCornerShape(6.dp)).clickable { stemMenu = i }
+                                            .padding(vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                                            val m = Modifier.size(18.dp)
+                                            when (id) {
+                                                "vocals" -> Icon(Icons.Outlined.Mic, label, m, tint = tint)
+                                                "backing" -> Icon(Icons.Rounded.RecordVoiceOver, label, m, tint = tint)
+                                                "piano" -> Icon(Icons.Rounded.Piano, label, m, tint = tint)
+                                                "drums" -> DrumIcon(tint, m)
+                                                "bass" -> BassIcon(tint, m, hole = LaneBg)
+                                                "other" -> if ("guitar" in stems) Icon(Icons.Rounded.Tune, label, m, tint = tint) else GuitarIcon(tint, m, hole = LaneBg)
+                                                else -> GuitarIcon(tint, m, hole = LaneBg)
+                                            }
+                                        }
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(label, fontSize = 13.sp, color = if (silent) Color(0xFF6B7078) else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    DropdownMenu(expanded = stemMenu == i, onDismissRequest = { stemMenu = -1 }, containerColor = Color(0xFF34373C)) {
+                                        DropdownMenuItem(text = { Text(label, color = Muted) }, onClick = {}, enabled = false)
+                                        DropdownMenuItem(
+                                            text = { Text(tr("Exportar"), fontSize = 17.sp) },
+                                            trailingIcon = { Icon(Icons.Rounded.FileDownload, null) },
+                                            onClick = { stemMenu = -1; exportChoice = i; sheet = "export" },
+                                        )
+                                    }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ThinSlider(
+                                    value = if (p.isMuted(i)) 0f else p.gains[i] / MAX_GAIN,
+                                    onChange = { p.gains[i] = it * MAX_GAIN; p.setMuted(i, false); tick++ },
+                                    modifier = Modifier.weight(1f).height(26.dp),
+                                    dim = silent, thumb = 7.dp, fill = color,
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                MixChip("M", p.isMuted(i), Danger) { p.setMuted(i, !p.isMuted(i)); tick++ }
+                                Spacer(Modifier.width(4.dp))
+                                MixChip("S", p.solo[i], color) { p.solo[i] = !p.solo[i]; tick++ }
                             }
                         }
-                        DropdownMenu(expanded = stemMenu == i, onDismissRequest = { stemMenu = -1 }, containerColor = Color(0xFF34373C)) {
-                            DropdownMenuItem(text = { Text(label, color = Muted) }, onClick = {}, enabled = false)
-                            DropdownMenuItem(
-                                text = { Text(tr("Exportar"), fontSize = 17.sp) },
-                                trailingIcon = { Icon(Icons.Rounded.FileDownload, null) },
-                                onClick = { stemMenu = -1; exportChoice = i; sheet = "export" },
-                            )
-                        }
-                    }
-                    VFader(
-                        value = if (p.isMuted(i)) 0f else p.gains[i] / MAX_GAIN,
-                        level = levels[i],
-                        color = color,
-                        onChange = { p.gains[i] = it * MAX_GAIN; p.setMuted(i, false); tick++ },
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        dim = silent,
-                    )
-                    Text(label, fontSize = 13.sp, color = if (silent) Color(0xFF6B7078) else Muted, maxLines = 1)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        MixChip("M", p.isMuted(i), Danger) { p.setMuted(i, !p.isMuted(i)); tick++ }
-                        MixChip("S", p.solo[i], color) { p.solo[i] = !p.solo[i]; tick++ }
+                        LaneWave(
+                            peaks.getOrNull(i), color, progress,
+                            scale = kotlin.math.sqrt((effective[i] / MAX_GAIN).coerceIn(0f, 1f)) * 1.15f,
+                            silent = silent, level = levels[i], loopStart = loopStart, loopEnd = loopEnd,
+                            modifier = Modifier.weight(1f).fillMaxHeight().then(seek),
+                        )
                     }
                 }
             }
         }
 
         if (exporting) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(3.dp), color = Accent, trackColor = Track)
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp).height(3.dp), color = Accent, trackColor = Track)
         }
 
-        // Seek bar
-        ThinSlider(
-            value = dragging ?: (position.toFloat() / total),
-            onChange = { dragging = it },
-            onFinish = {
-                dragging?.let { engine.seek((it * total).toLong()) }
-                dragging = null
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
-        Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            val shown = dragging?.let { (it * total).toLong() } ?: position
-            Text(fmtSec(sec(shown)), fontSize = 14.sp, color = Muted)
-            Text("-" + fmtSec(sec(total - shown)), fontSize = 14.sp, color = Muted)
-        }
-
-        // Transport
+        // Time
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(fmtSec(sec(shown)), Modifier.weight(1f), fontSize = 14.sp, color = Muted)
+            Text(fmtSec(sec(total)), Modifier.weight(1f), fontSize = 14.sp, color = Muted, textAlign = TextAlign.End)
+        }
+
+        // Transport: like any music player, with previous and next song
+        val hasNext = Playback.neighbor(1) != null
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { sheet = "speed" }, modifier = Modifier.size(56.dp)) {
-                MetronomeIcon(if (engine.metroOn || p.speed != 1f) Accent else Color.White)
+            IconButton(onClick = { sheet = "loop" }, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.Rounded.Repeat, tr("Repetir trecho"), Modifier.size(28.dp), tint = if (engine.loopA >= 0) Accent else Color.White)
             }
-            IconButton(onClick = { engine.seek((engine.position - 10L * SAMPLE_RATE).coerceAtLeast(0)) }, modifier = Modifier.size(64.dp)) {
-                Icon(Icons.Rounded.FastRewind, tr("Voltar 10 s"), Modifier.size(44.dp), tint = Color.White)
+            IconButton(onClick = { Playback.skipPrev() }, modifier = Modifier.size(64.dp)) {
+                Icon(Icons.Rounded.SkipPrevious, tr("Anterior"), Modifier.size(42.dp), tint = Color.White)
             }
             Box(
-                Modifier.size(74.dp).clip(CircleShape).background(Accent)
+                Modifier.size(72.dp).clip(RoundedCornerShape(22.dp)).background(Accent)
                     .clickable { if (engine.playing) engine.pause() else engine.play() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(48.dp), tint = Color(0xFF04342C))
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(46.dp), tint = Color(0xFF04342C))
             }
-            IconButton(onClick = { engine.seek((engine.position + 10L * SAMPLE_RATE).coerceAtMost(total - 1)) }, modifier = Modifier.size(64.dp)) {
-                Icon(Icons.Rounded.FastForward, tr("Avançar 10 s"), Modifier.size(44.dp), tint = Color.White)
+            IconButton(onClick = { Playback.skipNext() }, enabled = hasNext, modifier = Modifier.size(64.dp)) {
+                Icon(Icons.Rounded.SkipNext, tr("Próxima"), Modifier.size(42.dp), tint = if (hasNext) Color.White else Track)
             }
-            IconButton(onClick = { sheet = "pitch" }, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Rounded.Tag, tr("Tom"), Modifier.size(30.dp), tint = if (p.semitones != 0) Accent else Color.White)
-            }
+            IconButton(
+                onClick = { if (engine.grid != null) { engine.metroOn = !engine.metroOn; tick++ } else sheet = "speed" },
+                modifier = Modifier.size(56.dp),
+            ) { MetronomeIcon(if (engine.metroOn) Accent else Color.White) }
         }
 
-        // Bottom bar
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(36.dp)).background(Color(0xFF3A3F45)).padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Box(
-                    Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(28.dp)).background(AccentDim),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Tune, "Mixer", Modifier.size(30.dp), tint = Color(0xFF5CE9F5)) }
-                Box(
-                    Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(28.dp)).clickable { sheet = "loop" },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Repeat, tr("Repetir trecho"), Modifier.size(30.dp), tint = if (engine.loopA >= 0) Accent else Color.White) }
-                Box(
-                    Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(28.dp)).clickable { exportChoice = -1; sheet = "export" },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.FileDownload, tr("Exportar"), Modifier.size(30.dp), tint = Color.White) }
-            }
-            Spacer(Modifier.width(14.dp))
+        // Song settings, one tap away
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val bpmNow = engine.grid?.let { Math.round(it.bpm * p.speed) }
+            val keyLabel = key?.shifted(p.semitones)?.name?.let { k -> if (p.semitones != 0) "$k ${semis(p.semitones)}" else k }
+            StudioChip(keyLabel ?: (tr("Tom") + " " + semis(p.semitones)), p.semitones != 0, Modifier.weight(1f)) { sheet = "pitch" }
+            StudioChip(bpmNow?.let { "$it BPM" } ?: "%d%%".format(Math.round(p.speed * 100)), p.speed != 1f || engine.metroOn, Modifier.weight(1f)) { sheet = "speed" }
+            StudioChip(tr("Exportar"), false, Modifier.weight(1f)) { exportChoice = -1; sheet = "export" }
             Box(
-                Modifier.size(72.dp).clip(CircleShape).background(Color(0xFF4A4F55)).clickable(enabled = changed()) {
+                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Panel).clickable(enabled = changed()) {
                     resetAll(engine); tick++
                 },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.RestartAlt, tr("Voltar ao original"), Modifier.size(30.dp), tint = if (changed()) Color.White else Muted) }
+            ) { Icon(Icons.Rounded.RestartAlt, tr("Voltar ao original"), Modifier.size(24.dp), tint = if (changed()) Color.White else Muted) }
         }
     }
 
@@ -1022,8 +1061,12 @@ private fun PlayerScreen(songId: String, engine: PlayerEngine, onCollapse: () ->
             }
         }
         "pitch" -> StepperSheet(
-            tr("Tom da Música"), semis(p.semitones),
-            caption = if (p.semitones == 0) "Original" else tr("semitons"),
+            tr("Tom da Música"), key?.shifted(p.semitones)?.name ?: semis(p.semitones),
+            caption = when {
+                key != null && p.semitones != 0 -> tr("%s semitons · original %s", semis(p.semitones), key!!.name)
+                p.semitones == 0 -> "Original"
+                else -> tr("semitons")
+            },
             changed = p.semitones != 0,
             onMinus = { if (p.semitones > -12) { p.semitones--; engine.paramsChanged(); tick++ } },
             onPlus = { if (p.semitones < 12) { p.semitones++; engine.paramsChanged(); tick++ } },
@@ -1129,10 +1172,10 @@ private fun resetAll(engine: PlayerEngine) {
 @Composable
 private fun MixChip(label: String, on: Boolean, color: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.size(26.dp).clip(RoundedCornerShape(7.dp))
             .background(if (on) color else Color.White.copy(alpha = 0.09f)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (on) Color.Black else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(label, color = if (on) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable

@@ -1,5 +1,9 @@
 package app.stemlab
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -84,32 +88,35 @@ fun SettingsScreen(onClose: () -> Unit) {
         }
         var autoPlay by remember { mutableStateOf(Prefs.autoPlay(ctx)) }
         Text(
-            tr("Ao abrir uma música"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
-            fontSize = 16.sp, color = Muted,
+            tr("Ao abrir uma música"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+            fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         ChoiceCard(Icons.Rounded.PlayArrow, tr("Tocar automaticamente"), tr("A música começa assim que abre."), selected = autoPlay) {
             autoPlay = true; Prefs.setAutoPlay(ctx, true)
         }
-        Spacer(Modifier.height(12.dp))
         ChoiceCard(Icons.Rounded.Pause, tr("Começar pausada"), tr("A música abre parada e você dá o play."), selected = !autoPlay) {
             autoPlay = false; Prefs.setAutoPlay(ctx, false)
         }
 
         Text(
-            tr("Contagem antes de começar"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 4.dp),
-            fontSize = 16.sp, color = Muted,
+            tr("Contagem antes de começar"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+            fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         Text(
             tr("Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas."),
             Modifier.padding(horizontal = 24.dp), fontSize = 14.sp, color = Muted.copy(alpha = 0.8f), lineHeight = 19.sp,
         )
         var countIn by remember { mutableStateOf(Prefs.countIn(ctx)) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).height(44.dp)
+                .clip(RoundedCornerShape(12.dp)).background(LaneBg).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             listOf(0 to tr("Desligada"), 1 to tr("4 tempos"), 2 to tr("8 tempos")).forEach { (v, l) ->
                 val on = countIn == v
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp))
-                        .background(if (on) Accent else Panel)
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+                        .background(if (on) Color.White else Color.Transparent)
                         .clickable {
                             countIn = v
                             Prefs.setCountIn(ctx, v)
@@ -117,13 +124,13 @@ fun SettingsScreen(onClose: () -> Unit) {
                             Playback.engine?.countIn = v
                         },
                     contentAlignment = Alignment.Center,
-                ) { Text(l, color = if (on) Color(0xFF04342C) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+                ) { Text(l, color = if (on) Bg else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
             }
         }
         var mode by remember { mutableStateOf(Prefs.playMode(ctx)) }
         Text(
-            tr("Modo: o que você toca"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
-            fontSize = 16.sp, color = Muted,
+            tr("Modo: o que você toca"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+            fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         PlayMode.entries.forEach { m ->
             ChoiceCard(
@@ -138,17 +145,15 @@ fun SettingsScreen(onClose: () -> Unit) {
                 Prefs.setPlayMode(ctx, m)
                 Playback.engine?.params?.applyMode(m)
             }
-            Spacer(Modifier.height(12.dp))
         }
         Text(
-            tr("Onde separar as faixas"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
-            fontSize = 16.sp, color = Muted,
+            tr("Onde separar as faixas"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+            fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         ChoiceCard(
             Icons.Rounded.PhoneAndroid, tr("Celular"), tr("Funciona em qualquer lugar. Mais lento."),
             selected = !usePc,
         ) { usePc = false; Prefs.setUsePc(ctx, false) }
-        Spacer(Modifier.height(12.dp))
         ChoiceCard(
             Icons.Rounded.Computer, tr("Computador"),
             tr("O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi."),
@@ -207,8 +212,8 @@ fun SettingsScreen(onClose: () -> Unit) {
         }
 
         Text(
-            tr("Idioma"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 4.dp),
-            fontSize = 16.sp, color = Muted,
+            tr("Idioma"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+            fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         (listOf<Lang?>(null) + Lang.entries).forEach { l ->
             Row(
@@ -221,8 +226,8 @@ fun SettingsScreen(onClose: () -> Unit) {
         }
 
         Text(
-            tr("Sobre e suporte"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 4.dp),
-            fontSize = 16.sp, color = Muted,
+            tr("Sobre e suporte"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+            fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         Text(tr("Ensaia %s · versão de teste", AppInfo.version), Modifier.padding(horizontal = 24.dp), fontSize = 16.sp)
         Text(
@@ -253,20 +258,25 @@ private fun SupportRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     }
 }
 
+/** One option of a choice: a flat row with a radio mark, like the rest of the studio screens. */
 @Composable
 private fun ChoiceCard(icon: ImageVector, title: String, text: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 24.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
-            .border(2.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .drawBehind { drawLine(Hairline, Offset(72.dp.toPx(), size.height), Offset(size.width - 24.dp.toPx(), size.height), 1f) }
+            .padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(34.dp), tint = if (selected) Accent else Color.White)
-        Spacer(Modifier.width(16.dp))
+        Icon(icon, null, Modifier.size(26.dp), tint = if (selected) Color.White else Muted)
+        Spacer(Modifier.width(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(text, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = if (selected) Color.White else Color(0xFFC9CDD2))
+            Text(text, fontSize = 13.sp, color = Muted, lineHeight = 18.sp)
         }
-        if (selected) Icon(Icons.Rounded.Check, null, tint = Accent)
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (selected) Accent else Track, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(Accent)) }
     }
 }

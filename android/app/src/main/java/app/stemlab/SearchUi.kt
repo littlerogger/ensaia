@@ -1,5 +1,6 @@
 package app.stemlab
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.CheckBox
@@ -119,11 +121,15 @@ fun SearchScreen(onBack: () -> Unit) {
             query, if (mode == VIDEOS) tr("Buscar no YouTube") else tr("Buscar no YouTube Music"), { query = it },
             Modifier.padding(horizontal = 16.dp), onSearch = ::search,
         )
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth().height(40.dp)
+                .clip(RoundedCornerShape(12.dp)).background(LaneBg).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             for ((label, v) in listOf(tr("Músicas") to SONGS, tr("Álbuns") to ALBUMS, tr("Vídeos") to VIDEOS)) {
                 Box(
-                    Modifier.height(38.dp).clip(RoundedCornerShape(19.dp))
-                        .background(if (mode == v) Color.White else CardBg)
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+                        .background(if (mode == v) Color.White else Color.Transparent)
                         .clickable {
                             if (mode != v) {
                                 mode = v
@@ -133,9 +139,9 @@ fun SearchScreen(onBack: () -> Unit) {
                                 search()
                             }
                         }
-                        .padding(horizontal = 18.dp),
+                        ,
                     contentAlignment = Alignment.Center,
-                ) { Text(label, fontSize = 15.sp, color = if (mode == v) Color.Black else Color.White) }
+                ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (mode == v) Bg else Color.White) }
             }
         }
         if (loading) {
@@ -151,15 +157,14 @@ fun SearchScreen(onBack: () -> Unit) {
             )
         }
         LazyColumn(
-            Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(start = 16.dp, end = 12.dp, bottom = 24.dp),
         ) {
             items(albums, key = { it.url }) { a ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).clickable { openAlbum = a }.padding(10.dp),
+                    Modifier.fillMaxWidth().clickable { openAlbum = a }.hairline().padding(vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Cover(a.thumb, Modifier.size(64.dp))
+                    Cover(a.thumb, Modifier.size(60.dp), corner = 8.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(a.title, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
@@ -172,7 +177,7 @@ fun SearchScreen(onBack: () -> Unit) {
                 val inLibrary = songs.any { it.url == r.url }
                 val busy = r.url in adding
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).clickable(enabled = !inLibrary && !busy) {
+                    Modifier.fillMaxWidth().clickable(enabled = !inLibrary && !busy) {
                         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         adding = adding + r.url
                         scope.launch {
@@ -184,10 +189,10 @@ fun SearchScreen(onBack: () -> Unit) {
                             adding = adding - r.url
                             Toast.makeText(ctx, tr("Adicionada à fila"), Toast.LENGTH_SHORT).show()
                         }
-                    }.padding(10.dp),
+                    }.hairline().padding(vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Cover(r.thumb, if (mode == VIDEOS) Modifier.width(104.dp).aspectRatio(16f / 9f) else Modifier.size(58.dp))
+                    Cover(r.thumb, if (mode == VIDEOS) Modifier.width(104.dp).aspectRatio(16f / 9f) else Modifier.size(56.dp), corner = 8.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.title, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
@@ -200,7 +205,10 @@ fun SearchScreen(onBack: () -> Unit) {
                     when {
                         inLibrary -> Icon(Icons.Rounded.Check, tr("Na biblioteca"), tint = Accent)
                         busy -> CircularProgressIndicator(Modifier.size(22.dp), color = Accent, strokeWidth = 2.dp)
-                        else -> Icon(Icons.Rounded.FileDownload, tr("Baixar e separar"), tint = Muted)
+                        else -> Box(
+                            Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Panel),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.Add, tr("Baixar e separar"), Modifier.size(22.dp), tint = Color.White) }
                     }
                 }
             }
@@ -249,7 +257,7 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
             }
         }
         Row(
-            Modifier.padding(16.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp))
+            Modifier.padding(16.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (toDownload.isEmpty() || working) Panel else Accent)
                 .clickable(enabled = toDownload.isNotEmpty() && !working) {
                     if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -302,15 +310,14 @@ private fun AlbumScreen(album: YouTube.Album, onBack: () -> Unit) {
         error?.let { Text(it, Modifier.padding(24.dp), color = Muted, fontSize = 16.sp) }
         LazyColumn(
             Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             itemsIndexed(list, key = { _, t -> t.url }) { i, t ->
                 val inLibrary = songs.any { it.url == t.url }
                 val on = t.url !in skipped
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)
+                    Modifier.fillMaxWidth()
                         .clickable(enabled = !inLibrary) { skipped = if (on) skipped + t.url else skipped - t.url }
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                        .hairline().padding(horizontal = 4.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("${i + 1}", Modifier.width(28.dp), fontSize = 15.sp, color = Muted)

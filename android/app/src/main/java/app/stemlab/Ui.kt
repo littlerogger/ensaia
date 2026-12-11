@@ -5,6 +5,8 @@ import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -103,6 +105,19 @@ object Playback {
     /** Opens the player on a song: id, queue, queue name, start frame. Set by the activity. */
     var open: (String, List<String>, String, Long) -> Unit = { _, _, _, _ -> }
     var skipNext: () -> Unit = {}
+
+    /** Back to the start of the song, or to the previous one when already near the start. Set by the activity. */
+    var skipPrev: () -> Unit = {}
+
+    /**
+     * Song [delta] places away from [current] for the previous and next buttons: in the setlist that is
+     * playing, or in the library when a single song was opened.
+     */
+    fun neighbor(delta: Int, current: String? = currentId): String? {
+        val order = queue.ifEmpty { Library.songs.value.filter { it.status == "done" }.map { it.id } }
+        val i = order.indexOf(current)
+        return if (i < 0) null else order.getOrNull(i + delta)
+    }
 
     /** Like [open] but always starts playing, whatever the "start paused" setting says. */
     var playNow: (String, List<String>, String) -> Unit = { _, _, _ -> }
@@ -237,6 +252,7 @@ fun ThinSlider(
     onFinish: () -> Unit = {},
     dim: Boolean = false,
     thumb: Dp = 9.dp,
+    fill: Color = Color.White,
 ) {
     val change by rememberUpdatedState(onChange)
     val finish by rememberUpdatedState(onFinish)
@@ -260,7 +276,7 @@ fun ThinSlider(
         val x = pad + (size.width - 2 * pad) * value.coerceIn(0f, 1f)
         val w = 2.dp.toPx()
         drawLine(Track, Offset(pad, y), Offset(size.width - pad, y), w, StrokeCap.Round)
-        if (!dim) drawLine(Color.White, Offset(pad, y), Offset(x, y), w, StrokeCap.Round)
+        if (!dim) drawLine(fill, Offset(pad, y), Offset(x, y), w, StrokeCap.Round)
         drawCircle(if (dim) Color(0xFF6B7078) else Color.White, pad, Offset(x, y))
     }
 }
@@ -354,7 +370,7 @@ fun LogoMark(modifier: Modifier = Modifier) {
 @Composable
 fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
     Box(
-        Modifier.size(42.dp).clip(CircleShape).background(if (active) AccentDim else Panel).clickable(onClick = onClick),
+        Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(if (active) AccentDim else Color.Transparent).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, Modifier.size(22.dp), tint = if (active) Accent else Color.White) }
 }
@@ -469,7 +485,7 @@ fun StepperSheet(
 @Composable
 fun SearchField(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, onSearch: () -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(Panel).padding(horizontal = 18.dp),
+        modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(LaneBg).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Rounded.Search, null, tint = Muted)
@@ -487,22 +503,65 @@ fun SearchField(value: String, hint: String, onChange: (String) -> Unit, modifie
     }
 }
 
+/** Flat bottom bar: the open tab is white, with a stripe in the logo's colours above its icon. */
 @Composable
-fun NavPill(items: List<Triple<String, ImageVector, Boolean>>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun StudioNav(items: List<Triple<String, ImageVector, Boolean>>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(40.dp)).background(Color(0xFF24272B)).padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier.fillMaxWidth().background(Bg)
+            .drawBehind { drawLine(Hairline, Offset(0f, 0f), Offset(size.width, 0f), 1f) }
+            .navigationBarsPadding().height(64.dp),
     ) {
         items.forEachIndexed { i, (label, icon, selected) ->
             Column(
-                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(32.dp))
-                    .background(if (selected) Color(0xFF34373C) else Color.Transparent)
-                    .clickable { onSelect(i) },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                Modifier.weight(1f).fillMaxSize().clickable { onSelect(i) },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(icon, null, tint = if (selected) Color.White else Muted)
-                Text(label, fontSize = 13.sp, color = if (selected) Color.White else Muted)
+                Row(Modifier.width(40.dp).height(3.dp).clip(RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp))) {
+                    if (selected) LOGO_COLORS.forEach { Box(Modifier.weight(1f).fillMaxSize().background(it)) }
+                }
+                Spacer(Modifier.height(9.dp))
+                Icon(icon, null, Modifier.size(24.dp), tint = if (selected) Color.White else Muted)
+                Text(label, fontSize = 12.sp, color = if (selected) Color.White else Muted, maxLines = 1)
             }
         }
     }
+}
+
+/** The four colours of the logo's faders. */
+val LOGO_COLORS = listOf(Color(0xFFED93B1), Color(0xFFEF9F27), Color(0xFF85B7EB), Color(0xFF5DCAA5))
+
+/** Thin separator lines between rows. */
+val Hairline = Color(0xFF22252A)
+
+/** A separator line under a list row. */
+fun Modifier.hairline(): Modifier = drawBehind { drawLine(Hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f) }
+
+/** Small toggle in a row of filters: white when on. */
+@Composable
+fun PlaceChip(label: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.height(30.dp).clip(RoundedCornerShape(15.dp))
+            .background(if (on) Color.White else Color.Transparent)
+            .border(1.dp, if (on) Color.White else Track, RoundedCornerShape(15.dp))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, fontSize = 12.sp, color = if (on) Bg else Color(0xFFC9CDD2), maxLines = 1) }
+}
+
+private val keyCache = HashMap<String, MusicKey>()
+private val keyWorker = Dispatchers.Default.limitedParallelism(1)
+
+/** Detected key of a song; analysed in the background, one song at a time, the first time it is needed. */
+@Composable
+fun rememberKey(id: String): MusicKey? {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val state = produceState(initialValue = keyCache[id], id) {
+        if (value == null) {
+            value = withContext(keyWorker) {
+                val dir = Library.dir(ctx, id)
+                (Keys.load(dir) ?: runCatching { Keys.analyze(dir) }.getOrNull())?.also { keyCache[id] = it }
+            }
+        }
+    }
+    return state.value
 }
