@@ -151,7 +151,7 @@ fun SettingsScreen(onClose: () -> Unit) {
             fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
         )
         ChoiceCard(
-            Icons.Rounded.PhoneAndroid, tr("Celular"), tr("Funciona em qualquer lugar. Mais lento."),
+            Icons.Rounded.PhoneAndroid, tr("Celular"), tr("4 faixas. Funciona em qualquer lugar, mas é mais lento."),
             selected = !usePc,
         ) { usePc = false; Prefs.setUsePc(ctx, false) }
         ChoiceCard(
@@ -160,6 +160,21 @@ fun SettingsScreen(onClose: () -> Unit) {
             selected = usePc,
         ) { usePc = true; Prefs.setUsePc(ctx, true) }
 
+        if (!usePc) {
+            var phoneQuality by remember { mutableStateOf(Prefs.phoneQuality(ctx)) }
+            Text(
+                tr("Qualidade no celular"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+                fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
+            )
+            Segmented(listOf("max" to tr("Máxima"), "fast" to tr("Rápida")), phoneQuality) {
+                phoneQuality = it; Prefs.setPhoneQuality(ctx, it)
+            }
+            Text(
+                if (phoneQuality == "fast") tr("4 faixas, cerca de 20% mais rápida, com diferença quase imperceptível.")
+                else tr("4 faixas (voz, bateria, baixo e outros) com o melhor resultado do celular."),
+                Modifier.padding(horizontal = 24.dp), fontSize = 13.sp, color = Muted, lineHeight = 18.sp,
+            )
+        }
         if (usePc) {
             var quality by remember { mutableStateOf(Prefs.pcQuality(ctx)) }
             Text(

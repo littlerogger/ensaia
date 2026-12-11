@@ -298,7 +298,10 @@ private val EN = mapOf(
     "Modo: o que você toca" to "Mode: what you play",
     "Onde separar as faixas" to "Where to separate the tracks",
     "Celular" to "Phone",
-    "Funciona em qualquer lugar. Mais lento." to "Works anywhere. Slower.",
+    "4 faixas. Funciona em qualquer lugar, mas é mais lento." to "4 stems. Works anywhere, but slower.",
+    "Qualidade no celular" to "Quality on the phone",
+    "4 faixas, cerca de 20% mais rápida, com diferença quase imperceptível." to "4 stems, about 20% faster, with an almost unnoticeable difference.",
+    "4 faixas (voz, bateria, baixo e outros) com o melhor resultado do celular." to "4 stems (vocals, drums, bass and other) with the phone's best result.",
     "Computador" to "Computer",
     "O Ensaia do PC separa até 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi." to
         "Ensaia on the PC separates into up to 7 tracks, much faster. The song arrives here on its own when it is done. Needs the PC on, on the same Wi-Fi.",
@@ -556,7 +559,10 @@ private val ES = mapOf(
     "Modo: o que você toca" to "Modo: lo que tocas",
     "Onde separar as faixas" to "Dónde separar las pistas",
     "Celular" to "Celular",
-    "Funciona em qualquer lugar. Mais lento." to "Funciona en cualquier lugar. Más lento.",
+    "4 faixas. Funciona em qualquer lugar, mas é mais lento." to "4 pistas. Funciona en cualquier lugar, pero es más lento.",
+    "Qualidade no celular" to "Calidad en el celular",
+    "4 faixas, cerca de 20% mais rápida, com diferença quase imperceptível." to "4 pistas, cerca de un 20% más rápida, con una diferencia casi imperceptible.",
+    "4 faixas (voz, bateria, baixo e outros) com o melhor resultado do celular." to "4 pistas (voz, batería, bajo y otros) con el mejor resultado del celular.",
     "Computador" to "Computadora",
     "O Ensaia do PC separa até 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi." to
         "Ensaia en la PC separa hasta 7 pistas, mucho más rápido. La canción llega aquí sola cuando termina. Necesita la PC encendida en el mismo Wi-Fi.",

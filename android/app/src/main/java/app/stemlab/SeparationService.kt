@@ -140,7 +140,7 @@ class SeparationService : Service() {
                 val sep = separator ?: timed("carregar modelo") { Separator(modelFile().absolutePath) }.also { separator = it }
 
                 report(id, song.title, tr("Separando"), 0f)
-                timed("separar no celular (${durationMs / 1000} s de música)") { sep.separate(mix, dir) { report(id, song.title, tr("Separando"), it) } }
+                timed("separar no celular (${durationMs / 1000} s de música)") { sep.separate(mix, dir, Separator.overlapFor(Prefs.phoneQuality(this@SeparationService))) { report(id, song.title, tr("Separando"), it) } }
             }
 
             source.delete()

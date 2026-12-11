@@ -22,6 +22,10 @@ object Prefs {
     fun pcQuality(ctx: Context) = sp(ctx).getString("pcQuality", "max") ?: "max"
     fun setPcQuality(ctx: Context, v: String) = sp(ctx).edit().putString("pcQuality", v).apply()
 
+    /** Separation preset when the phone separates by itself: max or fast. */
+    fun phoneQuality(ctx: Context) = sp(ctx).getString("phoneQuality", "max") ?: "max"
+    fun setPhoneQuality(ctx: Context, v: String) = sp(ctx).edit().putString("phoneQuality", v).apply()
+
     /** Last song played and the frame it was at, for the "continue" card. */
     fun last(ctx: Context): Pair<String, Long>? =
         sp(ctx).getString("lastId", null)?.let { it to sp(ctx).getLong("lastPos", 0) }
