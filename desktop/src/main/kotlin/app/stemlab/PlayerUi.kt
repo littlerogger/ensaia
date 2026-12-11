@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -110,6 +111,10 @@ fun PlayerScreen() {
                 Modifier.fillMaxWidth().background(HeaderBg).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                androidx.compose.material3.IconButton(onClick = { Nav.back() }, Modifier.size(36.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Voltar"), tint = Color.White)
+                }
+                Spacer(Modifier.width(8.dp))
                 Cover(coverPath(song.id), Modifier.size(40.dp), 6.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

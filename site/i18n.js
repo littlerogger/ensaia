@@ -26,7 +26,7 @@ window.I18N = {
     "cta.win": "Download for Windows",
     "cta.android": "Download for Android",
     "hero.meta": "Test version · open source · nothing leaves your device",
-    "hero.alt": "Ensaia on Windows: a song split into 7 colored tracks",
+    "hero.alt": "Ensaia on Windows: a song split into colored tracks",
     "hero.hint": "Tap the numbers to explore each part.",
     "tip.ms": ["Mute and solo", "M removes the track, S plays only that one. Every track has volume, pan and a level meter."],
     "tip.wave": ["One track per instrument", "Each color is an instrument separated from the song. Click the waveform to jump there."],

@@ -67,7 +67,16 @@ enum class Screen(private val pt: String, val icon: ImageVector) {
 
 /** Navigation shared by the screens. */
 object Nav {
-    var screen by mutableStateOf(Screen.Library)
+    private var current by mutableStateOf(Screen.Library)
+    /** The screen shown before the current one, where the player's back button goes. */
+    var previous = Screen.Library
+        private set
+    var screen: Screen
+        get() = current
+        set(value) { if (value != current) { previous = current; current = value } }
+
+    /** Back to the screen shown before the current one. */
+    fun back() { screen = if (previous == current) Screen.Library else previous }
     var setlistId by mutableStateOf<String?>(null)
     var album by mutableStateOf<YouTube.Album?>(null)
     /** Full-screen stage view. */
@@ -273,8 +282,11 @@ private fun NavRail() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("Ensaia", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Accent)
-        Spacer(Modifier.height(14.dp))
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource("icon.png"), "Ensaia",
+            Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+        )
+        Spacer(Modifier.height(12.dp))
         Screen.entries.forEach { s ->
             if (s == Screen.Settings) Spacer(Modifier.weight(1f))
             val selected = Nav.screen == s
