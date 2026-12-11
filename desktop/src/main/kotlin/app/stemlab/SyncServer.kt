@@ -128,6 +128,12 @@ object SyncServer {
                 if (existing == null) Worker.enqueue(song.id)
                 sendJson(ex, 200, JSONObject().put("id", song.id))
             }
+            ex.requestMethod == "POST" && path.size == 3 && path[0] == "songs" && path[2] == "cancel" -> {
+                // The phone gave up on a song it sent: stop it and forget it.
+                val id = path[1]
+                if (Library.get(id) != null) { Worker.cancel(id); Library.delete(id) }
+                sendJson(ex, 200, JSONObject().put("ok", true))
+            }
             ex.requestMethod == "POST" && path == listOf("upload") -> {
                 val q = query(ex)
                 val declared = ex.requestHeaders.getFirst("Content-Length")?.toLongOrNull() ?: -1

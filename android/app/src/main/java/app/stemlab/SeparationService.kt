@@ -3,6 +3,7 @@ package app.stemlab
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -63,6 +64,7 @@ class SeparationService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.getStringExtra(EXTRA_CANCEL)?.let { cancel(it); return START_NOT_STICKY }
         intent?.getStringExtra(EXTRA_ID)?.let {
             val key = if (intent.getBooleanExtra(EXTRA_DOWNLOAD, false)) DL + it else it
             synchronized(queued) { if (!queued.add(key)) return START_NOT_STICKY }
@@ -79,6 +81,8 @@ class SeparationService : Service() {
         try {
             report(id, title, tr("Baixando do computador"), 0f)
             Sync.download(id) { stage, f -> report(id, title, stage, f) }
+        } catch (_: Cancelled) {
+            Log.info("Download de \"$title\" cancelado")
         } catch (t: Throwable) {
             Log.error("Falha ao baixar \"$title\" do computador", t)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -86,6 +90,7 @@ class SeparationService : Service() {
             }
         } finally {
             Library.clearProgress(id)
+            cancelled.remove(id)
             synchronized(queued) { queued.remove(DL + id) }
         }
     }
@@ -108,7 +113,10 @@ class SeparationService : Service() {
     }
 
     private fun process(id: String) {
-        try { processInner(id) } finally { synchronized(queued) { queued.remove(id) } }
+        try { processInner(id) } finally {
+            cancelled.remove(id)
+            synchronized(queued) { queued.remove(id) }
+        }
     }
 
     private fun processInner(id: String) {
@@ -148,6 +156,11 @@ class SeparationService : Service() {
             runCatching { timed("batidas") { Beats.analyze(dir) } }
             runCatching { Keys.analyze(dir) }
             Library.save(this, song.copy(status = "done", durationMs = durationMs, error = null))
+        } catch (_: Cancelled) {
+            // Added by mistake: the song goes away completely.
+            Log.info("Separação de \"${song.title}\" cancelada")
+            Setlists.purgeSong(this, id)
+            Library.delete(this, id)
         } catch (t: Throwable) {
             Log.error("Falha ao processar \"${song.title}\" ($id)", t)
             STEM_FILES.forEach { File(dir, "$it.wav").delete() }
@@ -170,18 +183,30 @@ class SeparationService : Service() {
         return f
     }
 
+    /** Updates the progress; throws [Cancelled] once the user cancelled this song, which stops the work. */
     private fun report(id: String, title: String, stage: String, fraction: Float) {
+        if (id in cancelled) throw Cancelled()
         Library.setProgress(id, stage, fraction)
         val now = System.currentTimeMillis()
         if (now - lastNotify > 1000 || fraction == 0f) {
             lastNotify = now
             getSystemService(NotificationManager::class.java)
-                .notify(NOTIF_ID, notification("$stage: $title", fraction))
+                .notify(NOTIF_ID, notification("$stage: $title", fraction, id))
         }
     }
 
-    private fun notification(text: String, fraction: Float): Notification =
+    private fun notification(text: String, fraction: Float, id: String? = null): Notification =
         Notification.Builder(this, CHANNEL)
+            .apply {
+                if (id != null) {
+                    val cancel = PendingIntent.getService(
+                        this@SeparationService, id.hashCode(),
+                        Intent(this@SeparationService, SeparationService::class.java).putExtra(EXTRA_CANCEL, id),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                    addAction(Notification.Action.Builder(null, tr("Cancelar"), cancel).build())
+                }
+            }
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle("Ensaia")
             .setContentText(text)
@@ -200,6 +225,18 @@ class SeparationService : Service() {
         private const val NOTIF_ID = 1
         private const val EXTRA_ID = "songId"
         private const val EXTRA_DOWNLOAD = "download"
+        private const val EXTRA_CANCEL = "cancel"
+
+        /** Songs whose running job should stop at its next progress update. */
+        private val cancelled = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+        private class Cancelled : RuntimeException("cancelada")
+
+        /**
+         * Stops the separation or download of [songId]. A song being separated here is deleted;
+         * a download from the PC stops and the song stays on the PC.
+         */
+        fun cancel(songId: String) { cancelled.add(songId) }
         private const val DL = "dl:"
         private const val MODEL = "htdemucs.onnx"
 

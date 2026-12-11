@@ -163,6 +163,12 @@ object Sync {
         }
     }
 
+    /** Asks the PC to stop and delete a song this phone sent to it. True when the PC answered. */
+    fun cancelOnPc(id: String): Boolean {
+        val pc = pc() ?: return false
+        return runCatching { postJson("${base(pc)}/songs/$id/cancel", JSONObject()) }.isSuccess
+    }
+
     /** Hands a queued song to the PC. Returns the PC's id, or null when the PC is not reachable. */
     fun sendToPc(song: Song, source: File?): String? {
         val pc = pc() ?: return null
@@ -226,7 +232,9 @@ object Sync {
             Library.save(app, song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, autoDownload = false))
             Log.info("Tempo: receber do PC \"${song.title}\" (%d s de música) %.2fs".format(java.util.Locale.US, frames / SAMPLE_RATE, (System.nanoTime() - t0) / 1e9))
         } catch (t: Throwable) {
+            // Failed or cancelled: drop what was half-downloaded, the song stays on the PC.
             stems(dir).forEach { it.delete() }
+            dir.listFiles { f -> f.name.endsWith(".dl.flac") || f.name.endsWith(".pcm") }?.forEach { it.delete() }
             Library.save(app, song.copy(status = "remote", autoDownload = false))
             throw t
         }

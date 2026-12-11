@@ -68,7 +68,9 @@ fun QueueTab(onDelete: (String) -> Unit) {
             if (running.isNotEmpty()) item(key = "h1") { Header(tr("Em andamento")) }
             items(running, key = { it.id }) { song ->
                 val prog = progress[song.id]
-                QueueRow(song, prog?.let { "${it.first} · ${(it.second * 100).toInt()}%" } ?: tr("Iniciando"), Accent, prog?.second ?: 0f) {}
+                QueueRow(song, prog?.let { "${it.first} · ${(it.second * 100).toInt()}%" } ?: tr("Iniciando"), Accent, prog?.second ?: 0f) {
+                    IconButton(onClick = { cancelJob(ctx, song) }) { Icon(Icons.Rounded.Close, tr("Cancelar"), tint = Muted) }
+                }
             }
             if (waiting.isNotEmpty()) item(key = "h2") { Header(tr("Aguardando (%d)", waiting.size)) }
             items(waiting, key = { it.id }) { song ->
@@ -115,5 +117,21 @@ private fun QueueRow(song: Song, sub: String, subColor: Color, fraction: Float?,
             }
         }
         actions()
+    }
+}
+
+/** Cancel button of a song that is downloading or being separated, here or on the PC. */
+private fun cancelJob(ctx: android.content.Context, song: Song) {
+    if (song.status == "pc") {
+        // Sent to the PC: the PC drops it first, so the next sync does not bring it back.
+        Library.setProgress(song.id, tr("Cancelando"), 0f)
+        kotlin.concurrent.thread(isDaemon = true) {
+            Sync.cancelOnPc(song.id)
+            Library.clearProgress(song.id)
+            Setlists.purgeSong(ctx, song.id)
+            Library.delete(ctx, song.id)
+        }
+    } else {
+        SeparationService.cancel(song.id)
     }
 }
