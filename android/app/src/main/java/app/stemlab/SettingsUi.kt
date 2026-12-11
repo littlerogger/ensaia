@@ -271,7 +271,11 @@ fun SettingsScreen(onClose: () -> Unit) {
         }
         SupportRow(Icons.Rounded.BugReport, tr("Relatar um problema")) { AppInfo.openIssues(ctx) }
         Updates.available.value?.let { r ->
-            SupportRow(Icons.Rounded.SystemUpdate, tr("Baixar a versão %s", r.version)) { AppInfo.open(ctx, r.url) }
+            val dl = Updates.downloading.value
+            SupportRow(
+                Icons.Rounded.SystemUpdate,
+                if (dl == null) tr("Atualizar para a versão %s", r.version) else tr("Baixando a versão %s… %d%%", r.version, (dl * 100).toInt()),
+            ) { Updates.install(ctx, r) }
         }
         Spacer(Modifier.height(24.dp))
     }

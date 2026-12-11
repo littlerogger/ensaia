@@ -505,11 +505,15 @@ private fun LibraryTab(
         Updates.available.value?.let { r ->
             Row(
                 Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(Accent.copy(alpha = 0.18f)).clickable { AppInfo.open(ctx, r.url) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                    .background(Accent.copy(alpha = 0.18f)).clickable { Updates.install(ctx, r) }.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(tr("Nova versão disponível: %s", r.version), Modifier.weight(1f), fontSize = 14.sp)
-                Text(tr("Baixar"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                val dl = Updates.downloading.value
+                Text(
+                    if (dl == null) tr("Nova versão disponível: %s", r.version) else tr("Baixando a versão %s… %d%%", r.version, (dl * 100).toInt()),
+                    Modifier.weight(1f), fontSize = 14.sp,
+                )
+                if (dl == null) Text(tr("Atualizar"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 IconButton(onClick = { Updates.available.value = null }, Modifier.size(32.dp)) {
                     Icon(Icons.Rounded.Close, tr("Agora não"), Modifier.size(18.dp), tint = Muted)
                 }

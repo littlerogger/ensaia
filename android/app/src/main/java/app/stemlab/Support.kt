@@ -106,11 +106,62 @@ object Support {
 
 /** Looks for a newer release on GitHub once per start. Nothing about the user is sent. */
 object Updates {
-    data class Release(val version: String, val url: String)
+    /** [apk] is the direct download of the Android app, when the release has one. */
+    data class Release(val version: String, val url: String, val apk: String? = null)
 
     /** Set when GitHub has a newer version than this one. */
     val available = mutableStateOf<Release?>(null)
+    /** Download progress of the update (0..1) while it is being downloaded, else null. */
+    val downloading = mutableStateOf<Float?>(null)
     private var checked = false
+
+    /**
+     * Downloads the new version inside the app and opens Android's own "update this app?" screen.
+     * Without a direct APK (or if the download fails) it falls back to the release page.
+     */
+    fun install(ctx: Context, r: Release) {
+        val app = ctx.applicationContext
+        val apkUrl = r.apk ?: return AppInfo.open(ctx, r.url)
+        if (downloading.value != null) return
+        downloading.value = 0f
+        thread(name = "update-download", isDaemon = true) {
+            val dir = File(app.cacheDir, "update").apply { deleteRecursively(); mkdirs() }
+            val apk = File(dir, "Ensaia-${r.version}.apk")
+            val ok = runCatching {
+                val c = URL(apkUrl).openConnection() as HttpURLConnection
+                c.connectTimeout = 15000
+                c.readTimeout = 30000
+                c.setRequestProperty("User-Agent", "Ensaia")
+                try {
+                    if (c.responseCode != 200) error("HTTP ${c.responseCode}")
+                    val total = c.contentLengthLong.coerceAtLeast(1)
+                    var got = 0L
+                    val buf = ByteArray(1 shl 16)
+                    apk.outputStream().use { out ->
+                        c.inputStream.use { input ->
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                got += n
+                                downloading.value = (got.toFloat() / total).coerceAtMost(1f)
+                            }
+                        }
+                    }
+                } finally { c.disconnect() }
+                val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.update", apk)
+                app.startActivity(
+                    Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.onFailure { Log.error("Falha ao baixar a atualização ${r.version}", it) }.isSuccess
+            downloading.value = null
+            if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(app, tr("Não foi possível baixar a atualização. Abrindo a página de download."), android.widget.Toast.LENGTH_LONG).show()
+                AppInfo.open(app, r.url)
+            }
+        }
+    }
 
     fun check() {
         if (checked) return
@@ -124,7 +175,10 @@ object Updates {
                 c.setRequestProperty("User-Agent", "Ensaia")
                 val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
                 val tag = j.getString("tag_name").removePrefix("v")
-                if (newer(tag, AppInfo.version)) available.value = Release(tag, j.getString("html_url"))
+                val assets = j.optJSONArray("assets")
+                val apk = assets?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+                    ?.firstOrNull { it.optString("name").endsWith(".apk") }?.optString("browser_download_url")
+                if (newer(tag, AppInfo.version)) available.value = Release(tag, j.getString("html_url"), apk)
             }.onFailure { Log.info("Não foi possível procurar atualizações: ${it.message}") }
         }
     }
