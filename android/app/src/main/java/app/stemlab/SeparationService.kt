@@ -128,24 +128,24 @@ class SeparationService : Service() {
             if (!source.exists() && song.url != null) {
                 report(id, song.title, tr("Baixando"), 0f)
                 val part = File(dir, "source.part")
-                YouTube.download(song.url, part) { report(id, song.title, tr("Baixando"), it) }
+                timed("baixar do YouTube") { YouTube.download(song.url, part) { report(id, song.title, tr("Baixando"), it) } }
                 part.renameTo(source)
             }
             report(id, song.title, tr("Lendo áudio"), 0f)
-            val frames = Decoder.decodeToPcm(source, mix) { report(id, song.title, tr("Lendo áudio"), it) }
+            val frames = timed("ler áudio") { Decoder.decodeToPcm(source, mix) { report(id, song.title, tr("Lendo áudio"), it) } }
             val durationMs = frames * 1000 / SAMPLE_RATE
 
             run {
                 report(id, song.title, tr("Carregando modelo"), 0f)
-                val sep = separator ?: Separator(modelFile().absolutePath).also { separator = it }
+                val sep = separator ?: timed("carregar modelo") { Separator(modelFile().absolutePath) }.also { separator = it }
 
                 report(id, song.title, tr("Separando"), 0f)
-                sep.separate(mix, dir) { report(id, song.title, tr("Separando"), it) }
+                timed("separar no celular (${durationMs / 1000} s de música)") { sep.separate(mix, dir) { report(id, song.title, tr("Separando"), it) } }
             }
 
             source.delete()
             report(id, song.title, tr("Analisando batidas"), 0f)
-            runCatching { Beats.analyze(dir) }
+            runCatching { timed("batidas") { Beats.analyze(dir) } }
             runCatching { Keys.analyze(dir) }
             Library.save(this, song.copy(status = "done", durationMs = durationMs, error = null))
         } catch (t: Throwable) {

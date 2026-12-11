@@ -30,7 +30,7 @@ object Waves {
                 if (b.size == BUCKETS + 1 && b[0].toInt() == VERSION) FloatArray(BUCKETS) { (b[it + 1].toInt() and 0xFF) / 255f } else null
             }.getOrNull()
         } else null
-        val peaks = cached ?: runCatching { compute(wav) }.getOrNull()?.also { p ->
+        val peaks = cached ?: runCatching { timed("forma de onda ${wav.nameWithoutExtension}") { compute(wav) } }.getOrNull()?.also { p ->
             runCatching {
                 file.writeBytes(byteArrayOf(VERSION.toByte()) + ByteArray(BUCKETS) { (p[it] * 255).toInt().coerceIn(0, 255).toByte() })
             }

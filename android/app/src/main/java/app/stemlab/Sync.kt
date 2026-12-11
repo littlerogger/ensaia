@@ -168,10 +168,11 @@ object Sync {
         val pc = pc() ?: return null
         return runCatching {
             if (song.url != null) {
-                postJson("${base(pc)}/songs", JSONObject().put("title", song.title).put("artist", song.artist).put("url", song.url)).getString("id")
+                postJson("${base(pc)}/songs", JSONObject().put("title", song.title).put("artist", song.artist).put("url", song.url)
+                    .put("quality", Prefs.pcQuality(app))).getString("id")
             } else {
                 val f = source?.takeIf { it.exists() } ?: return null
-                val q = "title=${URLEncoder.encode(song.title, "UTF-8")}&artist=${URLEncoder.encode(song.artist, "UTF-8")}"
+                val q = "title=${URLEncoder.encode(song.title, "UTF-8")}&artist=${URLEncoder.encode(song.artist, "UTF-8")}&quality=${Prefs.pcQuality(app)}"
                 val c = open("${base(pc)}/upload?$q", "POST")
                 c.doOutput = true
                 c.setFixedLengthStreamingMode(f.length())
@@ -187,6 +188,7 @@ object Sync {
         val pc = pc() ?: error(tr("Computador não encontrado no Wi-Fi"))
         val dir = Library.dir(app, id).apply { mkdirs() }
         Library.save(app, song.copy(status = "downloading", autoDownload = false))
+        val t0 = System.nanoTime()
         try {
             val stems = song.stems
             stems.forEachIndexed { i, stem ->
@@ -198,7 +200,7 @@ object Sync {
                     val total = c.contentLengthLong.coerceAtLeast(1)
                     var got = 0L
                     val buf = ByteArray(1 shl 16)
-                    flac.outputStream().use { out ->
+                    timed("transferir $stem ${total / 1000} KB") { flac.outputStream().use { out ->
                         c.inputStream.use { input ->
                             while (true) {
                                 val n = input.read(buf)
@@ -208,18 +210,21 @@ object Sync {
                                 report(tr("Baixando do computador"), (i + 0.8f * got / total) / stems.size)
                             }
                         }
-                    }
+                    } }
                 } finally { c.disconnect() }
                 val pcm = File(dir, "$stem.pcm")
-                Decoder.decodeToPcm(flac, pcm) { report(tr("Preparando faixas"), (i + 0.8f + 0.2f * it) / stems.size) }
-                flac.delete()
-                pcmToWav(pcm, File(dir, "$stem.wav"))
+                timed("converter $stem") {
+                    Decoder.decodeToPcm(flac, pcm) { report(tr("Preparando faixas"), (i + 0.8f + 0.2f * it) / stems.size) }
+                    flac.delete()
+                    pcmToWav(pcm, File(dir, "$stem.wav"))
+                }
             }
             for (name in listOf("beats2.bin", "mix.json")) {
                 runCatching { File(dir, name).writeBytes(getBytes("${base(pc)}/songs/$id/$name")) }
             }
             val frames = (File(dir, "${stems.first()}.wav").length() - WAV_HEADER) / 4
             Library.save(app, song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, autoDownload = false))
+            Log.info("Tempo: receber do PC \"${song.title}\" (%d s de música) %.2fs".format(java.util.Locale.US, frames / SAMPLE_RATE, (System.nanoTime() - t0) / 1e9))
         } catch (t: Throwable) {
             stems(dir).forEach { it.delete() }
             Library.save(app, song.copy(status = "remote", autoDownload = false))

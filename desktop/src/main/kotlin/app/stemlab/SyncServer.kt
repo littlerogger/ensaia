@@ -123,7 +123,8 @@ object SyncServer {
                 val url = j.getString("url")
                 val existing = Library.songs.value.firstOrNull { it.url == url }
                 val song = existing ?: Library.addRemote(j.optString("title", "Música"), j.optString("artist"), url,
-                    j.optString("thumb").takeIf { it.isNotEmpty() }?.let { runCatching { YouTube.fetchBytes(it) }.getOrNull() })
+                    j.optString("thumb").takeIf { it.isNotEmpty() }?.let { runCatching { YouTube.fetchBytes(it) }.getOrNull() },
+                    Quality.parse(j.optString("quality")))
                 if (existing == null) Worker.enqueue(song.id)
                 sendJson(ex, 200, JSONObject().put("id", song.id))
             }
@@ -147,7 +148,7 @@ object SyncServer {
                         }
                     }
                     if (total == 0L) return sendJson(ex, 400, JSONObject().put("error", "Arquivo vazio"))
-                    val song = Library.importAs(tmp, q["title"] ?: "Música", q["artist"] ?: "")
+                    val song = Library.importAs(tmp, q["title"] ?: "Música", q["artist"] ?: "", Quality.parse(q["quality"]))
                     Worker.enqueue(song.id)
                     sendJson(ex, 200, JSONObject().put("id", song.id))
                 } finally { tmp.delete() }

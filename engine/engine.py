@@ -40,6 +40,16 @@ DEMUCS_MODEL = "htdemucs_6s.yaml"
 
 STEMS = ("vocals", "backing", "drums", "bass", "guitar", "piano", "other")
 
+# Speed/quality presets, measured on an RTX 3060 with a 4-minute song:
+#   max       about 90 s, 7 stems (both voice models overlap their windows twice, Demucs averages 2 shifted passes)
+#   balanced  about 55 s, 7 stems (single pass for the lead-voice model and Demucs; backing vocals as in max)
+#   fast      about 35 s, 6 stems (no backing-vocals split)
+QUALITY = {
+    "max": {"vocals_overlap": 2, "backing": True, "shifts": 2},
+    "balanced": {"vocals_overlap": 1, "backing": True, "shifts": 1},
+    "fast": {"vocals_overlap": 1, "backing": False, "shifts": 1},
+}
+
 T0 = time.time()
 
 
@@ -146,7 +156,10 @@ class Engine:
     def close(self) -> None:
         shutil.rmtree(self.work, ignore_errors=True)
 
-    def separate(self, src: Path, out: Path) -> float:
+    def separate(self, src: Path, out: Path, quality: str = "max") -> float:
+        q = QUALITY.get(quality, QUALITY["max"])
+        self.vocals.model_instance.overlap = q["vocals_overlap"]
+        self.demucs.model_instance.shifts = q["shifts"]
         started = time.time()
         out.mkdir(parents=True, exist_ok=True)
         work = self.work
@@ -159,9 +172,12 @@ class Engine:
             r = self.vocals.separate(str(mix))
             vocals, inst = find(r, work, "Vocals"), find(r, work, "Instrumental")
 
-            progress(0.40, "backing")
-            r = self.karaoke.separate(str(vocals))
-            lead, backing = find(r, work, "Vocals"), find(r, work, "Instrumental")
+            if q["backing"]:
+                progress(0.40, "backing")
+                r = self.karaoke.separate(str(vocals))
+                lead, backing = find(r, work, "Vocals"), find(r, work, "Instrumental")
+            else:
+                lead, backing = vocals, None
 
             progress(0.65, "instruments")
             r = self.demucs.separate(str(inst))
@@ -174,11 +190,14 @@ class Engine:
             residue, _ = sf.read(parts["residue"], dtype="float32")
             n = min(len(other), len(residue))
             other = other[:n] + residue[:n]
-            sf.write(out / "other.flac", np.clip(other, -1, 1), sr, subtype="PCM_24")
+            # 16-bit is what both players use; 24-bit files were almost 3 times bigger for no audible gain.
+            sf.write(out / "other.flac", np.clip(other, -1, 1), sr, subtype="PCM_16")
             for name, path in (("vocals", lead), ("backing", backing), ("drums", parts["drums"]),
                                ("bass", parts["bass"]), ("guitar", parts["guitar"]), ("piano", parts["piano"])):
+                if path is None:
+                    continue
                 data, sr = sf.read(path, dtype="float32")
-                sf.write(out / f"{name}.flac", np.clip(data, -1, 1), sr, subtype="PCM_24")
+                sf.write(out / f"{name}.flac", np.clip(data, -1, 1), sr, subtype="PCM_16")
             return time.time() - started
         finally:
             # Keep the folder (the separators write there), drop this song's files.
@@ -197,7 +216,7 @@ def serve(engine: Engine) -> None:
             continue
         try:
             job = json.loads(line)
-            took = engine.separate(Path(job["src"]), Path(job["out"]))
+            took = engine.separate(Path(job["src"]), Path(job["out"]), job.get("quality", "max"))
             say(f"DONE {took:.1f}")
         except Exception as e:  # noqa: BLE001 - reported to the app, the engine keeps running
             traceback.print_exc(file=sys.stdout)

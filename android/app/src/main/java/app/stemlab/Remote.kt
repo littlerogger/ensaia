@@ -18,6 +18,10 @@ object Prefs {
     fun usePc(ctx: Context) = sp(ctx).getBoolean("usePc", false)
     fun setUsePc(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("usePc", v).apply()
 
+    /** Separation preset asked of the PC for songs sent from here: max, balanced or fast. */
+    fun pcQuality(ctx: Context) = sp(ctx).getString("pcQuality", "max") ?: "max"
+    fun setPcQuality(ctx: Context, v: String) = sp(ctx).edit().putString("pcQuality", v).apply()
+
     /** Last song played and the frame it was at, for the "continue" card. */
     fun last(ctx: Context): Pair<String, Long>? =
         sp(ctx).getString("lastId", null)?.let { it to sp(ctx).getLong("lastPos", 0) }

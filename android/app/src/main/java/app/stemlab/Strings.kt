@@ -140,7 +140,6 @@ private val EN = mapOf(
     "Configurações" to "Settings",
     "Filtrar biblioteca" to "Filter library",
     "Adicionar" to "Add",
-    "Todas (%d)" to "All (%d)",
     "Nome" to "Name",
     "Data" to "Date",
     "Nenhuma música ainda.\nBusque no YouTube ou adicione um arquivo para separar em vocais, bateria, baixo e guitarra." to
@@ -171,8 +170,6 @@ private val EN = mapOf(
     // Player
     "Minimizar" to "Minimize",
     "Exportar" to "Export",
-    "Voltar 10 s" to "Back 10 s",
-    "Avançar 10 s" to "Forward 10 s",
     "Tom" to "Key",
     "Repetir trecho" to "Loop section",
     "Voltar ao original" to "Back to original",
@@ -290,14 +287,21 @@ private val EN = mapOf(
     "Tocar automaticamente" to "Play automatically",
     "A música começa assim que abre." to "The song starts as soon as it opens.",
     "Começar pausada" to "Start paused",
+    "Qualidade no computador" to "Quality on the computer",
+    "Máxima" to "Maximum",
+    "Equilibrada" to "Balanced",
+    "Rápida" to "Fast",
+    "7 faixas com o melhor resultado." to "7 stems with the best result.",
+    "7 faixas, quase igual à máxima e cerca de 40% mais rápida." to "7 stems, almost the same as maximum and about 40% faster.",
+    "6 faixas (a voz não é dividida em principal e backing), cerca de 60% mais rápida." to "6 stems (the voice is not split into lead and backing), about 60% faster.",
     "A música abre parada e você dá o play." to "The song opens stopped and you press play.",
     "Modo: o que você toca" to "Mode: what you play",
     "Onde separar as faixas" to "Where to separate the tracks",
     "Celular" to "Phone",
     "Funciona em qualquer lugar. Mais lento." to "Works anywhere. Slower.",
     "Computador" to "Computer",
-    "O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi." to
-        "Ensaia on the PC separates into 7 tracks, much faster. The song arrives here on its own when it is done. Needs the PC on, on the same Wi-Fi.",
+    "O Ensaia do PC separa até 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi." to
+        "Ensaia on the PC separates into up to 7 tracks, much faster. The song arrives here on its own when it is done. Needs the PC on, on the same Wi-Fi.",
     "Computadores na rede" to "Computers on the network",
     "Nenhum computador encontrado. Abra o Ensaia no PC e confira se o celular está no mesmo Wi-Fi." to
         "No computer found. Open Ensaia on the PC and check that the phone is on the same Wi-Fi.",
@@ -394,7 +398,6 @@ private val ES = mapOf(
     "Configurações" to "Configuración",
     "Filtrar biblioteca" to "Filtrar biblioteca",
     "Adicionar" to "Agregar",
-    "Todas (%d)" to "Todas (%d)",
     "Nome" to "Nombre",
     "Data" to "Fecha",
     "Nenhuma música ainda.\nBusque no YouTube ou adicione um arquivo para separar em vocais, bateria, baixo e guitarra." to
@@ -425,8 +428,6 @@ private val ES = mapOf(
     // Player
     "Minimizar" to "Minimizar",
     "Exportar" to "Exportar",
-    "Voltar 10 s" to "Retroceder 10 s",
-    "Avançar 10 s" to "Avanzar 10 s",
     "Tom" to "Tono",
     "Repetir trecho" to "Repetir sección",
     "Voltar ao original" to "Volver al original",
@@ -544,14 +545,21 @@ private val ES = mapOf(
     "Tocar automaticamente" to "Reproducir automáticamente",
     "A música começa assim que abre." to "La canción empieza en cuanto se abre.",
     "Começar pausada" to "Empezar en pausa",
+    "Qualidade no computador" to "Calidad en la computadora",
+    "Máxima" to "Máxima",
+    "Equilibrada" to "Equilibrada",
+    "Rápida" to "Rápida",
+    "7 faixas com o melhor resultado." to "7 pistas con el mejor resultado.",
+    "7 faixas, quase igual à máxima e cerca de 40% mais rápida." to "7 pistas, casi igual a la máxima y cerca de un 40% más rápida.",
+    "6 faixas (a voz não é dividida em principal e backing), cerca de 60% mais rápida." to "6 pistas (la voz no se divide en principal y coros), cerca de un 60% más rápida.",
     "A música abre parada e você dá o play." to "La canción se abre detenida y tú le das play.",
     "Modo: o que você toca" to "Modo: lo que tocas",
     "Onde separar as faixas" to "Dónde separar las pistas",
     "Celular" to "Celular",
     "Funciona em qualquer lugar. Mais lento." to "Funciona en cualquier lugar. Más lento.",
     "Computador" to "Computadora",
-    "O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi." to
-        "Ensaia en la PC separa en 7 pistas, mucho más rápido. La canción llega aquí sola cuando termina. Necesita la PC encendida en el mismo Wi-Fi.",
+    "O Ensaia do PC separa até 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi." to
+        "Ensaia en la PC separa hasta 7 pistas, mucho más rápido. La canción llega aquí sola cuando termina. Necesita la PC encendida en el mismo Wi-Fi.",
     "Computadores na rede" to "Computadoras en la red",
     "Nenhum computador encontrado. Abra o Ensaia no PC e confira se o celular está no mesmo Wi-Fi." to
         "No se encontró ninguna computadora. Abre Ensaia en la PC y comprueba que el celular está en el mismo Wi-Fi.",

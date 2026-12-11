@@ -18,6 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
@@ -149,6 +152,16 @@ fun SettingsScreen() {
 
         Header(tr("Separação"))
         EngineSection()
+        Spacer(Modifier.height(10.dp))
+        Text(tr("Qualidade da separação"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            tr("Vale para as próximas músicas. O celular pode pedir outra qualidade para as músicas que ele manda."),
+            Modifier.width(720.dp).padding(bottom = 6.dp), color = Muted, fontSize = 13.sp,
+        )
+        var quality by remember { mutableStateOf(Prefs.quality) }
+        for ((q, icon, title, text) in qualityOptions()) {
+            Choice(icon, title, text, quality == q) { quality = q; Prefs.quality = q }
+        }
         Spacer(Modifier.height(6.dp))
         Text(tr("Músicas ficam em %s", Paths.songs.path), color = Muted, fontSize = 13.sp)
 
@@ -230,6 +243,14 @@ private fun EngineSection() {
         Text(tr("Motor em %s", SepEngine.managedDir.path), color = Muted, fontSize = 13.sp)
     }
 }
+
+private data class QualityOption(val id: String, val icon: ImageVector, val title: String, val text: String)
+
+private fun qualityOptions() = listOf(
+    QualityOption(Quality.MAX, Icons.Rounded.HighQuality, tr("Máxima"), tr("7 faixas com o melhor resultado. Cerca de 1min30 por música de 4 minutos.")),
+    QualityOption(Quality.BALANCED, Icons.Rounded.Tune, tr("Equilibrada"), tr("7 faixas, quase igual à máxima. Cerca de 55 s por música de 4 minutos.")),
+    QualityOption(Quality.FAST, Icons.Rounded.Bolt, tr("Rápida"), tr("6 faixas: a voz não é dividida em principal e backing. Cerca de 35 s por música de 4 minutos.")),
+)
 
 @Composable
 private fun Header(text: String) {

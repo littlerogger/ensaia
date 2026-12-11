@@ -52,7 +52,9 @@ object Keys {
         MusicKey(t.toInt().coerceIn(0, 11), m == "minor")
     }.getOrNull()
 
-    fun analyze(dir: File): MusicKey {
+    fun analyze(dir: File): MusicKey = timed("tom") { analyzeNow(dir) }
+
+    private fun analyzeNow(dir: File): MusicKey {
         val stems = STEM_ORDER_IDS.filter { it != "drums" && File(dir, "$it.wav").exists() }
         if (stems.isEmpty()) error("no harmonic stems")
         val weight = mapOf("bass" to 1.2f, "vocals" to 0.6f, "backing" to 0.6f)

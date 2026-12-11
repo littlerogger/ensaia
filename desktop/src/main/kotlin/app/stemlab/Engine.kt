@@ -223,11 +223,11 @@ object SepEngine {
      * Separates [source] into stems in [out]. [onProgress] gets a stage key (load, download, decode,
      * vocals, backing, instruments, save) and 0..1. Blocks until done.
      */
-    fun separate(source: File, out: File, onProgress: (String, Float) -> Unit) {
+    fun separate(source: File, out: File, quality: String, onProgress: (String, Float) -> Unit) {
         synchronized(this) {
             warmUp()
             val w = writer ?: error(tr("Motor de separação não iniciou"))
-            w.write(JSONObject().put("src", source.absolutePath).put("out", out.absolutePath).toString() + "\n")
+            w.write(JSONObject().put("src", source.absolutePath).put("out", out.absolutePath).put("quality", quality).toString() + "\n")
             w.flush()
         }
         val r = reader ?: error(tr("Motor de separação não iniciou"))

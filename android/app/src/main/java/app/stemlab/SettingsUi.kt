@@ -156,11 +156,27 @@ fun SettingsScreen(onClose: () -> Unit) {
         ) { usePc = false; Prefs.setUsePc(ctx, false) }
         ChoiceCard(
             Icons.Rounded.Computer, tr("Computador"),
-            tr("O Ensaia do PC separa em 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi."),
+            tr("O Ensaia do PC separa até 7 faixas, bem mais rápido. A música chega aqui sozinha quando termina. Precisa do PC ligado no mesmo Wi-Fi."),
             selected = usePc,
         ) { usePc = true; Prefs.setUsePc(ctx, true) }
 
         if (usePc) {
+            var quality by remember { mutableStateOf(Prefs.pcQuality(ctx)) }
+            Text(
+                tr("Qualidade no computador"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
+                fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
+            )
+            Segmented(
+                listOf("max" to tr("Máxima"), "balanced" to tr("Equilibrada"), "fast" to tr("Rápida")), quality,
+            ) { quality = it; Prefs.setPcQuality(ctx, it) }
+            Text(
+                when (quality) {
+                    "balanced" -> tr("7 faixas, quase igual à máxima e cerca de 40% mais rápida.")
+                    "fast" -> tr("6 faixas (a voz não é dividida em principal e backing), cerca de 60% mais rápida.")
+                    else -> tr("7 faixas com o melhor resultado.")
+                },
+                Modifier.padding(horizontal = 24.dp), fontSize = 13.sp, color = Muted, lineHeight = 18.sp,
+            )
             Row(
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -255,6 +271,25 @@ private fun SupportRow(icon: ImageVector, text: String, onClick: () -> Unit) {
         Icon(icon, null, Modifier.size(22.dp), tint = Accent)
         Spacer(Modifier.width(14.dp))
         Text(text, fontSize = 16.sp)
+    }
+}
+
+/** A row of options where exactly one is selected, like a mixer switch. */
+@Composable
+private fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).height(44.dp)
+            .clip(RoundedCornerShape(12.dp)).background(LaneBg).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (v, l) ->
+            val on = v == selected
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+                    .background(if (on) Color.White else Color.Transparent).clickable { onSelect(v) },
+                contentAlignment = Alignment.Center,
+            ) { Text(l, color = if (on) Bg else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+        }
     }
 }
 

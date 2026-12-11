@@ -33,6 +33,11 @@ object Prefs {
         get() = json.optInt("countIn", 0).coerceIn(0, 2)
         set(v) { json.put("countIn", v.coerceIn(0, 2)); write() }
 
+    /** Separation preset for new songs: max, balanced or fast (see engine.py). */
+    var quality: String
+        get() = Quality.parse(json.optString("quality")).ifEmpty { Quality.MAX }
+        set(v) { json.put("quality", v); write() }
+
     /** Chosen language, or null to follow Windows. */
     var language: Lang?
         get() = Lang.entries.firstOrNull { it.code == json.optString("language") }
@@ -140,4 +145,14 @@ object Playback {
         val id = (if (next) nextId() else prevId()) ?: return
         open(id, queue, queueName, play = true)
     }
+}
+
+/** Separation presets understood by engine.py. */
+object Quality {
+    const val MAX = "max"
+    const val BALANCED = "balanced"
+    const val FAST = "fast"
+
+    /** A known preset, or empty for anything else. */
+    fun parse(v: String?): String = v?.takeIf { it == MAX || it == BALANCED || it == FAST } ?: ""
 }

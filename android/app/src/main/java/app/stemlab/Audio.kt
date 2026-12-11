@@ -130,22 +130,30 @@ object Decoder {
         var havePrev = false
         var t = 0.0
 
-        val out = BufferedOutputStream(FileOutputStream(dst), 1 shl 16)
-        val two = ByteArray(4)
+        val out = FileOutputStream(dst)
+        // Converted frames are collected here and written in large blocks.
+        val block = ByteArray(1 shl 16)
+        var used = 0
+        fun flush() { if (used > 0) { out.write(block, 0, used); used = 0 } }
         fun emit(l: Float, r: Float) {
+            if (used + 4 > block.size) flush()
             val a = floatToPcm16(l)
             val b = floatToPcm16(r)
-            two[0] = a.toByte(); two[1] = (a shr 8).toByte()
-            two[2] = b.toByte(); two[3] = (b shr 8).toByte()
-            out.write(two)
+            block[used] = a.toByte(); block[used + 1] = (a shr 8).toByte()
+            block[used + 2] = b.toByte(); block[used + 3] = (b shr 8).toByte()
+            used += 4
             frames++
         }
+        var copy = ByteArray(0)
+        var lastProgress = -1
 
         try {
             while (true) {
-                if (!inputDone) {
-                    val idx = codec.dequeueInputBuffer(10_000)
-                    if (idx >= 0) {
+                // Feed every free input buffer without waiting, then wait briefly for output.
+                while (!inputDone) {
+                    val idx = codec.dequeueInputBuffer(0)
+                    if (idx < 0) break
+                    run {
                         val buf = codec.getInputBuffer(idx)!!
                         val n = extractor.readSampleData(buf, 0)
                         if (n < 0) {
@@ -157,7 +165,7 @@ object Decoder {
                         }
                     }
                 }
-                val o = codec.dequeueOutputBuffer(info, 10_000)
+                val o = codec.dequeueOutputBuffer(info, if (inputDone) 10_000 else 2_000)
                 if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     val f = codec.outputFormat
                     inRate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
@@ -170,7 +178,14 @@ object Decoder {
                     val step = inRate.toDouble() / SAMPLE_RATE
                     val bytesPerSample = if (isFloat) 4 else 2
                     val n = info.size / (bytesPerSample * inCh)
-                    for (i in 0 until n) {
+                    if (!isFloat && inCh == 2 && inRate == SAMPLE_RATE && ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN) {
+                        // Already 16-bit stereo at 44.1 kHz: copy the bytes as they are.
+                        flush()
+                        if (copy.size < info.size) copy = ByteArray(info.size)
+                        buf.get(copy, 0, info.size)
+                        out.write(copy, 0, info.size)
+                        frames += n
+                    } else for (i in 0 until n) {
                         var l = 0f
                         var r = 0f
                         for (c in 0 until inCh) {
@@ -191,12 +206,16 @@ object Decoder {
                             prevL = l; prevR = r
                         }
                     }
-                    if (durationUs > 0) onProgress((info.presentationTimeUs.toFloat() / durationUs).coerceIn(0f, 1f))
+                    if (durationUs > 0) {
+                        val pct = (100 * info.presentationTimeUs / durationUs).toInt().coerceIn(0, 100)
+                        if (pct != lastProgress) { lastProgress = pct; onProgress(pct / 100f) }
+                    }
                     codec.releaseOutputBuffer(o, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
                 }
             }
         } finally {
+            runCatching { flush() }
             out.close()
             runCatching { codec.stop() }
             codec.release()

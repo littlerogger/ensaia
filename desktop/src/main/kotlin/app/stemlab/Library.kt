@@ -20,6 +20,8 @@ data class Song(
     /** Stem ids present in the song folder as <id>.flac, in mixer order. */
     val stems: List<String> = emptyList(),
     val bpm: Float = 0f,
+    /** Separation preset asked for this song (max, balanced, fast); empty uses the one in Settings. */
+    val quality: String = "",
 )
 
 /** Song library: one folder per song with meta.json, the stems as FLAC and an optional cover.jpg. */
@@ -52,6 +54,7 @@ object Library {
             j.getString("id"), j.getString("title"), j.optLong("durationMs"),
             j.getString("status"), j.optString("error").ifEmpty { null }, j.optLong("createdAt"),
             j.optString("artist"), j.optString("url").ifEmpty { null }, stems, j.optDouble("bpm", 0.0).toFloat(),
+            j.optString("quality"),
         )
     }
 
@@ -59,7 +62,7 @@ object Library {
         JSONObject().put("id", song.id).put("title", song.title).put("durationMs", song.durationMs)
             .put("status", song.status).put("error", song.error ?: "").put("createdAt", song.createdAt)
             .put("artist", song.artist).put("url", song.url ?: "").put("stems", JSONArray(song.stems))
-            .put("bpm", song.bpm.toDouble())
+            .put("bpm", song.bpm.toDouble()).put("quality", song.quality)
 
     @Synchronized
     fun save(song: Song) {
@@ -98,8 +101,8 @@ object Library {
     }
 
     /** Like [import] with a given title, for files sent by the phone. */
-    fun importAs(file: File, title: String, artist: String): Song {
-        val song = Song(UUID.randomUUID().toString(), title, 0, "queued", artist = artist)
+    fun importAs(file: File, title: String, artist: String, quality: String = ""): Song {
+        val song = Song(UUID.randomUUID().toString(), title, 0, "queued", artist = artist, quality = quality)
         dir(song.id).mkdirs()
         file.copyTo(source(song.id), overwrite = true)
         save(song)
@@ -107,8 +110,8 @@ object Library {
     }
 
     /** Registers a song whose audio will be downloaded by the worker. */
-    fun addRemote(title: String, artist: String, url: String, cover: ByteArray?): Song {
-        val song = Song(UUID.randomUUID().toString(), title, 0, "queued", artist = artist, url = url)
+    fun addRemote(title: String, artist: String, url: String, cover: ByteArray?, quality: String = ""): Song {
+        val song = Song(UUID.randomUUID().toString(), title, 0, "queued", artist = artist, url = url, quality = quality)
         val d = dir(song.id).apply { mkdirs() }
         cover?.let { File(d, COVER).writeBytes(it) }
         save(song)

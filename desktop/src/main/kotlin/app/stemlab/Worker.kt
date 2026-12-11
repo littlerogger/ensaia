@@ -77,7 +77,8 @@ object Worker {
 
     private fun separate(id: String, source: File, out: File) {
         if (!SepEngine.installed) SepEngine.install { stage, f -> report(id, stageLabel(stage), f) }
-        SepEngine.separate(source, out) { stage, f -> report(id, stageLabel(stage), f) }
+        val quality = Library.get(id)?.quality?.ifEmpty { null } ?: Prefs.quality
+        SepEngine.separate(source, out, quality) { stage, f -> report(id, stageLabel(stage), f) }
     }
 
     /** Text shown for each step the engine reports. */

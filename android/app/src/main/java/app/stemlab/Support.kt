@@ -36,6 +36,16 @@ object AppInfo {
 }
 
 /** The app's error log, kept small inside the app's private folder. */
+/** Runs [block] and records how long it took, for the speed measurements ("Tempo:" lines in the log). */
+inline fun <T> timed(label: String, block: () -> T): T {
+    val t0 = System.nanoTime()
+    try { return block() } finally {
+        val msg = "Tempo: %s %.2fs".format(java.util.Locale.US, label, (System.nanoTime() - t0) / 1e9)
+        android.util.Log.i("EnsaiaTempo", msg)
+        Log.info(msg)
+    }
+}
+
 object Log {
     private var file: File? = null
     private var old: File? = null
