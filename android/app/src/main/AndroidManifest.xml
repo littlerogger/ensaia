@@ -27,6 +27,10 @@
             android:name=".SeparationService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".BenchmarkService"
+            android:exported="false"
+            android:process=":bench" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.update"

@@ -60,6 +60,7 @@ class SeparationService : Service() {
                 if (done) break
             }
             separator?.close()
+            separator = null
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(lastStartId)
         }
@@ -139,6 +140,7 @@ class SeparationService : Service() {
                 android.widget.Toast.makeText(this, tr("Computador não encontrado. Separando no celular."), android.widget.Toast.LENGTH_LONG).show()
             }
         }
+        activeLocal.incrementAndGet()
         val dir = Library.dir(this, id)
         val mix = File(dir, "mix.pcm")
         try {
@@ -193,6 +195,7 @@ class SeparationService : Service() {
             STEM_FILES.forEach { File(dir, "$it.wav").delete() }
             Library.save(this, song.copy(status = "error", error = t.message ?: t.javaClass.simpleName))
         } finally {
+            activeLocal.decrementAndGet()
             mix.delete()
             Library.clearProgress(id)
         }
@@ -241,6 +244,10 @@ class SeparationService : Service() {
         private const val EXTRA_ID = "songId"
         private const val EXTRA_DOWNLOAD = "download"
         private const val EXTRA_CANCEL = "cancel"
+
+        /** Tracks songs currently executing local on-device separation. */
+        private val activeLocal = AtomicInteger(0)
+        val isBusy: Boolean get() = activeLocal.get() > 0
 
         /** Songs whose running job should stop at its next progress update. */
         private val cancelled = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()

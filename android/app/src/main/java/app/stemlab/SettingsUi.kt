@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +49,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -165,11 +164,21 @@ fun SettingsScreen(onClose: () -> Unit) {
         ) { usePc = true; Prefs.setUsePc(ctx, true) }
 
         if (!usePc) {
-            val scope = rememberCoroutineScope()
             var phoneQuality by remember { mutableStateOf(Prefs.phoneQuality(ctx)) }
             var phoneBackend by remember { mutableStateOf(Prefs.phoneBackend(ctx)) }
-            var benchStage by remember { mutableStateOf<String?>(null) }
-            var benchResults by remember { mutableStateOf<List<Separator.BenchResult>>(emptyList()) }
+            val benchStage = BenchmarkRunner.stage.value
+            val liveResults = BenchmarkRunner.results.value
+            val benchWarning = BenchmarkRunner.warning.value
+            var savedResults by remember { mutableStateOf(BenchmarkRunner.decodeResults(Prefs.lastBenchRaw(ctx))) }
+            var nnapiFailed by remember { mutableStateOf(Prefs.nnapiFailed(ctx)) }
+
+            LaunchedEffect(benchStage) {
+                if (benchStage == null) {
+                    phoneBackend = Prefs.phoneBackend(ctx)
+                    savedResults = BenchmarkRunner.decodeResults(Prefs.lastBenchRaw(ctx))
+                    nnapiFailed = Prefs.nnapiFailed(ctx)
+                }
+            }
 
             Text(
                 tr("Qualidade no celular"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
@@ -207,54 +216,83 @@ fun SettingsScreen(onClose: () -> Unit) {
                 },
                 Modifier.padding(horizontal = 24.dp), fontSize = 13.sp, color = Muted, lineHeight = 18.sp,
             )
+            if (phoneBackend == Separator.BACKEND_NNAPI && nnapiFailed) {
+                Text(
+                    tr("Aviso: no último teste, o driver NNAPI deste aparelho falhou. Se der erro ao separar, use CPU ou XNNPACK."),
+                    Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                    fontSize = 12.sp,
+                    color = Color(0xFFFFB74D),
+                    lineHeight = 17.sp,
+                )
+            }
             Row(
-                Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().height(46.dp)
+                Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 46.dp)
                     .clip(RoundedCornerShape(12.dp)).background(if (benchStage != null) Panel else Accent.copy(alpha = 0.16f))
                     .border(1.dp, if (benchStage != null) Track else Accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                    .clickable(enabled = benchStage == null) {
-                        benchResults = emptyList()
-                        benchStage = tr("Preparando modelo…")
-                        val main = android.os.Handler(android.os.Looper.getMainLooper())
-                        scope.launch {
-                            val res = runCatching {
-                                withContext(Dispatchers.Default) {
-                                    val model = SeparationService.ensureModelFile(ctx).absolutePath
-                                    Separator.benchmarkBackends(model) { st -> main.post { benchStage = st } }
+                    .then(
+                        if (benchStage == null) {
+                            Modifier.clickable {
+                                BenchmarkRunner.start(ctx) { best ->
+                                    if (best != null) phoneBackend = best
                                 }
-                            }.onFailure {
-                                Log.error("Falha no benchmark de velocidade", it)
-                            }.getOrDefault(emptyList())
-                            benchResults = res
-                            val best = res.filter { it.ms != null }.minByOrNull { it.ms!! }
-                            if (best != null) {
-                                phoneBackend = best.backend
-                                Prefs.setPhoneBackend(ctx, best.backend)
                             }
-                            benchStage = null
-                        }
-                    }
-                    .padding(horizontal = 14.dp),
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
                 if (benchStage != null) {
                     CircularProgressIndicator(Modifier.size(18.dp), color = Accent, strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text(benchStage!!, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                    Text(
+                        benchStage,
+                        Modifier.weight(1f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        tr("Cancelar"),
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable { BenchmarkRunner.cancel() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Accent,
+                    )
                 } else {
                     Icon(Icons.Rounded.Speed, null, Modifier.size(18.dp), tint = Accent)
                     Spacer(Modifier.width(8.dp))
                     Text(tr("Testar velocidade e escolher o melhor"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent)
                 }
             }
-            if (benchResults.isNotEmpty()) {
-                val summary = benchResults.joinToString(" · ") { r ->
-                    val name = Separator.backendName(r.backend)
-                    if (r.ms != null) "$name: %.1fs".format(java.util.Locale.US, r.ms / 1000f) else "$name: —"
+            if (benchWarning != null) {
+                Text(
+                    benchWarning,
+                    Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+                    fontSize = 12.sp,
+                    color = Color(0xFFFFB74D),
+                    lineHeight = 17.sp,
+                )
+            }
+            val displayResults = if (liveResults.isNotEmpty()) liveResults else savedResults
+            if (displayResults.isNotEmpty()) {
+                val summary = BenchmarkRunner.formatSummary(displayResults)
+                val line = when {
+                    benchStage != null && liveResults.isNotEmpty() -> tr("Parcial por trecho: %s", summary)
+                    liveResults.isNotEmpty() -> tr("Resultado por trecho: %s (mais rápido selecionado)", summary)
+                    else -> tr("Último teste por trecho: %s", summary)
                 }
                 Text(
-                    tr("Resultado por trecho: %s (mais rápido selecionado)", summary),
-                    Modifier.padding(horizontal = 24.dp), fontSize = 12.sp, color = Accent, lineHeight = 17.sp,
+                    line,
+                    Modifier.padding(horizontal = 24.dp),
+                    fontSize = 12.sp,
+                    color = Accent,
+                    lineHeight = 17.sp,
                 )
             }
         }

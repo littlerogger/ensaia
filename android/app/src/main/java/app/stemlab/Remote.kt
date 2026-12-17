@@ -30,6 +30,15 @@ object Prefs {
     fun phoneBackend(ctx: Context) = sp(ctx).getString("phoneBackend", "cpu") ?: "cpu"
     fun setPhoneBackend(ctx: Context, v: String) = sp(ctx).edit().putString("phoneBackend", v).apply()
 
+    /** Latest isolated speed test summary string (e.g. "cpu=12300;xnnpack=9800;nnapi=-1"). */
+    fun lastBenchRaw(ctx: Context): String? = sp(ctx).getString("lastBenchRaw", null)
+    fun setLastBenchRaw(ctx: Context, v: String?) =
+        sp(ctx).edit().apply { if (v == null) remove("lastBenchRaw") else putString("lastBenchRaw", v) }.apply()
+
+    /** Whether NNAPI failed on this phone during the last isolated benchmark. */
+    fun nnapiFailed(ctx: Context) = sp(ctx).getBoolean("nnapiFailed", false)
+    fun setNnapiFailed(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("nnapiFailed", v).apply()
+
     /** Last song played and the frame it was at, for the "continue" card. */
     fun last(ctx: Context): Pair<String, Long>? =
         sp(ctx).getString("lastId", null)?.let { it to sp(ctx).getLong("lastPos", 0) }

@@ -350,7 +350,13 @@ private val EN = mapOf(
     "8 tempos" to "8 beats",
     "Contagem antes de começar" to "Count-in before starting",
     "Preparando modelo…" to "Preparing model…",
-    "Testando %s…" to "Testing %s…",
+    "Testando %s (%d/%d)…" to "Testing %s (%d/%d)…",
+    "Aguarde a separação atual terminar antes de testar a velocidade." to "Wait for the current separation to finish before running the speed test.",
+    "incompatível" to "incompatible",
+    "Aviso: no último teste, o driver NNAPI deste aparelho falhou. Se der erro ao separar, use CPU ou XNNPACK." to
+        "Warning: in the last test, this phone's NNAPI driver failed. If separation fails, switch to CPU or XNNPACK.",
+    "Parcial por trecho: %s" to "Partial per chunk: %s",
+    "Último teste por trecho: %s" to "Last test per chunk: %s",
     "Aceleração no celular" to "Phone acceleration",
     "Usa GPU/NPU do celular em FP16 (mesma qualidade). Pode ser muito mais rápido em Snapdragon/Dimensity; se o aparelho não suportar, volta para CPU." to
         "Uses the phone's GPU/NPU in FP16 (same quality). Can be much faster on Snapdragon/Dimensity; falls back to CPU if unsupported.",
@@ -639,7 +645,13 @@ private val ES = mapOf(
     "8 tempos" to "8 tiempos",
     "Contagem antes de começar" to "Cuenta antes de empezar",
     "Preparando modelo…" to "Preparando modelo…",
-    "Testando %s…" to "Probando %s…",
+    "Testando %s (%d/%d)…" to "Probando %s (%d/%d)…",
+    "Aguarde a separação atual terminar antes de testar a velocidade." to "Espera a que termine la separación actual antes de probar la velocidad.",
+    "incompatível" to "incompatible",
+    "Aviso: no último teste, o driver NNAPI deste aparelho falhou. Se der erro ao separar, use CPU ou XNNPACK." to
+        "Aviso: en la última prueba, el controlador NNAPI de este dispositivo falló. Si falla al separar, usa CPU o XNNPACK.",
+    "Parcial por trecho: %s" to "Parcial por tramo: %s",
+    "Último teste por trecho: %s" to "Última prueba por tramo: %s",
     "Aceleração no celular" to "Aceleración en el celular",
     "Usa GPU/NPU do celular em FP16 (mesma qualidade). Pode ser muito mais rápido em Snapdragon/Dimensity; se o aparelho não suportar, volta para CPU." to
         "Usa la GPU/NPU del celular en FP16 (misma calidad). Puede ser mucho más rápido en Snapdragon/Dimensity; si el aparato no lo soporta, vuelve a CPU.",
