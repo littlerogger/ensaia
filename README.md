@@ -21,19 +21,19 @@ Tudo roda no seu aparelho. Não tem assinatura, conta nem envio das suas música
 
 <p align="center"><a href="https://github.com/littlerogger/ensaia/releases/latest"><b>⬇️ Baixar para Windows e Android</b></a></p>
 
-> **Versão de teste.** O Ensaia está sendo testado por um grupo pequeno de músicos. Se algo der errado, [conte aqui](https://github.com/littlerogger/ensaia/issues/new/choose). O app está em português, inglês e espanhol.
+> O app está disponível em **português, inglês e espanhol**. Achou algum problema? [Conte aqui](https://github.com/littlerogger/ensaia/issues/new/choose).
 
-<p align="center"><img src="docs/pc-player.jpg" alt="Player do Ensaia no Windows com 7 faixas separadas"></p>
+<p align="center"><img src="docs/pc-player.jpg" alt="Player do Ensaia no Windows com faixas separadas"></p>
 
 ## Destaques
 
 - 🎚️ **7 faixas no PC:** voz principal, backing vocals, bateria, baixo, guitarra, piano/teclado e outros. No celular, sem PC, são 4.
 - 🎸 **Modo do seu instrumento:** cantor, baterista, baixista, guitarrista ou tecladista. Toda música já abre sem a sua parte.
-- 🥁 **Metrônomo inteligente:** detecta o BPM e as batidas da própria música e toca junto, com contagem de 4 ou 8 antes de começar.
+- 🎼 **Detecção de tom e BPM:** identifica o tom musical (atualizado em tempo real ao transpor) e as batidas da própria música para o metrônomo e a contagem de 4 ou 8 tempos.
 - 🐢 **Velocidade e tom independentes:** desacelere um solo sem mudar o tom, ou mude o tom sem mudar a velocidade.
-- 🔁 **Loop de trechos** para treinar a mesma parte quantas vezes precisar.
-- 📋 **Setlists e modo palco:** monte o repertório do show e toque em ordem, com uma tela cheia feita para usar ao vivo.
-- 💾 **Cada música lembra como você deixou:** volumes, mute, metrônomo, tom, velocidade e loop.
+- 🔁 **Zoom e loop de trechos:** aproxime a linha do tempo e arraste as alças A/B para treinar a mesma parte quantas vezes precisar.
+- 📋 **Setlists e modo palco:** monte o repertório do show e toque em ordem, com uma tela cheia de alto contraste feita para usar ao vivo.
+- 💾 **Cada música lembra como você deixou:** volumes, mute, pan, metrônomo, tom, velocidade e loop.
 - 🔎 **Busca no YouTube Music**, inclusive álbuns inteiros (o álbum vira uma setlist).
 - 🔄 **PC e celular sincronizados** pelo Wi-Fi de casa.
 - 📤 **Exportação** em WAV, FLAC ou MP3, ou arraste a faixa direto para o seu programa de música.
@@ -43,18 +43,19 @@ Tudo roda no seu aparelho. Não tem assinatura, conta nem envio das suas música
 O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de onda colorida, e uma régua de compassos baseada nas batidas detectadas.
 
 **Player estilo DAW**
-- Cada trilha tem volume, **M** (mute), **S** (solo), **pan** (esquerda/direita) e medidor de nível.
-- Clique na forma de onda ou na régua para pular para aquele ponto. Arraste na régua para marcar um loop.
-- A barra de baixo tem play, música anterior e próxima, loop, metrônomo, tom, velocidade e volume geral.
-- Escolha a saída de som em Configurações, com um botão **Testar** que toca um bipe nela. O Ensaia usa o som normal do Windows, então pode tocar na mesma interface de áudio que o Superior Drummer, o Addictive Drums ou outro VST usa pelo ASIO.
+- Cada trilha tem volume, **M** (mute), **S** (solo), **pan** (esquerda/direita) e medidor de nível; clique duas vezes num controle para voltar ao padrão, ou use **Resetar mix**.
+- Clique na forma de onda, na faixa do metrônomo, na régua ou na barra de progresso inferior para pular para qualquer ponto.
+- Use **Ctrl + scroll** (ou os botões da régua) para aproximar a linha do tempo, arraste na régua para criar um loop e ajuste as bordas **A/B** direto nela.
+- O cabeçalho e a barra inferior mostram o **tom musical** detectado, o **BPM** (ajustado pela velocidade), transposição e controle de velocidade.
+- Escolha a saída de som em **Configurações > Áudio**, com um botão **Testar** que toca um bipe nela. O Ensaia usa o som normal do Windows, então pode tocar na mesma interface de áudio que o Superior Drummer, o Addictive Drums ou outro VST usa pelo ASIO.
 
 **Biblioteca, busca e fila**
 
 <p align="center"><img src="docs/pc-biblioteca.jpg" alt="Biblioteca do Ensaia no Windows"></p>
 
-- **Biblioteca** em lista, com BPM, número de faixas, duração e filtro.
-- **Buscar** em Músicas, Álbuns ou Vídeos. Um clique baixa e separa a música.
-- **Adicionar arquivo** do computador: MP3, M4A, WAV, FLAC, OGG, MP4 e outros formatos.
+- **Biblioteca** ordenável por Título, Tom, BPM, Faixas, Duração ou data, com filtro rápido e menu para tocar, adicionar à setlist, exportar ou abrir a pasta.
+- **Arraste e solte** arquivos de áudio (ou pastas) direto na janela para adicionar e separar na hora, ou use **Adicionar arquivo** (MP3, M4A, WAV, FLAC, OGG, MP4 e outros formatos).
+- **Buscar** em Músicas, Álbuns ou Vídeos no YouTube Music. Um clique baixa e separa a música.
 - **Fila** mostrando o andamento de cada separação. As músicas são separadas uma por vez, na placa de vídeo (ou no processador, se o PC não tiver placa NVIDIA).
 
 **Exportar**
@@ -69,13 +70,15 @@ O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de ond
 
 <p align="center"><img src="docs/pc-palco.jpg" alt="Modo palco em tela cheia"></p>
 
-Tela cheia para usar ao vivo, com:
-- o nome da música bem grande;
-- o BPM (já ajustado pela velocidade) e o tempo restante;
-- uma luz que pisca no tempo, mais forte na primeira batida de cada compasso, e os números da contagem;
-- a próxima música da setlist.
+Tela cheia OLED de alto contraste para usar ao vivo, com:
+- o nome da música bem grande e o título da próxima música da setlist;
+- barra visual de **4 tempos** que acende a cada batida (destacando o tempo 1) e números da contagem;
+- **BPM**, **tom musical** (já ajustado pela transposição) e tempo restante;
+- barra de progresso clicável com região de loop e botões rápidos para **Metrônomo**, **Loop** e o instrumento do seu modo.
 
-As setas trocam de música e Esc sai.
+As setas trocam de música e **Esc** sai (preservando o tamanho anterior da janela).
+
+**Configurações organizadas em abas** divididas em *Áudio*, *Separação*, *Celular* e *Atalhos e sobre*.
 
 **Sempre por perto:** o Ensaia abre junto com o Windows, minimizado como ícone perto do relógio. Fechar a janela só esconde o app: ele continua separando músicas e atendendo o celular. Para fechar de vez, use **Sair** no ícone.
 
@@ -87,10 +90,13 @@ As setas trocam de música e Esc sai.
 | ← / → | Voltar / avançar 5 segundos |
 | Home | Voltar ao começo |
 | 1 a 7 | Mutar a faixa correspondente |
+| Shift + 1..7 | Solar a faixa correspondente |
+| 0 | Desmutar e tirar o solo de todas as faixas |
 | M | Ligar / desligar o metrônomo |
 | L | Repetir 4 compassos / tirar o loop |
 | ↑ / ↓ | Volume geral |
 | PgUp / PgDn | Música anterior / próxima da setlist |
+| Ctrl + scroll | Aproximar ou afastar a linha do tempo |
 | P | Modo palco (Esc sai) |
 | Ctrl+E | Exportar |
 
@@ -98,10 +104,11 @@ As setas trocam de música e Esc sai.
 
 <p align="center"><img src="docs/celular-player.png" width="280" alt="Player do Ensaia no celular"></p>
 
-- Mesa de som com faders, medidores de nível, **M** e **S** por faixa. Com mais de 4 faixas, a mesa rola para o lado.
-- Metrônomo inteligente, contagem, velocidade, tom, loop e exportação em WAV.
+- **Player de estúdio** com faders, medidores de nível, formas de onda, **M** e **S** por faixa e **modo paisagem estilo DAW**.
+- **Modo palco OLED** para usar ao vivo no suporte, com barra de 4 tempos, tom musical, BPM, tempo restante e próxima música.
+- Metrônomo inteligente, contagem, velocidade, tom musical detectado, loop e exportação em WAV.
 - Biblioteca, setlists com arrastar para reordenar, fila e busca no YouTube Music.
-- **Separa no próprio celular**, mesmo sem PC por perto. Leva alguns minutos por música, em 4 faixas.
+- **Separa no próprio celular**, mesmo sem PC por perto, com aceleração **XNNPACK / NNAPI** e **benchmark integrado** em Configurações para medir o motor mais rápido para o seu aparelho.
 - Em português, inglês e espanhol, seguindo o idioma do celular (dá para trocar em Configurações).
 
 ## Como o PC e o celular conversam
@@ -143,11 +150,13 @@ Precisa de Android 8 ou mais novo, com processador de 64 bits.
 2. Se o Android pedir, permita que o navegador ou o app de arquivos **instale apps desconhecidos**.
 3. Para atualizar, instale a versão nova por cima. As músicas continuam no celular.
 
-**Atualizações:** ao abrir, o app confere no GitHub se há uma versão nova e mostra um aviso com o link para baixar.
+**Atualizações:** ao abrir, tanto o app do Windows quanto o do Android conferem no GitHub se há uma versão nova e baixam/iniciam a atualização direto dentro do aplicativo.
 
 ## Compilar
 
-Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) e [Inno Setup 6](https://jrsoftware.org/isinfo.php) para o instalador do Windows, e Python 3.14 com uma placa NVIDIA para desenvolver o motor do PC.
+Os workflows do GitHub Actions (`.github/workflows/android.yml` e `.github/workflows/windows.yml`) compilam e anexam automaticamente o `.apk` assinado e o instalador `.exe` a cada nova Release.
+
+Requisitos para compilar localmente: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) e [Inno Setup 6](https://jrsoftware.org/isinfo.php) para o instalador do Windows, e Python 3.14 com uma placa NVIDIA para desenvolver o motor do PC.
 
 | Pasta | O que é |
 |---|---|
@@ -169,7 +178,7 @@ Requisitos: JDK 21, Android SDK (API 36), [uv](https://github.com/astral-sh/uv) 
 
 ## Encontrou um problema?
 
-O Ensaia está em fase de teste, então cada relato ajuda.
+Cada relato ajuda a melhorar o Ensaia.
 
 1. No app, abra **Configurações > Sobre e suporte** e toque em **Copiar informações para suporte**. Isso copia a versão, o aparelho e os últimos erros do app, sem músicas nem dados pessoais.
 2. Toque em **Relatar um problema** (ou abra as [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), conte o que aconteceu e cole as informações. Precisa de uma conta gratuita no GitHub; se você não tiver, mande o relato para quem te passou o app.
