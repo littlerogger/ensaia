@@ -117,9 +117,9 @@ object Decoder {
         codec.configure(format, null, null, 0)
         codec.start()
 
-        var inRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-        var inCh = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-        var isFloat = false
+        var inRate = if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else SAMPLE_RATE
+        var inCh = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
+        var pcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT
         val info = MediaCodec.BufferInfo()
         var inputDone = false
         var frames = 0L
@@ -168,17 +168,25 @@ object Decoder {
                 val o = codec.dequeueOutputBuffer(info, if (inputDone) 10_000 else 2_000)
                 if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     val f = codec.outputFormat
-                    inRate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                    inCh = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                    isFloat = f.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
-                        f.getInteger(MediaFormat.KEY_PCM_ENCODING) == android.media.AudioFormat.ENCODING_PCM_FLOAT
+                    if (f.containsKey(MediaFormat.KEY_SAMPLE_RATE)) inRate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                    if (f.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) inCh = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                    pcmEncoding = if (f.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                        f.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                    } else {
+                        android.media.AudioFormat.ENCODING_PCM_16BIT
+                    }
                 } else if (o >= 0) {
                     val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
                     buf.position(info.offset).limit(info.offset + info.size)
                     val step = inRate.toDouble() / SAMPLE_RATE
-                    val bytesPerSample = if (isFloat) 4 else 2
-                    val n = info.size / (bytesPerSample * inCh)
-                    if (!isFloat && inCh == 2 && inRate == SAMPLE_RATE && ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN) {
+                    val bytesPerSample = when (pcmEncoding) {
+                        android.media.AudioFormat.ENCODING_PCM_FLOAT -> 4
+                        21 -> 3 // ENCODING_PCM_24BIT_PACKED (API 31+)
+                        22 -> 4 // ENCODING_PCM_32BIT (API 31+)
+                        else -> 2
+                    }
+                    val n = if (inCh > 0) info.size / (bytesPerSample * inCh) else 0
+                    if (pcmEncoding == android.media.AudioFormat.ENCODING_PCM_16BIT && inCh == 2 && inRate == SAMPLE_RATE && ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN) {
                         // Already 16-bit stereo at 44.1 kHz: copy the bytes as they are.
                         flush()
                         if (copy.size < info.size) copy = ByteArray(info.size)
@@ -189,7 +197,17 @@ object Decoder {
                         var l = 0f
                         var r = 0f
                         for (c in 0 until inCh) {
-                            val v = if (isFloat) buf.float else buf.short / 32768f
+                            val v = when (pcmEncoding) {
+                                android.media.AudioFormat.ENCODING_PCM_FLOAT -> buf.float
+                                21 -> { // 24-bit signed little-endian packed
+                                    val b0 = buf.get().toInt() and 0xFF
+                                    val b1 = buf.get().toInt() and 0xFF
+                                    val b2 = buf.get().toInt() // sign-extended
+                                    ((b2 shl 16) or (b1 shl 8) or b0) / 8388608f
+                                }
+                                22 -> buf.int / 2147483648f
+                                else -> buf.short / 32768f
+                            }
                             if (c == 0) { l = v; r = v } else if (c == 1) r = v
                         }
                         if (inRate == SAMPLE_RATE) {

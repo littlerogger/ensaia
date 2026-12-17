@@ -227,7 +227,7 @@ private fun SetlistDetail(setlist: Setlist, onBack: () -> Unit, currentId: Strin
             Row(
                 Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp))
                     .background(if (ready.isEmpty()) Panel else Accent)
-                    .clickable(enabled = ready.isNotEmpty()) { Playback.playNow(ready.first(), ready, setlist.name) },
+                    .clickable(enabled = ready.isNotEmpty()) { Playback.playNow(ready.first(), ready, setlist.name, 0L) },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
                 val fg = if (ready.isEmpty()) Muted else Color(0xFF04342C)

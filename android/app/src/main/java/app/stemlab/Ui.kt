@@ -99,6 +99,9 @@ object Playback {
     var queue by androidx.compose.runtime.mutableStateOf<List<String>>(emptyList())
     var queueName by androidx.compose.runtime.mutableStateOf("")
 
+    /** Active instrument mode, mirrored from Prefs so every screen stays in sync. */
+    var playMode by androidx.compose.runtime.mutableStateOf(PlayMode.ALL)
+
     /** Bumped when the open song's settings were replaced by a sync, so the player redraws. */
     var revision by androidx.compose.runtime.mutableStateOf(0)
 
@@ -120,7 +123,7 @@ object Playback {
     }
 
     /** Like [open] but always starts playing, whatever the "start paused" setting says. */
-    var playNow: (String, List<String>, String) -> Unit = { _, _, _ -> }
+    var playNow: (String, List<String>, String, Long) -> Unit = { _, _, _, _ -> }
 
     fun nextId(current: String? = currentId): String? {
         val i = queue.indexOf(current)
@@ -128,7 +131,17 @@ object Playback {
     }
 }
 
-private val bpmCache = HashMap<String, Int>()
+/** Keeps the screen awake only while this composable is visible (Player and Stage Mode). */
+@Composable
+fun KeepScreenOn() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
+private val bpmCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
 /** Detected tempo of a song, read from its beat file; null while unknown. */
 @Composable
@@ -150,60 +163,6 @@ fun Tag(text: String, modifier: Modifier = Modifier) {
         text, modifier.clip(RoundedCornerShape(7.dp)).background(Panel).padding(horizontal = 7.dp, vertical = 2.dp),
         fontSize = 12.sp, color = Color.White, maxLines = 1,
     )
-}
-
-/** Vertical channel fader with a level meter beside it. [value] and [level] are 0..1. */
-@Composable
-fun VFader(
-    value: Float,
-    level: Float,
-    color: Color,
-    onChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    dim: Boolean = false,
-) {
-    val change by rememberUpdatedState(onChange)
-    Canvas(
-        modifier.pointerInput(Unit) {
-            awaitEachGesture {
-                val pad = 14.dp.toPx()
-                fun at(y: Float) = (1f - (y - pad) / (size.height - 2 * pad)).coerceIn(0f, 1f)
-                val down = awaitFirstDown()
-                change(at(down.position.y))
-                drag(down.id) {
-                    it.consume()
-                    change(at(it.position.y))
-                }
-            }
-        }
-    ) {
-        val pad = 14.dp.toPx()
-        val h = size.height - 2 * pad
-        val trackW = 14.dp.toPx()
-        val meterW = 5.dp.toPx()
-        val gap = 9.dp.toPx()
-        val tx = size.width / 2 + (meterW + gap) / 2 - trackW / 2
-        val mx = tx - gap - meterW
-        val groove = Color(0xFF2A2D31)
-        val r = androidx.compose.ui.geometry.CornerRadius(trackW / 2)
-        val mr = androidx.compose.ui.geometry.CornerRadius(meterW / 2)
-
-        drawRoundRect(groove, Offset(mx, pad), Size(meterW, h), mr)
-        val lv = kotlin.math.sqrt(level.coerceIn(0f, 1f))
-        if (lv > 0.01f) drawRoundRect(color, Offset(mx, pad + h * (1 - lv)), Size(meterW, h * lv), mr)
-
-        drawRoundRect(groove, Offset(tx, pad), Size(trackW, h), r)
-        val y = pad + h * (1 - value.coerceIn(0f, 1f))
-        drawRoundRect(if (dim) Color(0xFF3A3F45) else color.copy(alpha = 0.55f), Offset(tx, y), Size(trackW, pad + h - y), r)
-
-        val tw = 34.dp.toPx()
-        val th = 18.dp.toPx()
-        drawRoundRect(
-            if (dim) Color(0xFF6B7078) else Color.White,
-            Offset(tx + trackW / 2 - tw / 2, y - th / 2), Size(tw, th),
-            androidx.compose.ui.geometry.CornerRadius(7.dp.toPx()),
-        )
-    }
 }
 
 fun fmtSec(s: Long): String = "%d:%02d".format(s / 60, s % 60)
@@ -243,39 +202,62 @@ fun Cover(src: String?, modifier: Modifier = Modifier, corner: Dp = 10.dp) {
     }
 }
 
-/** Thin line slider with a round thumb. [value] is 0..1. */
+/** Thin line slider with a round thumb and optional magnetic snap point (e.g. unity gain). [value] is 0..1. */
 @Composable
 fun ThinSlider(
     value: Float,
     onChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     onFinish: () -> Unit = {},
+    onDragging: (Boolean) -> Unit = {},
+    snapAt: Float? = null,
     dim: Boolean = false,
     thumb: Dp = 9.dp,
     fill: Color = Color.White,
 ) {
     val change by rememberUpdatedState(onChange)
     val finish by rememberUpdatedState(onFinish)
+    val draggingCb by rememberUpdatedState(onDragging)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Canvas(
-        modifier.height(44.dp).pointerInput(Unit) {
+        modifier.height(44.dp).pointerInput(snapAt) {
             awaitEachGesture {
                 val pad = thumb.toPx()
-                fun at(x: Float) = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                var snapped = false
+                fun at(x: Float): Float {
+                    val raw = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                    if (snapAt != null && abs(raw - snapAt) < 0.035f) {
+                        if (!snapped) {
+                            snapped = true
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        }
+                        return snapAt
+                    }
+                    snapped = false
+                    return raw
+                }
                 val down = awaitFirstDown()
+                draggingCb(true)
                 change(at(down.position.x))
                 drag(down.id) {
                     it.consume()
                     change(at(it.position.x))
                 }
+                draggingCb(false)
                 finish()
             }
         }
     ) {
         val pad = thumb.toPx()
         val y = size.height / 2
-        val x = pad + (size.width - 2 * pad) * value.coerceIn(0f, 1f)
-        val w = 2.dp.toPx()
+        val span = (size.width - 2 * pad).coerceAtLeast(1f)
+        val x = pad + span * value.coerceIn(0f, 1f)
+        val w = 2.5.dp.toPx()
         drawLine(Track, Offset(pad, y), Offset(size.width - pad, y), w, StrokeCap.Round)
+        if (snapAt != null) {
+            val sx = pad + span * snapAt
+            drawLine(Track.copy(alpha = 0.8f), Offset(sx, y - 4.dp.toPx()), Offset(sx, y + 4.dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
+        }
         if (!dim) drawLine(fill, Offset(pad, y), Offset(x, y), w, StrokeCap.Round)
         drawCircle(if (dim) Color(0xFF6B7078) else Color.White, pad, Offset(x, y))
     }
@@ -548,7 +530,7 @@ fun PlaceChip(label: String, on: Boolean, onClick: () -> Unit) {
     ) { Text(label, fontSize = 12.sp, color = if (on) Bg else Color(0xFFC9CDD2), maxLines = 1) }
 }
 
-private val keyCache = HashMap<String, MusicKey>()
+private val keyCache = java.util.concurrent.ConcurrentHashMap<String, MusicKey>()
 private val keyWorker = Dispatchers.Default.limitedParallelism(1)
 
 /** Detected key of a song; analysed in the background, one song at a time, the first time it is needed. */

@@ -115,6 +115,8 @@ object Updates {
     val downloading = mutableStateOf<Float?>(null)
     private var checked = false
 
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
     /**
      * Downloads the new version inside the app and opens Android's own "update this app?" screen.
      * Without a direct APK (or if the download fails) it falls back to the release page.
@@ -136,6 +138,7 @@ object Updates {
                     if (c.responseCode != 200) error("HTTP ${c.responseCode}")
                     val total = c.contentLengthLong.coerceAtLeast(1)
                     var got = 0L
+                    var lastPct = -1
                     val buf = ByteArray(1 shl 16)
                     apk.outputStream().use { out ->
                         c.inputStream.use { input ->
@@ -144,7 +147,12 @@ object Updates {
                                 if (n < 0) break
                                 out.write(buf, 0, n)
                                 got += n
-                                downloading.value = (got.toFloat() / total).coerceAtMost(1f)
+                                val f = (got.toFloat() / total).coerceAtMost(1f)
+                                val pct = (f * 100).toInt()
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    main.post { downloading.value = f }
+                                }
                             }
                         }
                     }
@@ -155,10 +163,12 @@ object Updates {
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }.onFailure { Log.error("Falha ao baixar a atualização ${r.version}", it) }.isSuccess
-            downloading.value = null
-            if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post {
-                android.widget.Toast.makeText(app, tr("Não foi possível baixar a atualização. Abrindo a página de download."), android.widget.Toast.LENGTH_LONG).show()
-                AppInfo.open(app, r.url)
+            main.post {
+                downloading.value = null
+                if (!ok) {
+                    android.widget.Toast.makeText(app, tr("Não foi possível baixar a atualização. Abrindo a página de download."), android.widget.Toast.LENGTH_LONG).show()
+                    AppInfo.open(app, r.url)
+                }
             }
         }
     }
@@ -169,16 +179,21 @@ object Updates {
         thread(name = "update-check", isDaemon = true) {
             runCatching {
                 val c = URL("https://api.github.com/repos/${AppInfo.REPO}/releases/latest").openConnection() as HttpURLConnection
-                c.connectTimeout = 8000
-                c.readTimeout = 8000
-                c.setRequestProperty("Accept", "application/vnd.github+json")
-                c.setRequestProperty("User-Agent", "Ensaia")
-                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-                val tag = j.getString("tag_name").removePrefix("v")
-                val assets = j.optJSONArray("assets")
-                val apk = assets?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-                    ?.firstOrNull { it.optString("name").endsWith(".apk") }?.optString("browser_download_url")
-                if (newer(tag, AppInfo.version)) available.value = Release(tag, j.getString("html_url"), apk)
+                try {
+                    c.connectTimeout = 8000
+                    c.readTimeout = 8000
+                    c.setRequestProperty("Accept", "application/vnd.github+json")
+                    c.setRequestProperty("User-Agent", "Ensaia")
+                    val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                    val tag = j.getString("tag_name").removePrefix("v")
+                    val assets = j.optJSONArray("assets")
+                    val apk = assets?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+                        ?.firstOrNull { it.optString("name").endsWith(".apk") }?.optString("browser_download_url")
+                    if (newer(tag, AppInfo.version)) {
+                        val rel = Release(tag, j.getString("html_url"), apk)
+                        main.post { available.value = rel }
+                    }
+                } finally { c.disconnect() }
             }.onFailure { Log.info("Não foi possível procurar atualizações: ${it.message}") }
         }
     }

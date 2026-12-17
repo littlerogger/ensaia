@@ -67,7 +67,8 @@ object Library {
     @Synchronized
     fun save(ctx: Context, song: Song) {
         val d = dir(ctx, song.id).apply { mkdirs() }
-        File(d, "meta.json").writeText(
+        val tmp = File(d, "meta.json.tmp")
+        tmp.writeText(
             JSONObject().put("id", song.id).put("title", song.title).put("durationMs", song.durationMs)
                 .put("status", song.status).put("error", song.error ?: "").put("createdAt", song.createdAt)
                 .put("artist", song.artist).put("url", song.url ?: "")
@@ -75,6 +76,7 @@ object Library {
                 .put("autoDownload", song.autoDownload).put("sizeBytes", song.sizeBytes)
                 .toString()
         )
+        tmp.renameTo(File(d, "meta.json"))
         _songs.value = (_songs.value.filter { it.id != song.id } + song).sortedByDescending { it.createdAt }
     }
 

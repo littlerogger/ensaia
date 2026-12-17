@@ -80,6 +80,7 @@ fun SearchScreen(onBack: () -> Unit) {
     var albums by remember { mutableStateOf<List<YouTube.Album>>(emptyList()) }
     var openAlbum by remember { mutableStateOf<YouTube.Album?>(null) }
     var adding by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     openAlbum?.let { album ->
@@ -90,17 +91,19 @@ fun SearchScreen(onBack: () -> Unit) {
 
     fun search() {
         val q = query.trim()
-        if (q.isEmpty() || loading) return
+        searchJob?.cancel()
+        if (q.isEmpty()) { loading = false; return }
         loading = true
         error = null
         val m = mode
-        scope.launch {
+        searchJob = scope.launch {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     if (m == ALBUMS) emptyList<YouTube.Result>() to YouTube.searchAlbums(q)
                     else YouTube.search(q, m == SONGS) to emptyList()
                 }
             }
+            if (mode != m) return@launch
             loading = false
             r.onSuccess {
                 results = it.first

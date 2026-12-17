@@ -1,7 +1,13 @@
 package app.stemlab
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -16,7 +22,73 @@ import java.nio.ShortBuffer
 import java.nio.channels.FileChannel
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
+import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.tanh
+
+/** Manages Android AudioFocus and headphone/Bluetooth disconnect ("becoming noisy") events. */
+object AudioSession {
+    private var app: Context? = null
+    private var am: AudioManager? = null
+    private var focusReq: AudioFocusRequest? = null
+    private var noisyRegistered = false
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                Playback.engine?.pause()
+            }
+        }
+    }
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Playback.engine?.pause()
+        }
+    }
+
+    fun init(ctx: Context) {
+        if (app != null) return
+        val a = ctx.applicationContext
+        app = a
+        am = a.getSystemService(AudioManager::class.java)
+        focusReq = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setOnAudioFocusChangeListener(focusListener)
+            .build()
+    }
+
+    @Synchronized
+    fun onPlay(): Boolean {
+        val manager = am ?: return true
+        val req = focusReq ?: return true
+        val granted = runCatching { manager.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED }
+            .getOrDefault(true)
+        if (granted && !noisyRegistered) {
+            runCatching {
+                app?.registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+                noisyRegistered = true
+            }
+        }
+        return granted
+    }
+
+    @Synchronized
+    fun onStop() {
+        if (noisyRegistered) {
+            runCatching { app?.unregisterReceiver(noisyReceiver) }
+            noisyRegistered = false
+        }
+        val manager = am ?: return
+        val req = focusReq ?: return
+        runCatching { manager.abandonAudioFocusRequest(req) }
+    }
+}
 
 /** Mixer settings shared by live playback and offline export. */
 class MixParams(val stems: List<String>) {
@@ -27,12 +99,15 @@ class MixParams(val stems: List<String>) {
     /** Muted by the [PlayMode], on top of the song's own mutes and never saved with the song. */
     val modeMuted = BooleanArray(stems.size)
 
+    @Synchronized
     fun applyMode(mode: PlayMode) {
         for (i in stems.indices) modeMuted[i] = mode.mutes(stems[i], stems)
     }
 
+    @Synchronized
     fun isMuted(i: Int) = muted[i] || modeMuted[i]
 
+    @Synchronized
     fun setMuted(i: Int, on: Boolean) {
         modeMuted[i] = false
         muted[i] = on
@@ -40,6 +115,7 @@ class MixParams(val stems: List<String>) {
     @Volatile var speed = 1f
     @Volatile var semitones = 0
 
+    @Synchronized
     fun effectiveGains(): FloatArray {
         val anySolo = solo.any { it }
         return FloatArray(stems.size) { if (isMuted(it) || (anySolo && !solo[it])) 0f else gains[it] }
@@ -47,6 +123,15 @@ class MixParams(val stems: List<String>) {
 
     val pitchFactor get() = 2f.pow(semitones / 12f)
     val needsSonic get() = speed != 1f || semitones != 0
+}
+
+/** Gentle soft-clipping above ~-0.7 dB so boosted stems saturate smoothly instead of harsh digital clipping. */
+private fun softClipPcm16(v: Float): Short {
+    val a = abs(v)
+    if (a <= 30000f) return v.toInt().toShort()
+    val limited = 30000f + 2767f * tanh(((a - 30000f) / 6000f).toDouble()).toFloat()
+    val signed = if (v < 0f) -limited else limited
+    return signed.toInt().coerceIn(-32768, 32767).toShort()
 }
 
 /** Memory-mapped stems of one song, mixed block by block. */
@@ -85,13 +170,12 @@ class StemMixer(dir: File, val stems: List<String>) {
         }
         out.clear()
         for (i in 0 until n) {
-            val v = acc[i].toInt()
-            out.putShort((if (v > 32767) 32767 else if (v < -32768) -32768 else v).toShort())
+            out.putShort(softClipPcm16(acc[i]))
         }
         out.flip()
     }
 
-    fun close() = files.forEach { it.close() }
+    fun close() = files.forEach { runCatching { it.close() } }
 
     companion object {
         const val BLOCK = 2048
@@ -159,6 +243,35 @@ class PlayerEngine(dir: File, stems: List<String>) {
         }
     }
 
+    /** Current beat in a 4-beat bar (1..4), or 0 when paused or no beat grid exists. */
+    fun currentBeatInBar(): Int {
+        if (countBeat > 0) return countBeat
+        if (!playing) return 0
+        val b = grid?.beats ?: return 0
+        if (b.isEmpty()) return 0
+        val p = pos.get()
+        val idx = b.binarySearch(p).let { if (it >= 0) it else -it - 2 }
+        return if (idx < 0) 0 else (idx % 4) + 1
+    }
+
+    /** Marks a [bars]-bar loop starting at the current beat (or 8 s fallback when there is no grid). */
+    fun setLoopBars(bars: Int = 4) {
+        val p = pos.get()
+        val b = grid?.beats
+        if (b != null && b.size > 4) {
+            val idx = b.binarySearch(p).let { if (it >= 0) it else (-it - 2).coerceAtLeast(0) }
+            val endIdx = minOf(b.size - 1, idx + bars * 4)
+            if (endIdx > idx) {
+                loopA = b[idx]
+                loopB = b[endIdx]
+                return
+            }
+        }
+        val a = p.coerceIn(0, (totalFrames - SAMPLE_RATE).coerceAtLeast(0))
+        loopA = a
+        loopB = minOf(totalFrames, a + bars * 2L * SAMPLE_RATE)
+    }
+
     private fun addClicks(p: Long, n: Int, block: ByteBuffer) {
         val t = ticks
         if (!metroOn || t.isEmpty()) return
@@ -197,6 +310,7 @@ class PlayerEngine(dir: File, stems: List<String>) {
     @Volatile private var countPending = false
 
     fun play() {
+        if (!AudioSession.onPlay()) return
         if (!playing) countPending = countIn > 0 && grid != null
         playing = true
         synchronized(lock) { lock.notifyAll() }
@@ -204,6 +318,7 @@ class PlayerEngine(dir: File, stems: List<String>) {
 
     fun pause() {
         playing = false
+        AudioSession.onStop()
     }
 
     fun seek(frame: Long) {
@@ -221,15 +336,51 @@ class PlayerEngine(dir: File, stems: List<String>) {
     fun release() {
         released = true
         playing = false
+        AudioSession.onStop()
         synchronized(lock) { lock.notifyAll() }
-        worker.join(1000)
-        mixer.close()
+        worker.join(1500)
+    }
+
+    private fun buildTrack(): AudioTrack {
+        val minBuf = AudioTrack.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
+        )
+        return AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder().setSampleRate(SAMPLE_RATE)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
+            )
+            .setBufferSizeInBytes(maxOf(minBuf, StemMixer.BLOCK * 4 * 4))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+    }
+
+    /** Writes [buf] to [track] in responsive chunks, guarding against error/0 returns. Returns false if track died. */
+    private fun writeAll(track: AudioTrack, buf: ByteBuffer, allowWhileStopping: Boolean = false): Boolean {
+        while (buf.hasRemaining() && !released && (allowWhileStopping || (playing && seekTo < 0))) {
+            val end = buf.limit()
+            val chunk = minOf(buf.remaining(), 4096)
+            buf.limit(buf.position() + chunk)
+            val written = track.write(buf, chunk, AudioTrack.WRITE_BLOCKING)
+            buf.limit(end)
+            if (written == AudioTrack.ERROR_DEAD_OBJECT) return false
+            if (written <= 0) {
+                runCatching { Thread.sleep(10) }
+                break
+            }
+        }
+        return true
     }
 
     /** Plays the count-in at the tempo around the current position, following the chosen speed. */
-    private fun runCountIn(track: AudioTrack) {
-        val b = grid?.beats ?: return
-        if (b.size < 2) return
+    private fun runCountIn(track: AudioTrack): Boolean {
+        val b = grid?.beats ?: return true
+        if (b.size < 2) return true
         val i = b.binarySearch(pos.get()).let { if (it < 0) -it - 1 else it }.coerceIn(1, b.size - 1)
         val interval = ((b[i] - b[i - 1]) / params.speed).toInt().coerceIn(SAMPLE_RATE / 6, SAMPLE_RATE * 2)
         val buf = ByteBuffer.allocateDirect(interval * 4).order(ByteOrder.nativeOrder())
@@ -244,45 +395,32 @@ class PlayerEngine(dir: File, stems: List<String>) {
                 }
                 buf.flip()
                 countBeat = n % 4 + 1
-                while (buf.hasRemaining()) {
-                    if (!playing || released || seekTo >= 0) return
-                    val end = buf.limit()
-                    val chunk = minOf(buf.remaining(), 4096)
-                    buf.limit(buf.position() + chunk)
-                    track.write(buf, chunk, AudioTrack.WRITE_BLOCKING)
-                    buf.limit(end)
-                }
+                if (!writeAll(track, buf)) return false
+                if (!playing || released || seekTo >= 0) return true
             }
+            return true
         } finally {
             countBeat = 0
         }
     }
 
     private fun run() {
-        val minBuf = AudioTrack.getMinBufferSize(
-            SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
-        )
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder().setSampleRate(SAMPLE_RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
-            )
-            .setBufferSizeInBytes(maxOf(minBuf, StemMixer.BLOCK * 4 * 4))
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
+        var track = buildTrack()
         val block = ByteBuffer.allocateDirect(StemMixer.BLOCK * 4).order(ByteOrder.nativeOrder())
         var sonic: SonicAudioProcessor? = null
         var trackPlaying = false
 
+        fun recreateTrack() {
+            runCatching { track.stop() }
+            runCatching { track.release() }
+            track = buildTrack()
+            trackPlaying = false
+        }
+
         try {
             while (!released) {
                 if (!playing) {
-                    if (trackPlaying) { track.pause(); trackPlaying = false }
+                    if (trackPlaying) { runCatching { track.pause() }; trackPlaying = false }
                     synchronized(lock) {
                         while (!playing && !released && seekTo < 0) lock.wait()
                     }
@@ -291,7 +429,8 @@ class PlayerEngine(dir: File, stems: List<String>) {
                 if (s >= 0) {
                     seekTo = -1
                     pos.set(s)
-                    track.pause(); track.flush(); trackPlaying = false
+                    runCatching { track.pause(); track.flush() }
+                    trackPlaying = false
                     dirty = true
                 }
                 if (dirty) {
@@ -299,10 +438,10 @@ class PlayerEngine(dir: File, stems: List<String>) {
                     sonic = if (params.needsSonic) newSonic(params) else null
                 }
                 if (!playing || released) continue
-                if (!trackPlaying) { track.play(); trackPlaying = true }
+                if (!trackPlaying) { runCatching { track.play() }; trackPlaying = true }
                 if (countPending) {
                     countPending = false
-                    runCountIn(track)
+                    if (!runCountIn(track)) recreateTrack()
                     continue
                 }
 
@@ -313,10 +452,17 @@ class PlayerEngine(dir: File, stems: List<String>) {
                 val end = if (looping) minOf(b, totalFrames) else totalFrames
                 if (p >= end) {
                     if (looping) {
+                        sonic?.flush()
                         p = a
                         pos.set(a)
                     } else {
+                        sonic?.let { sp ->
+                            sp.queueEndOfStream()
+                            writeAll(track, sp.output, allowWhileStopping = true)
+                            sp.flush()
+                        }
                         playing = false
+                        AudioSession.onStop()
                         pos.set(0)
                         ended = true
                         continue
@@ -328,19 +474,18 @@ class PlayerEngine(dir: File, stems: List<String>) {
                 pos.compareAndSet(p, p + n)
 
                 val sp = sonic
-                if (sp != null) {
+                val ok = if (sp != null) {
                     sp.queueInput(block)
-                    val o = sp.output
-                    while (o.hasRemaining() && !released) track.write(o, o.remaining(), AudioTrack.WRITE_BLOCKING)
+                    writeAll(track, sp.output)
                 } else {
-                    while (block.hasRemaining() && !released) {
-                        track.write(block, block.remaining(), AudioTrack.WRITE_BLOCKING)
-                    }
+                    writeAll(track, block)
                 }
+                if (!ok) recreateTrack()
             }
         } finally {
             runCatching { track.stop() }
-            track.release()
+            runCatching { track.release() }
+            mixer.close()
         }
     }
 }

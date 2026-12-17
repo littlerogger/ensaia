@@ -143,6 +143,7 @@ fun SettingsScreen(onClose: () -> Unit) {
             ) {
                 mode = m
                 Prefs.setPlayMode(ctx, m)
+                Playback.playMode = m
                 Playback.engine?.params?.applyMode(m)
             }
         }

@@ -36,6 +36,7 @@ object SongSettings {
     }
 
     /** Applies the saved settings to a freshly created engine. */
+    @Synchronized
     fun load(dir: File, e: PlayerEngine) {
         base = JSONObject()
         val text = runCatching { File(dir, FILE).readText() }.getOrNull()
@@ -86,7 +87,11 @@ object SongSettings {
         val text = s.toString()
         if (dir.path == lastPath && text == lastJson) return
         if (dir.path != lastPath) return // engine belongs to another song than the last load
-        runCatching { File(dir, FILE).writeText(JSONObject(text).put("updatedAt", System.currentTimeMillis()).toString()) }
+        runCatching {
+            val tmp = File(dir, "$FILE.tmp")
+            tmp.writeText(JSONObject(text).put("updatedAt", System.currentTimeMillis()).toString())
+            tmp.renameTo(File(dir, FILE))
+        }
         base = s
         lastJson = text
         Sync.settingsChanged()

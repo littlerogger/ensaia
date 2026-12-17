@@ -25,6 +25,7 @@ class SeparationService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val queue = Channel<String>(Channel.UNLIMITED)
     private val pending = AtomicInteger(0)
+    @Volatile private var lastStartId = 0
     private var separator: Separator? = null
     private var lastNotify = 0L
 
@@ -53,25 +54,35 @@ class SeparationService : Service() {
                 try {
                     if (id.startsWith(DL)) downloadFromPc(id.removePrefix(DL)) else process(id)
                 } finally {
-                    wake.release()
+                    if (wake.isHeld) runCatching { wake.release() }
                 }
-                if (pending.decrementAndGet() == 0) break
+                val done = synchronized(queued) { pending.decrementAndGet() == 0 }
+                if (done) break
             }
             separator?.close()
             stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            stopSelf(lastStartId)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         intent?.getStringExtra(EXTRA_CANCEL)?.let { cancel(it); return START_NOT_STICKY }
         intent?.getStringExtra(EXTRA_ID)?.let {
             val key = if (intent.getBooleanExtra(EXTRA_DOWNLOAD, false)) DL + it else it
-            synchronized(queued) { if (!queued.add(key)) return START_NOT_STICKY }
-            pending.incrementAndGet()
+            synchronized(queued) {
+                if (!queued.add(key)) return START_NOT_STICKY
+                pending.incrementAndGet()
+            }
             queue.trySend(key)
         }
         return START_NOT_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.info("Tempo limite do serviço em segundo plano atingido; encerrando.")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
     }
 
     private val queued = HashSet<String>()
@@ -241,14 +252,18 @@ class SeparationService : Service() {
         private const val MODEL = "htdemucs.onnx"
 
         fun enqueue(ctx: Context, songId: String) {
-            ctx.startForegroundService(Intent(ctx, SeparationService::class.java).putExtra(EXTRA_ID, songId))
+            runCatching {
+                ctx.startForegroundService(Intent(ctx, SeparationService::class.java).putExtra(EXTRA_ID, songId))
+            }.onFailure { Log.error("Não foi possível iniciar o serviço para $songId", it) }
         }
 
         /** Downloads a song from the PC library. */
         fun download(ctx: Context, songId: String) {
-            ctx.startForegroundService(
-                Intent(ctx, SeparationService::class.java).putExtra(EXTRA_ID, songId).putExtra(EXTRA_DOWNLOAD, true),
-            )
+            runCatching {
+                ctx.startForegroundService(
+                    Intent(ctx, SeparationService::class.java).putExtra(EXTRA_ID, songId).putExtra(EXTRA_DOWNLOAD, true),
+                )
+            }.onFailure { Log.error("Não foi possível iniciar download em segundo plano para $songId", it) }
         }
     }
 }
