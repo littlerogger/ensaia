@@ -165,7 +165,7 @@ fun MiniToggle(label: String, on: Boolean, onColor: Color, onClick: () -> Unit) 
     ) { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (on) Color(0xFF101214) else Color(0xFFB5BAC1)) }
 }
 
-/** Thin horizontal slider with a round thumb. [value] is 0..1. */
+/** Thin horizontal slider with a round thumb. [value] is 0..1. Double-click resets when [defaultValue] is given. */
 @Composable
 fun ThinSlider(
     value: Float,
@@ -175,15 +175,29 @@ fun ThinSlider(
     onFinish: () -> Unit = {},
     dim: Boolean = false,
     thumb: Dp = 6.dp,
+    defaultValue: Float? = null,
 ) {
     val change by rememberUpdatedState(onChange)
     val finish by rememberUpdatedState(onFinish)
+    val resetTo by rememberUpdatedState(defaultValue)
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
     Canvas(
-        modifier.height(22.dp).pointerInput(Unit) {
+        modifier.height(22.dp).hoverable(hover).pointerInput(Unit) {
+            var lastClick = 0L
             awaitEachGesture {
                 val pad = thumb.toPx()
                 fun at(x: Float) = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
                 val down = awaitFirstDown()
+                val now = System.currentTimeMillis()
+                val def = resetTo
+                if (def != null && now - lastClick < 350) {
+                    change(def)
+                    finish()
+                    lastClick = 0
+                    return@awaitEachGesture
+                }
+                lastClick = now
                 change(at(down.position.x))
                 drag(down.id) { it.consume(); change(at(it.position.x)) }
                 finish()
@@ -196,7 +210,7 @@ fun ThinSlider(
         val w = 3.dp.toPx()
         drawLine(Track, Offset(pad, y), Offset(size.width - pad, y), w, StrokeCap.Round)
         drawLine(if (dim) Color(0xFF5A5F66) else color, Offset(pad, y), Offset(x, y), w, StrokeCap.Round)
-        drawCircle(if (dim) Color(0xFF6B7078) else Color.White, pad, Offset(x, y))
+        drawCircle(if (dim) Color(0xFF6B7078) else Color.White, if (hovered) pad * 1.18f else pad, Offset(x, y))
     }
 }
 
@@ -238,15 +252,21 @@ fun PanKnob(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** Vertical level meter, [level] 0..1 (peak). */
+/** Vertical level meter reading [levelProvider] inside draw phase to avoid recompositions. */
 @Composable
-fun LevelMeter(level: Float, color: Color, modifier: Modifier = Modifier) {
+fun LevelMeter(levelProvider: () -> Float, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.width(4.dp)) {
         val r = CornerRadius(size.width / 2)
         drawRoundRect(Color(0xFF2A2D31), cornerRadius = r)
-        val lv = kotlin.math.sqrt(level.coerceIn(0f, 1f))
+        val lv = kotlin.math.sqrt(levelProvider().coerceIn(0f, 1f))
         if (lv > 0.01f) drawRoundRect(color, Offset(0f, size.height * (1 - lv)), Size(size.width, size.height * lv), r)
     }
+}
+
+/** Vertical level meter, [level] 0..1 (peak). */
+@Composable
+fun LevelMeter(level: Float, color: Color, modifier: Modifier = Modifier) {
+    LevelMeter({ level }, color, modifier)
 }
 
 @Composable

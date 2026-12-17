@@ -160,7 +160,7 @@ object Beats {
         }
     }
 
-    private fun fft(re: FloatArray, im: FloatArray) {
+    internal fun fft(re: FloatArray, im: FloatArray) {
         val n = re.size
         var j = 0
         for (i in 1 until n) {

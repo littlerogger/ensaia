@@ -22,6 +22,7 @@ data class Song(
     val bpm: Float = 0f,
     /** Separation preset asked for this song (max, balanced, fast); empty uses the one in Settings. */
     val quality: String = "",
+    val key: String = "",
 )
 
 /** Song library: one folder per song with meta.json, the stems as FLAC and an optional cover.jpg. */
@@ -41,7 +42,9 @@ object Library {
 
     fun load() {
         _songs.value = (Paths.songs.listFiles() ?: emptyArray()).mapNotNull { d ->
-            runCatching { parse(JSONObject(File(d, "meta.json").readText())) }.getOrNull()
+            runCatching { parse(JSONObject(File(d, "meta.json").readText())) }.getOrNull()?.let { s ->
+                if (s.key.isEmpty()) Keys.load(d)?.let { s.copy(key = it.name) } ?: s else s
+            }
         }.map { s ->
             // A song that was processing when the app closed goes back to the queue.
             if (s.status == "processing") s.copy(status = "queued") else s
@@ -54,7 +57,7 @@ object Library {
             j.getString("id"), j.getString("title"), j.optLong("durationMs"),
             j.getString("status"), j.optString("error").ifEmpty { null }, j.optLong("createdAt"),
             j.optString("artist"), j.optString("url").ifEmpty { null }, stems, j.optDouble("bpm", 0.0).toFloat(),
-            j.optString("quality"),
+            j.optString("quality"), j.optString("key"),
         )
     }
 
@@ -62,7 +65,7 @@ object Library {
         JSONObject().put("id", song.id).put("title", song.title).put("durationMs", song.durationMs)
             .put("status", song.status).put("error", song.error ?: "").put("createdAt", song.createdAt)
             .put("artist", song.artist).put("url", song.url ?: "").put("stems", JSONArray(song.stems))
-            .put("bpm", song.bpm.toDouble()).put("quality", song.quality)
+            .put("bpm", song.bpm.toDouble()).put("quality", song.quality).put("key", song.key)
 
     @Synchronized
     fun save(song: Song) {

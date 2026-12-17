@@ -91,10 +91,64 @@ object Support {
 
 /** Looks for a newer release on GitHub once per start. Nothing about the user is sent. */
 object Updates {
-    data class Release(val version: String, val url: String)
+    /** [exe] is the direct download of the Windows installer, when the release has one. */
+    data class Release(val version: String, val url: String, val exe: String? = null)
 
-    /** Set when GitHub has a newer version than this one. */
+    /** Set when GitHub has a newer version with a Windows installer than this one. */
     val available = mutableStateOf<Release?>(null)
+    /** Download progress (0..1) while the installer is downloading, else null. */
+    val downloading = mutableStateOf<Float?>(null)
+    val error = mutableStateOf<String?>(null)
+
+    fun install(r: Release) {
+        val exeUrl = r.exe ?: return AppInfo.open(r.url)
+        if (downloading.value != null) return
+        error.value = null
+        downloading.value = 0f
+        thread(name = "update-download", isDaemon = true) {
+            val dir = File(Paths.cache, "update").apply { deleteRecursively(); mkdirs() }
+            val dst = File(dir, "Ensaia-Setup-${r.version}.exe")
+            val ok = runCatching {
+                val c = URI(exeUrl).toURL().openConnection() as HttpURLConnection
+                c.instanceFollowRedirects = true
+                c.connectTimeout = 15000
+                c.readTimeout = 30000
+                c.setRequestProperty("User-Agent", "Ensaia")
+                try {
+                    if (c.responseCode != 200) error("HTTP ${c.responseCode}")
+                    val total = c.contentLengthLong.coerceAtLeast(1)
+                    var got = 0L
+                    var lastPct = -1
+                    val buf = ByteArray(1 shl 16)
+                    dst.outputStream().use { out ->
+                        c.inputStream.use { input ->
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                got += n
+                                val f = (got.toFloat() / total).coerceAtMost(1f)
+                                val pct = (f * 100).toInt()
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    java.awt.EventQueue.invokeLater { downloading.value = f }
+                                }
+                            }
+                        }
+                    }
+                } finally { c.disconnect() }
+                Playback.save()
+                ProcessBuilder(dst.path).start()
+            }.onFailure { Log.error("Falha ao baixar a atualização ${r.version}", it) }.isSuccess
+            java.awt.EventQueue.invokeLater {
+                downloading.value = null
+                if (!ok) {
+                    error.value = tr("Não foi possível baixar a atualização. Abrindo a página de download.")
+                    AppInfo.open(r.url)
+                }
+            }
+        }
+    }
 
     fun check() {
         if (AppInfo.version == "dev") return
@@ -107,7 +161,15 @@ object Updates {
                 c.setRequestProperty("User-Agent", "Ensaia")
                 val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
                 val tag = j.getString("tag_name").removePrefix("v")
-                if (newer(tag, AppInfo.version)) available.value = Release(tag, j.getString("html_url"))
+                val assets = j.optJSONArray("assets")
+                val exe = assets?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+                    ?.firstOrNull { it.optString("name").endsWith(".exe", ignoreCase = true) }
+                    ?.optString("browser_download_url")
+                    ?.ifEmpty { null }
+                if (newer(tag, AppInfo.version) && exe != null) {
+                    val rel = Release(tag, j.getString("html_url"), exe)
+                    java.awt.EventQueue.invokeLater { available.value = rel }
+                }
             }.onFailure { Log.info("Não foi possível procurar atualizações: ${it.message}") }
         }
     }

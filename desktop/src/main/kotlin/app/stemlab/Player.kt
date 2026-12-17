@@ -35,6 +35,20 @@ class MixParams(val stems: List<String>) {
         modeMuted[i] = false
         muted[i] = on
     }
+
+    fun resetMix(mode: PlayMode = PlayMode.ALL) {
+        gains.fill(1f)
+        pans.fill(0f)
+        muted.fill(false)
+        solo.fill(false)
+        applyMode(mode)
+    }
+
+    fun isMixModified(mode: PlayMode = PlayMode.ALL): Boolean =
+        gains.any { kotlin.math.abs(it - 1f) > 0.005f } ||
+            pans.any { kotlin.math.abs(it) > 0.005f } ||
+            solo.any { it } ||
+            muted.any { it }
     @Volatile var master = 1f
     @Volatile var speed = 1f
     @Volatile var semitones = 0
@@ -219,6 +233,14 @@ class PlayerEngine(val song: Song, private val outputName: String?) {
     @Volatile var countBeat = 0
         private set
     @Volatile private var countPending = false
+
+    fun currentBeatInBar(frame: Long = position): Int {
+        if (countBeat > 0) return countBeat
+        val b = grid?.beats ?: return 0
+        if (b.isEmpty()) return 0
+        val idx = b.binarySearch(frame).let { if (it < 0) -it - 2 else it }
+        return if (idx >= 0) (idx % 4) + 1 else 0
+    }
 
     fun play() {
         if (!playing) countPending = countIn > 0 && grid != null

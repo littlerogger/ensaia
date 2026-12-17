@@ -1,6 +1,8 @@
 package app.stemlab
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +54,23 @@ object Prefs {
         set(v) { json.put("lastPos", v); write() }
 }
 
+/** Live playback clock shared across Player, Stage Mode and TransportBar without full-tree recompositions. */
+object PlaybackClock {
+    var pos by mutableLongStateOf(0L)
+    var playing by mutableStateOf(false)
+    var levels by mutableStateOf(FloatArray(0))
+    var countBeat by mutableIntStateOf(0)
+    var beatInBar by mutableIntStateOf(0)
+
+    fun reset(stemCount: Int = 0, startAt: Long = 0L) {
+        pos = startAt
+        playing = false
+        levels = FloatArray(stemCount)
+        countBeat = 0
+        beatInBar = 0
+    }
+}
+
 /** What is loaded in the player, shared by every screen. */
 object Playback {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -59,6 +78,8 @@ object Playback {
     var engine by mutableStateOf<PlayerEngine?>(null)
         private set
     var song by mutableStateOf<Song?>(null)
+        private set
+    var songKey by mutableStateOf<MusicKey?>(null)
         private set
 
     /** Non-null while the stems of a song are being prepared: (title, fraction). */
@@ -72,17 +93,29 @@ object Playback {
     /** Bumped whenever the mixer settings change from outside the player screen. */
     var revision by mutableStateOf(0)
 
-    fun open(id: String, queue: List<String> = emptyList(), queueName: String = "", startAt: Long = 0, play: Boolean? = null) {
+    fun open(
+        id: String,
+        queue: List<String> = emptyList(),
+        queueName: String = "",
+        startAt: Long = 0,
+        play: Boolean? = null,
+        onReady: () -> Unit = {},
+    ) {
         val s = Library.get(id)?.takeIf { it.status == "done" && it.stems.isNotEmpty() } ?: return
         scope.launch {
             close()
             loading = s.title to 0f
+            var detectedKey: MusicKey? = null
             val e = try {
                 withContext(Dispatchers.IO) {
                     StemCache.prepare(s) { f -> scope.launch { loading = s.title to f } }
-                    // Songs that came without a beat grid get one now.
+                    // Songs that came without a beat grid or key get them now.
                     val grid = Beats.load(Library.dir(s.id)) ?: runCatching { Beats.analyze(s) }.getOrNull()?.also { g ->
                         Library.get(s.id)?.let { Library.save(it.copy(bpm = g.bpm)) }
+                    }
+                    detectedKey = Keys.load(Library.dir(s.id)) ?: runCatching { Keys.analyze(s) }.getOrNull()
+                    detectedKey?.let { k ->
+                        Library.get(s.id)?.takeIf { it.key != k.name }?.let { Library.save(it.copy(key = k.name)) }
                     }
                     PlayerEngine(s, Prefs.output).also { e ->
                         SongSettings.load(Library.dir(s.id), e)
@@ -98,10 +131,13 @@ object Playback {
             }
             this@Playback.queue = queue
             this@Playback.queueName = queueName
-            song = s
+            song = Library.get(s.id) ?: s
+            songKey = detectedKey
+            PlaybackClock.reset(s.stems.size, startAt)
             engine = e
             loading = null
             Prefs.lastId = s.id
+            onReady()
             if (play ?: Prefs.autoPlay) e.play()
         }
     }
@@ -111,6 +147,8 @@ object Playback {
         save()
         engine = null
         song = null
+        songKey = null
+        PlaybackClock.reset()
         Thread { e.release() }.start()
     }
 

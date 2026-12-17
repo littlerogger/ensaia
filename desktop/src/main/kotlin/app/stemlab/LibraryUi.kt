@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -45,15 +47,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.roundToInt
+
+val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "wav", "flac", "ogg", "opus", "aac", "webm", "mp4", "wma")
+
+fun isAudioFile(f: File): Boolean = f.isFile && f.extension.lowercase() in AUDIO_EXTENSIONS
+
+private enum class SortCol { TITLE, KEY, BPM, STEMS, DURATION, ADDED }
 
 private fun dateFmt() = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, I18n.locale)
 
@@ -61,7 +69,7 @@ private fun dateFmt() = java.text.DateFormat.getDateInstance(java.text.DateForma
 fun pickAndImport() {
     val d = FileDialog(null as Frame?, tr("Adicionar músicas"), FileDialog.LOAD)
     d.isMultipleMode = true
-    d.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("mp3", "m4a", "wav", "flac", "ogg", "opus", "aac", "webm", "mp4", "wma") }
+    d.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in AUDIO_EXTENSIONS }
     d.isVisible = true
     d.files.forEach { f -> Worker.enqueue(Library.import(f).id) }
     if (d.files.isNotEmpty()) Nav.screen = Screen.Queue
@@ -72,9 +80,45 @@ fun LibraryScreen() {
     val songs by Library.songs.collectAsState()
     val progress by Library.progress.collectAsState()
     var filter by remember { mutableStateOf("") }
+    var sortCol by remember { mutableStateOf(SortCol.ADDED) }
+    var sortAsc by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Song?>(null) }
-    val shown = songs.filter {
-        filter.isBlank() || it.title.contains(filter, true) || it.artist.contains(filter, true)
+
+    val filtered = songs.filter {
+        filter.isBlank() || it.title.contains(filter, true) || it.artist.contains(filter, true) || it.key.contains(filter, true)
+    }
+    val shown = remember(filtered, sortCol, sortAsc) {
+        val cmp: Comparator<Song> = when (sortCol) {
+            SortCol.TITLE -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+            SortCol.KEY -> Comparator { a, b ->
+                when {
+                    a.key.isEmpty() && b.key.isEmpty() -> 0
+                    a.key.isEmpty() -> 1
+                    b.key.isEmpty() -> -1
+                    else -> a.key.compareTo(b.key, ignoreCase = true)
+                }
+            }
+            SortCol.BPM -> Comparator { a, b ->
+                when {
+                    a.bpm <= 0f && b.bpm <= 0f -> 0
+                    a.bpm <= 0f -> 1
+                    b.bpm <= 0f -> -1
+                    else -> a.bpm.compareTo(b.bpm)
+                }
+            }
+            SortCol.STEMS -> compareBy { it.stems.size }
+            SortCol.DURATION -> compareBy { it.durationMs }
+            SortCol.ADDED -> compareBy { it.createdAt }
+        }
+        val ordered = filtered.sortedWith(cmp)
+        if (sortAsc) ordered else ordered.reversed()
+    }
+
+    fun toggleSort(col: SortCol) {
+        if (sortCol == col) sortAsc = !sortAsc else {
+            sortCol = col
+            sortAsc = col == SortCol.TITLE || col == SortCol.KEY
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -90,12 +134,13 @@ fun LibraryScreen() {
                 Spacer(Modifier.width(8.dp))
                 Pill(tr("Buscar música"), { Nav.screen = Screen.Search }, icon = Icons.Rounded.Search, primary = true)
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(tr("Título"), Modifier.weight(1f), fontSize = 12.sp, color = Muted)
-                Text("BPM", Modifier.width(70.dp), fontSize = 12.sp, color = Muted)
-                Text(tr("Faixas"), Modifier.width(70.dp), fontSize = 12.sp, color = Muted)
-                Text(tr("Duração"), Modifier.width(80.dp), fontSize = 12.sp, color = Muted)
-                Text(tr("Adicionada"), Modifier.width(100.dp), fontSize = 12.sp, color = Muted)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                SortHeader(tr("Título"), SortCol.TITLE, sortCol, sortAsc, Modifier.weight(1f), TextAlign.Start) { toggleSort(SortCol.TITLE) }
+                SortHeader(tr("Tom"), SortCol.KEY, sortCol, sortAsc, Modifier.width(64.dp), TextAlign.End) { toggleSort(SortCol.KEY) }
+                SortHeader("BPM", SortCol.BPM, sortCol, sortAsc, Modifier.width(70.dp), TextAlign.End) { toggleSort(SortCol.BPM) }
+                SortHeader(tr("Faixas"), SortCol.STEMS, sortCol, sortAsc, Modifier.width(70.dp), TextAlign.End) { toggleSort(SortCol.STEMS) }
+                SortHeader(tr("Duração"), SortCol.DURATION, sortCol, sortAsc, Modifier.width(80.dp), TextAlign.End) { toggleSort(SortCol.DURATION) }
+                SortHeader(tr("Adicionada"), SortCol.ADDED, sortCol, sortAsc, Modifier.width(100.dp), TextAlign.End) { toggleSort(SortCol.ADDED) }
                 Spacer(Modifier.width(40.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
@@ -164,10 +209,12 @@ private fun SongRow(s: Song, progress: Pair<String, Float>?, onDelete: () -> Uni
                 }
             }
         }
-        Text(if (s.bpm > 0) "${s.bpm.roundToInt()}" else "–", Modifier.width(70.dp), fontSize = 13.sp, color = Muted)
-        Text(if (s.stems.isNotEmpty()) "${s.stems.size}" else "–", Modifier.width(70.dp), fontSize = 13.sp, color = Muted)
-        Text(if (s.durationMs > 0) fmtSec(s.durationMs / 1000) else "–", Modifier.width(80.dp), fontSize = 13.sp, color = Muted)
-        Text(dateFmt().format(Date(s.createdAt)), Modifier.width(100.dp), fontSize = 13.sp, color = Muted)
+        Text(s.key.ifEmpty { "–" }, Modifier.width(64.dp), fontSize = 13.sp, color = if (s.key.isNotEmpty()) Color(0xFFB8C0C8) else Muted, textAlign = TextAlign.End)
+        Text(if (s.bpm > 0) "${s.bpm.roundToInt()}" else "–", Modifier.width(70.dp), fontSize = 13.sp, color = Muted, textAlign = TextAlign.End)
+        Text(if (s.stems.isNotEmpty()) "${s.stems.size}" else "–", Modifier.width(70.dp), fontSize = 13.sp, color = Muted, textAlign = TextAlign.End)
+        Text(if (s.durationMs > 0) fmtSec(s.durationMs / 1000) else "–", Modifier.width(80.dp), fontSize = 13.sp, color = Muted, textAlign = TextAlign.End)
+        Text(dateFmt().format(Date(s.createdAt)), Modifier.width(100.dp), fontSize = 13.sp, color = Muted, textAlign = TextAlign.End)
+        Spacer(Modifier.width(8.dp))
         Box {
             Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).clickable { menu = true }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.MoreVert, tr("Opções"), tint = Muted)
@@ -178,13 +225,45 @@ private fun SongRow(s: Song, progress: Pair<String, Float>?, onDelete: () -> Uni
 }
 
 @Composable
+private fun SortHeader(
+    label: String,
+    col: SortCol,
+    current: SortCol,
+    asc: Boolean,
+    modifier: Modifier,
+    align: TextAlign,
+    onClick: () -> Unit,
+) {
+    val active = col == current
+    val arrow = if (active) (if (asc) " ↑" else " ↓") else ""
+    Text(
+        label + arrow,
+        modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 4.dp),
+        fontSize = 12.sp,
+        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (active) Accent else Muted,
+        textAlign = align,
+        maxLines = 1,
+    )
+}
+
+@Composable
 fun SongMenu(s: Song, open: Boolean, onClose: () -> Unit, onDelete: () -> Unit) {
     var pickSetlist by remember { mutableStateOf(false) }
     DropdownMenu(open, onClose, Modifier.background(Surface)) {
         if (s.status == "done") {
             DropdownMenuItem({ Text(tr("Tocar")) }, { onClose(); Playback.open(s.id, play = true) }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) })
             DropdownMenuItem({ Text(tr("Adicionar à setlist")) }, { onClose(); pickSetlist = true }, leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, null) })
+            DropdownMenuItem({ Text(tr("Exportar")) }, {
+                onClose()
+                if (Playback.song?.id == s.id) Nav.export = true
+                else Playback.open(s.id, play = false) { Nav.export = true }
+            }, leadingIcon = { Icon(Icons.Rounded.FileDownload, null) })
         }
+        DropdownMenuItem({ Text(tr("Abrir pasta")) }, {
+            onClose()
+            runCatching { java.awt.Desktop.getDesktop().open(Library.dir(s.id)) }
+        }, leadingIcon = { Icon(Icons.Rounded.FolderOpen, null) })
         if (s.status == "error" || s.status == "done") {
             DropdownMenuItem({ Text(if (s.status == "error") tr("Tentar de novo") else tr("Separar de novo")) }, {
                 onClose()

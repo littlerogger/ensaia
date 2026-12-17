@@ -1,6 +1,7 @@
 package app.stemlab
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +24,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -34,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +55,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.awt.datatransfer.DataFlavor
+import java.awt.dnd.DnDConstants
+import java.awt.dnd.DropTarget
+import java.awt.dnd.DropTargetAdapter
+import java.awt.dnd.DropTargetDragEvent
+import java.awt.dnd.DropTargetDropEvent
+import java.awt.dnd.DropTargetEvent
+import java.io.File
+import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 
 enum class Screen(private val pt: String, val icon: ImageVector) {
     Player(tk("Tocando"), Icons.Rounded.Tune),
@@ -165,15 +181,57 @@ fun main(args: Array<String>) {
             onPreviewKeyEvent = { handleKey(it) },
         ) {
             window.minimumSize = java.awt.Dimension(1100, 680)
-            androidx.compose.runtime.LaunchedEffect(Unit) { DarkTitleBar.apply(window) }
-            androidx.compose.runtime.LaunchedEffect(visible) { if (visible) { window.toFront(); DarkTitleBar.apply(window) } }
-            // Stage mode takes the whole screen; leaving it restores the window.
-            androidx.compose.runtime.LaunchedEffect(Nav.stage) {
-                state.placement = if (Nav.stage) androidx.compose.ui.window.WindowPlacement.Fullscreen
-                else androidx.compose.ui.window.WindowPlacement.Floating
+            var preStagePlacement by remember { mutableStateOf(WindowPlacement.Floating) }
+            var draggingFiles by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                DarkTitleBar.apply(window)
+                DropTarget(window, DnDConstants.ACTION_COPY, object : DropTargetAdapter() {
+                    private fun canAccept(dtde: DropTargetDragEvent) =
+                        runCatching { dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor) }.getOrDefault(false)
+
+                    override fun dragEnter(dtde: DropTargetDragEvent) {
+                        if (canAccept(dtde)) { dtde.acceptDrag(DnDConstants.ACTION_COPY); draggingFiles = true }
+                        else dtde.rejectDrag()
+                    }
+
+                    override fun dragOver(dtde: DropTargetDragEvent) {
+                        if (canAccept(dtde)) dtde.acceptDrag(DnDConstants.ACTION_COPY) else dtde.rejectDrag()
+                    }
+
+                    override fun dragExit(dte: DropTargetEvent) { draggingFiles = false }
+
+                    override fun drop(dtde: DropTargetDropEvent) {
+                        draggingFiles = false
+                        val files = runCatching {
+                            if (!dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return@runCatching emptyList()
+                            dtde.acceptDrop(DnDConstants.ACTION_COPY)
+                            val raw = (dtde.transferable.getTransferData(DataFlavor.javaFileListFlavor) as? List<*>)
+                                ?.filterIsInstance<File>() ?: emptyList()
+                            raw.flatMap { f -> if (f.isDirectory) (f.listFiles()?.toList() ?: emptyList()) else listOf(f) }
+                                .filter { isAudioFile(it) }
+                        }.getOrDefault(emptyList())
+                        dtde.dropComplete(files.isNotEmpty())
+                        if (files.isNotEmpty()) {
+                            thread(name = "drop-import", isDaemon = true) {
+                                files.forEach { Worker.enqueue(Library.import(it).id) }
+                            }
+                            Nav.screen = Screen.Queue
+                        }
+                    }
+                }, true)
+            }
+            LaunchedEffect(visible) { if (visible) { window.toFront(); DarkTitleBar.apply(window) } }
+            // Stage mode takes the whole screen; leaving it restores the previous placement (Floating or Maximized).
+            LaunchedEffect(Nav.stage) {
+                if (Nav.stage) {
+                    if (state.placement != WindowPlacement.Fullscreen) preStagePlacement = state.placement
+                    state.placement = WindowPlacement.Fullscreen
+                } else if (state.placement == WindowPlacement.Fullscreen) {
+                    state.placement = preStagePlacement
+                }
             }
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Surface)) {
-                androidx.compose.material3.Surface(color = Bg, contentColor = Color.White) { App() }
+                androidx.compose.material3.Surface(color = Bg, contentColor = Color.White) { App(draggingFiles) }
             }
         }
     }
@@ -211,11 +269,24 @@ private fun handleKey(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
         Key.DirectionRight -> { eng.seek(eng.position + SAMPLE_RATE * 5L); return true }
         Key.Home -> { eng.seek(0); return true }
         Key.M -> if (!e.isCtrlPressed) { eng.metroOn = !eng.metroOn; Playback.revision++; return true }
+        Key.Zero -> if (!e.isCtrlPressed) {
+            eng.params.muted.fill(false)
+            eng.params.modeMuted.fill(false)
+            eng.params.solo.fill(false)
+            Playback.revision++
+            Playback.save()
+            return true
+        }
         else -> {
             val n = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).indexOf(e.key)
             if (n >= 0 && n < eng.params.stems.size) {
-                eng.params.setMuted(n, !eng.params.isMuted(n))
+                if (e.isShiftPressed) {
+                    eng.params.solo[n] = !eng.params.solo[n]
+                } else {
+                    eng.params.setMuted(n, !eng.params.isMuted(n))
+                }
                 Playback.revision++
+                Playback.save()
                 return true
             }
         }
@@ -227,9 +298,35 @@ private fun handleKey(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
 object FocusState { @Volatile var typing = false }
 
 @Composable
-fun App() {
+fun App(draggingFiles: Boolean = false) {
     val loading = Playback.loading
     LaunchedEffect(Playback.engine) { if (Playback.engine != null) Nav.screen = Screen.Player }
+    LaunchedEffect(Playback.engine) {
+        val e = Playback.engine ?: return@LaunchedEffect
+        var lastSave = System.currentTimeMillis()
+        while (true) {
+            withFrameNanos { }
+            val p = e.position
+            val pl = e.playing
+            val cb = e.countBeat
+            val bib = e.currentBeatInBar(p)
+            if (PlaybackClock.pos != p) PlaybackClock.pos = p
+            if (PlaybackClock.playing != pl) PlaybackClock.playing = pl
+            if (PlaybackClock.countBeat != cb) PlaybackClock.countBeat = cb
+            if (PlaybackClock.beatInBar != bib) PlaybackClock.beatInBar = bib
+            if (pl || PlaybackClock.levels.any { it > 0.001f }) {
+                PlaybackClock.levels = e.levels.copyOf()
+            }
+            if (e.ended) {
+                e.ended = false
+                if (Playback.nextId() != null) Playback.skip(true)
+            }
+            if (pl && System.currentTimeMillis() - lastSave > 5000) {
+                Playback.save()
+                lastSave = System.currentTimeMillis()
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             UpdateBanner()
@@ -263,9 +360,23 @@ fun App() {
                 ) {
                     Text(tr("Abrindo %s", loading.first), fontSize = 16.sp)
                     Spacer(Modifier.height(12.dp))
-                    androidx.compose.material3.LinearProgressIndicator(
+                    LinearProgressIndicator(
                         progress = { loading.second }, modifier = Modifier.width(260.dp), color = Accent, trackColor = Panel,
                     )
+                }
+            }
+        }
+        if (draggingFiles) {
+            Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(Surface)
+                        .border(2.dp, Accent, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 42.dp, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(Icons.Rounded.UploadFile, null, Modifier.size(44.dp), tint = Accent)
+                    Spacer(Modifier.height(12.dp))
+                    Text(tr("Solte os arquivos de áudio aqui para separar"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -278,7 +389,7 @@ private fun NavRail() {
     val songs by Library.songs.collectAsState()
     val pending = songs.count { it.status == "queued" || it.status == "processing" }
     Column(
-        Modifier.width(76.dp).fillMaxHeight().background(Rail).padding(vertical = 14.dp),
+        Modifier.width(88.dp).fillMaxHeight().background(Rail).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -291,7 +402,7 @@ private fun NavRail() {
             if (s == Screen.Settings) Spacer(Modifier.weight(1f))
             val selected = Nav.screen == s
             Column(
-                Modifier.width(64.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Panel else Color.Transparent)
+                Modifier.width(76.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Panel else Color.Transparent)
                     .clickable { Nav.screen = s; if (s == Screen.Setlists) Nav.setlistId = null; if (s == Screen.Search) Nav.album = null }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -306,9 +417,8 @@ private fun NavRail() {
                     }
                 }
                 Spacer(Modifier.height(3.dp))
-                // Long labels ("Configurações") get a smaller size and may use the rail's margin instead of being cut.
                 Text(
-                    s.label, Modifier.wrapContentWidth(unbounded = true), fontSize = if (s.label.length > 10) 8.5.sp else 10.sp,
+                    s.label, Modifier.wrapContentWidth(unbounded = true), fontSize = if (s.label.length > 11) 9.5.sp else 10.5.sp,
                     color = if (selected) Color.White else Muted, maxLines = 1, softWrap = false,
                 )
             }
@@ -317,18 +427,24 @@ private fun NavRail() {
     }
 }
 
-/** Thin bar shown when GitHub has a newer version; it can be hidden until the next start. */
+/** Thin bar shown when GitHub has a newer version; downloads and runs the installer directly inside the app. */
 @Composable
 private fun UpdateBanner() {
     val release = Updates.available.value ?: return
+    val dl = Updates.downloading.value
     Row(
         Modifier.fillMaxWidth().background(AccentDim).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(tr("Nova versão do Ensaia disponível: %s", release.version), Modifier.weight(1f), fontSize = 13.sp)
-        Pill(tr("Baixar"), { AppInfo.open(release.url) }, primary = true)
-        Spacer(Modifier.width(8.dp))
-        Pill(tr("Agora não"), { Updates.available.value = null })
+        if (dl != null) {
+            Text(tr("Baixando a versão %s (%d%%)...", release.version, (dl * 100).roundToInt()), Modifier.weight(1f), fontSize = 13.sp)
+            LinearProgressIndicator(progress = { dl }, modifier = Modifier.width(180.dp), color = Accent, trackColor = Panel)
+        } else {
+            Text(tr("Nova versão do Ensaia disponível: %s", release.version), Modifier.weight(1f), fontSize = 13.sp)
+            Pill(tr("Atualizar"), { Updates.install(release) }, primary = true)
+            Spacer(Modifier.width(8.dp))
+            Pill(tr("Agora não"), { Updates.available.value = null })
+        }
     }
 }
 

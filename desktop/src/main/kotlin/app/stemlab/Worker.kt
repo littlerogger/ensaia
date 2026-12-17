@@ -65,8 +65,9 @@ object Worker {
             val frames = StemCache.pcm(id, stems.first()).length() / 4
             report(id, tr("Analisando batidas"), 0f)
             val bpm = runCatching { Beats.analyze(song).bpm }.getOrDefault(0f)
+            val key = runCatching { Keys.analyze(song).name }.getOrDefault("")
             source.delete()
-            Library.save(song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, bpm = bpm, error = null))
+            Library.save(song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, bpm = bpm, key = key, error = null))
         } catch (t: Throwable) {
             Log.error("Falha ao processar \"${song.title}\" ($id)", t)
             if (Library.get(id) != null) Library.save(song.copy(status = "error", error = t.message ?: t.javaClass.simpleName))
