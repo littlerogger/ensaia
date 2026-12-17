@@ -40,10 +40,11 @@ object AudioSession {
         }
     }
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        // A call or another music app stops the song. Short sounds such as notifications only
+        // "duck" (Android lowers the volume for a moment), so the rehearsal keeps going.
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Playback.engine?.pause()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Playback.engine?.pause()
         }
     }
 
@@ -60,6 +61,7 @@ object AudioSession {
                     .build()
             )
             .setOnAudioFocusChangeListener(focusListener)
+            .setWillPauseWhenDucked(false)
             .build()
     }
 

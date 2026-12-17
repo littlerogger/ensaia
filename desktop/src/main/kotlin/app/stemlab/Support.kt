@@ -138,7 +138,9 @@ object Updates {
                     }
                 } finally { c.disconnect() }
                 Playback.save()
-                ProcessBuilder(dst.path).start()
+                // Started through "cmd /c start" so the installer is not a child of Ensaia: the installer
+                // closes Ensaia with "taskkill /T", which would otherwise close the installer too.
+                ProcessBuilder("cmd.exe", "/c", "start", "\"\"", dst.path).start()
             }.onFailure { Log.error("Falha ao baixar a atualização ${r.version}", it) }.isSuccess
             java.awt.EventQueue.invokeLater {
                 downloading.value = null

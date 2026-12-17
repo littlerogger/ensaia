@@ -3,13 +3,11 @@ package app.stemlab
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
-import ai.onnxruntime.providers.NNAPIFlags
 import java.io.Closeable
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.EnumSet
 
 /**
  * Runs HT-Demucs (ONNX, 4 stems) over a raw PCM file in fixed segments,
@@ -18,115 +16,26 @@ import java.util.EnumSet
 class Separator(
     modelPath: String,
     threads: Int = autoProfile().threads,
-    xnnpack: Boolean = false,
     affinity: String? = autoProfile().affinity,
-    backend: String = if (xnnpack) BACKEND_XNNPACK else BACKEND_CPU,
-    allowFallback: Boolean = true,
 ) : Closeable {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession
-    val activeBackend: String
 
     init {
-        val (s, used) = createSession(modelPath, threads, affinity, backend, allowFallback)
-        session = s
-        activeBackend = used
-    }
-
-    private fun createSession(
-        modelPath: String,
-        threads: Int,
-        affinity: String?,
-        requested: String,
-        allowFallback: Boolean,
-    ): Pair<OrtSession, String> {
         cleanupLegacyCache(modelPath)
-
-        fun build(path: String, backend: String, useAffinity: String?): OrtSession {
-            return OrtSession.SessionOptions().use { opts ->
-                opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-                opts.addConfigEntry("session.set_denormal_as_zero", "1")
-                when (backend) {
-                    BACKEND_NNAPI -> {
-                        opts.addNnapi(EnumSet.of(NNAPIFlags.USE_FP16))
-                        opts.setIntraOpNumThreads(threads)
-                        if (useAffinity != null) opts.addConfigEntry("session.intra_op_thread_affinities", useAffinity)
-                    }
-                    BACKEND_XNNPACK -> {
-                        opts.addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
-                        opts.addConfigEntry("session.intra_op.allow_spinning", "0")
-                        opts.setIntraOpNumThreads(threads)
-                        if (useAffinity != null) opts.addConfigEntry("session.intra_op_thread_affinities", useAffinity)
-                    }
-                    else -> {
-                        opts.setIntraOpNumThreads(threads)
-                        if (useAffinity != null) opts.addConfigEntry("session.intra_op_thread_affinities", useAffinity)
-                    }
-                }
-                env.createSession(path, opts)
-            }
+        fun build(useAffinity: String?): OrtSession = OrtSession.SessionOptions().use { opts ->
+            opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            opts.addConfigEntry("session.set_denormal_as_zero", "1")
+            opts.setIntraOpNumThreads(threads)
+            if (useAffinity != null) opts.addConfigEntry("session.intra_op_thread_affinities", useAffinity)
+            env.createSession(modelPath, opts)
         }
-
-        fun buildSafe(backend: String): OrtSession =
-            runCatching {
-                build(modelPath, backend, affinity)
-            }.getOrElse { err ->
-                if (affinity != null) {
-                    Log.info("Separador: afinidade recusada em $backend (${err.message}), usando $threads threads sem afinidade")
-                    build(modelPath, backend, null)
-                } else {
-                    throw err
-                }
-            }
-
-        // Try the requested backend first; fall back safely to Big-core CPU if NNAPI/XNNPACK fails (unless caller disabled fallback).
-        if (requested != BACKEND_CPU) {
-            runCatching {
-                val s = buildSafe(requested)
-                Log.info("Separador: motor=$requested, $threads threads" + (affinity?.let { " (big cores: $it)" } ?: ""))
-                return s to requested
-            }.onFailure { err ->
-                if (!allowFallback) throw err
-                Log.info("Separador: motor $requested indisponível (${err.message}), voltando para CPU")
-            }
+        session = runCatching { build(affinity) }.getOrElse { err ->
+            if (affinity == null) throw err
+            Log.info("Separador: afinidade recusada (${err.message}), usando $threads threads sem afinidade")
+            build(null)
         }
-
-        val s = buildSafe(BACKEND_CPU)
-        Log.info("Separador: motor=cpu, $threads threads" + (affinity?.let { " (big cores: $it)" } ?: ""))
-        return s to BACKEND_CPU
-    }
-
-    /**
-     * Runs a single 7.8s synthetic stereo chunk and returns elapsed ms, or throws if output is invalid (NaN/silent).
-     * Used by the Settings speed test to validate and rank backends on the user's actual phone.
-     */
-    fun benchmarkOneChunkMs(): Long {
-        val inBuf = ByteBuffer.allocateDirect(2 * N * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
-        for (k in 0 until N) {
-            val v = kotlin.math.sin(k * 0.05).toFloat() * 0.25f
-            inBuf.put(k, v)
-            inBuf.put(N + k, v)
-        }
-        inBuf.rewind()
-        val stems = FloatArray(4 * 2 * N)
-        val t0 = System.nanoTime()
-        OnnxTensor.createTensor(env, inBuf, longArrayOf(1, 2, N.toLong())).use { tensor ->
-            session.run(mapOf("mix" to tensor)).use { result ->
-                (result[0] as OnnxTensor).floatBuffer.get(stems)
-            }
-        }
-        val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
-        var peak = 0f
-        var i = 0
-        while (i < stems.size) {
-            val v = stems[i]
-            if (!v.isFinite()) error("saída inválida (NaN)")
-            val a = if (v < 0f) -v else v
-            if (a > peak) peak = a
-            i += 64
-        }
-        if (peak < 1e-4f) error("saída silenciosa")
-        return elapsedMs
+        Log.info("Separador: $threads threads" + (affinity?.let { " (núcleos rápidos: $it)" } ?: ""))
     }
 
     /**
@@ -241,23 +150,12 @@ class Separator(
     }
 
     data class CpuProfile(val threads: Int, val affinity: String?)
-    data class BenchResult(
-        val backend: String,
-        val ms: Long?,
-        val error: String? = null,
-        val loadMs: Long? = null,
-    )
 
     companion object {
         const val N = 343980
         const val OVERLAP = N / 4
         const val FAST_OVERLAP = N / 10
         const val STRIDE = N - OVERLAP
-
-        const val BACKEND_CPU = "cpu"
-        const val BACKEND_XNNPACK = "xnnpack"
-        const val BACKEND_NNAPI = "nnapi"
-        val ALL_BACKENDS = listOf(BACKEND_CPU, BACKEND_XNNPACK, BACKEND_NNAPI)
 
         fun overlapFor(quality: String) = if (quality == "fast") FAST_OVERLAP else OVERLAP
 
@@ -266,18 +164,6 @@ class Separator(
             for (suffix in listOf(".basic.onnx", ".basic.meta", ".basic.tmp", ".opt", ".opt.meta")) {
                 runCatching { File("$modelPath$suffix").takeIf { it.exists() }?.delete() }
             }
-        }
-
-        fun backendName(b: String): String = when (b) {
-            BACKEND_XNNPACK -> "XNNPACK"
-            BACKEND_NNAPI -> "NNAPI (GPU/NPU)"
-            else -> "CPU"
-        }
-
-        fun backendShortName(b: String): String = when (b) {
-            BACKEND_XNNPACK -> "XNNPACK"
-            BACKEND_NNAPI -> "NNAPI"
-            else -> "CPU"
         }
 
         /**

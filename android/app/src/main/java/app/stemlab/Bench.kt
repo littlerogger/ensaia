@@ -9,7 +9,7 @@ import kotlin.concurrent.thread
 /**
  * Debug-only timing of the separator under different session settings.
  * Started with: am start -n app.stemlab/.MainActivity --es bench "4,0,|5,0,|4,1,"
- * Each entry is threads,xnnpack(0/1),affinity.
+ * Each entry is threads,unused,affinity (the middle field was the old XNNPACK switch).
  */
 object Bench {
     private const val CHUNKS = 4
@@ -32,7 +32,7 @@ object Bench {
                 val f = entry.split(',')
                 val t0 = System.nanoTime()
                 val result = runCatching {
-                    Separator(model.absolutePath, f[0].toInt(), f[1] == "1", f.getOrNull(2)?.ifEmpty { null }).use { sep ->
+                    Separator(model.absolutePath, f[0].toInt(), f.getOrNull(2)?.ifEmpty { null }).use { sep ->
                         val loaded = System.nanoTime()
                         val marks = ArrayList<Long>()
                         marks.add(loaded)

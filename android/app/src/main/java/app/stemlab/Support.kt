@@ -92,12 +92,7 @@ object Support {
         appendLine("Processador: ${Build.SUPPORTED_ABIS.joinToString()} · ${Runtime.getRuntime().availableProcessors()} núcleos · memória máx. ${Runtime.getRuntime().maxMemory() / 1_048_576} MB")
         appendLine("Idioma: ${I18n.lang.code} · separação: ${if (Prefs.usePc(ctx)) "computador" else "celular"} · PC: ${Sync.connected.value ?: "desconectado"}")
         val prof = Separator.autoProfile()
-        val bench = BenchmarkRunner.decodeResults(Prefs.lastBenchRaw(ctx)).takeIf { it.isNotEmpty() }
-            ?.joinToString(" · ") { r ->
-                val name = Separator.backendShortName(r.backend)
-                if (r.ms != null) "$name=%.1fs".format(Locale.US, r.ms / 1000f) else "$name=falhou"
-            } ?: "não executado"
-        appendLine("Motor celular: ${Prefs.phoneBackend(ctx)} · threads=${prof.threads} · afinidade=${prof.affinity ?: "auto"} · bench: $bench")
+        appendLine("Separador do celular: threads=${prof.threads} · núcleos=${prof.affinity ?: "todos"}")
         val songs = Library.songs.value
         appendLine("Músicas: ${songs.size} (${songs.count { it.status == "error" }} com erro)")
         appendLine()

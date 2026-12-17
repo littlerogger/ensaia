@@ -3,7 +3,7 @@
 #   .\Gerar instalador.ps1 -Version 0.5.0 -Install   builds it and installs it on this PC
 # Needs (in the project's .tools folder): jdk-21.0.13+9, innosetup (ISCC.exe) and uv\uv.exe.
 param(
-    [string]$Version = "0.5.5",
+    [string]$Version = "0.5.6",
     [switch]$Install
 )
 $ErrorActionPreference = "Stop"
