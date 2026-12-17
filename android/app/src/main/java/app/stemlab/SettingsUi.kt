@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -162,7 +165,12 @@ fun SettingsScreen(onClose: () -> Unit) {
         ) { usePc = true; Prefs.setUsePc(ctx, true) }
 
         if (!usePc) {
+            val scope = rememberCoroutineScope()
             var phoneQuality by remember { mutableStateOf(Prefs.phoneQuality(ctx)) }
+            var phoneBackend by remember { mutableStateOf(Prefs.phoneBackend(ctx)) }
+            var benchStage by remember { mutableStateOf<String?>(null) }
+            var benchResults by remember { mutableStateOf<List<Separator.BenchResult>>(emptyList()) }
+
             Text(
                 tr("Qualidade no celular"), Modifier.padding(start = 24.dp, top = 28.dp, bottom = 6.dp),
                 fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
@@ -175,6 +183,75 @@ fun SettingsScreen(onClose: () -> Unit) {
                 else tr("4 faixas (voz, bateria, baixo e outros) com o melhor resultado do celular."),
                 Modifier.padding(horizontal = 24.dp), fontSize = 13.sp, color = Muted, lineHeight = 18.sp,
             )
+
+            Text(
+                tr("Aceleração no celular"), Modifier.padding(start = 24.dp, top = 24.dp, bottom = 6.dp),
+                fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
+            )
+            Segmented(
+                listOf(
+                    Separator.BACKEND_CPU to "CPU",
+                    Separator.BACKEND_XNNPACK to "XNNPACK",
+                    Separator.BACKEND_NNAPI to "NNAPI",
+                ),
+                phoneBackend,
+            ) {
+                phoneBackend = it
+                Prefs.setPhoneBackend(ctx, it)
+            }
+            Text(
+                when (phoneBackend) {
+                    Separator.BACKEND_NNAPI -> tr("Usa GPU/NPU do celular em FP16 (mesma qualidade). Pode ser muito mais rápido em Snapdragon/Dimensity; se o aparelho não suportar, volta para CPU.")
+                    Separator.BACKEND_XNNPACK -> tr("Usa instruções otimizadas ARM NEON/FP16 na CPU (mesma qualidade).")
+                    else -> tr("Usa os núcleos rápidos da CPU com afinidade automática (padrão seguro).")
+                },
+                Modifier.padding(horizontal = 24.dp), fontSize = 13.sp, color = Muted, lineHeight = 18.sp,
+            )
+            Row(
+                Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().height(46.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(if (benchStage != null) Panel else Accent.copy(alpha = 0.16f))
+                    .border(1.dp, if (benchStage != null) Track else Accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                    .clickable(enabled = benchStage == null) {
+                        benchResults = emptyList()
+                        benchStage = tr("Preparando modelo…")
+                        scope.launch {
+                            val res = withContext(Dispatchers.Default) {
+                                val model = SeparationService.ensureModelFile(ctx).absolutePath
+                                Separator.benchmarkBackends(model) { st -> benchStage = st }
+                            }
+                            benchResults = res
+                            val best = res.filter { it.ms != null }.minByOrNull { it.ms!! }
+                            if (best != null) {
+                                phoneBackend = best.backend
+                                Prefs.setPhoneBackend(ctx, best.backend)
+                            }
+                            benchStage = null
+                        }
+                    }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (benchStage != null) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Accent, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(benchStage!!, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                } else {
+                    Icon(Icons.Rounded.Speed, null, Modifier.size(18.dp), tint = Accent)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Testar velocidade e escolher o melhor"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent)
+                }
+            }
+            if (benchResults.isNotEmpty()) {
+                val summary = benchResults.joinToString(" · ") { r ->
+                    val name = Separator.backendName(r.backend)
+                    if (r.ms != null) "$name: %.1fs".format(java.util.Locale.US, r.ms / 1000f) else "$name: —"
+                }
+                Text(
+                    tr("Resultado por trecho: %s (mais rápido selecionado)", summary),
+                    Modifier.padding(horizontal = 24.dp), fontSize = 12.sp, color = Accent, lineHeight = 17.sp,
+                )
+            }
         }
         if (usePc) {
             var quality by remember { mutableStateOf(Prefs.pcQuality(ctx)) }

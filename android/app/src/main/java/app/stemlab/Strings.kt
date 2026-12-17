@@ -349,6 +349,17 @@ private val EN = mapOf(
     "4 tempos" to "4 beats",
     "8 tempos" to "8 beats",
     "Contagem antes de começar" to "Count-in before starting",
+    "Preparando modelo…" to "Preparing model…",
+    "Testando %s…" to "Testing %s…",
+    "Aceleração no celular" to "Phone acceleration",
+    "Usa GPU/NPU do celular em FP16 (mesma qualidade). Pode ser muito mais rápido em Snapdragon/Dimensity; se o aparelho não suportar, volta para CPU." to
+        "Uses the phone's GPU/NPU in FP16 (same quality). Can be much faster on Snapdragon/Dimensity; falls back to CPU if unsupported.",
+    "Usa instruções otimizadas ARM NEON/FP16 na CPU (mesma qualidade)." to
+        "Uses optimized ARM NEON/FP16 instructions on the CPU (same quality).",
+    "Usa os núcleos rápidos da CPU com afinidade automática (padrão seguro)." to
+        "Uses the fast CPU cores with automatic affinity (safe default).",
+    "Testar velocidade e escolher o melhor" to "Test speed and pick the fastest",
+    "Resultado por trecho: %s (mais rápido selecionado)" to "Result per chunk: %s (fastest selected)",
 )
 
 private val ES = mapOf(
@@ -627,4 +638,15 @@ private val ES = mapOf(
     "4 tempos" to "4 tiempos",
     "8 tempos" to "8 tiempos",
     "Contagem antes de começar" to "Cuenta antes de empezar",
+    "Preparando modelo…" to "Preparando modelo…",
+    "Testando %s…" to "Probando %s…",
+    "Aceleração no celular" to "Aceleración en el celular",
+    "Usa GPU/NPU do celular em FP16 (mesma qualidade). Pode ser muito mais rápido em Snapdragon/Dimensity; se o aparelho não suportar, volta para CPU." to
+        "Usa la GPU/NPU del celular en FP16 (misma calidad). Puede ser mucho más rápido en Snapdragon/Dimensity; si el aparato no lo soporta, vuelve a CPU.",
+    "Usa instruções otimizadas ARM NEON/FP16 na CPU (mesma qualidade)." to
+        "Usa instrucciones optimizadas ARM NEON/FP16 en la CPU (misma calidad).",
+    "Usa os núcleos rápidos da CPU com afinidade automática (padrão seguro)." to
+        "Usa los núcleos rápidos de la CPU con afinidad automática (opción segura).",
+    "Testar velocidade e escolher o melhor" to "Probar velocidad y elegir el mejor",
+    "Resultado por trecho: %s (mais rápido selecionado)" to "Resultado por tramo: %s (el más rápido seleccionado)",
 )

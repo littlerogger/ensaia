@@ -3,11 +3,13 @@ package app.stemlab
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
+import ai.onnxruntime.providers.NNAPIFlags
 import java.io.Closeable
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.EnumSet
 
 /**
  * Runs HT-Demucs (ONNX, 4 stems) over a raw PCM file in fixed segments,
@@ -18,65 +20,98 @@ class Separator(
     threads: Int = autoProfile().threads,
     xnnpack: Boolean = false,
     affinity: String? = autoProfile().affinity,
+    backend: String = if (xnnpack) BACKEND_XNNPACK else BACKEND_CPU,
 ) : Closeable {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession
+    val activeBackend: String
 
     init {
-        session = createSession(modelPath, threads, xnnpack, affinity)
+        val (s, used) = createSession(modelPath, threads, affinity, backend)
+        session = s
+        activeBackend = used
     }
 
-    private fun createSession(modelPath: String, threads: Int, xnnpack: Boolean, affinity: String?): OrtSession {
-        val optFile = File("$modelPath.opt")
-        val optMeta = File("$modelPath.opt.meta")
-        val src = File(modelPath)
-        val sig = "${src.length()}:${src.lastModified()}:ort122"
-        val useCachedOpt = !xnnpack && optFile.exists() && optFile.length() > 0 &&
-            runCatching { optMeta.readText() == sig }.getOrDefault(false)
+    private fun createSession(modelPath: String, threads: Int, affinity: String?, requested: String): Pair<OrtSession, String> {
+        val loadPath = ensureSimplifiedModel(modelPath)
 
-        fun build(loadPath: String, optLevel: OrtSession.SessionOptions.OptLevel, saveOptTo: String?, useAffinity: String?): OrtSession {
+        fun build(path: String, backend: String, useAffinity: String?): OrtSession {
             val opts = OrtSession.SessionOptions()
-            opts.setOptimizationLevel(optLevel)
-            if (saveOptTo != null) opts.setOptimizedModelFilePath(saveOptTo)
-            if (xnnpack) {
-                opts.addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
-                opts.addConfigEntry("session.intra_op.allow_spinning", "0")
-                opts.setIntraOpNumThreads(1)
-            } else {
-                opts.setIntraOpNumThreads(threads)
-                if (useAffinity != null) opts.addConfigEntry("session.intra_op_thread_affinities", useAffinity)
+            opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            when (backend) {
+                BACKEND_NNAPI -> {
+                    opts.addNnapi(EnumSet.of(NNAPIFlags.USE_FP16))
+                    opts.setIntraOpNumThreads(threads)
+                }
+                BACKEND_XNNPACK -> {
+                    opts.addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
+                    opts.addConfigEntry("session.intra_op.allow_spinning", "0")
+                    opts.setIntraOpNumThreads(1)
+                }
+                else -> {
+                    opts.setIntraOpNumThreads(threads)
+                    if (useAffinity != null) opts.addConfigEntry("session.intra_op_thread_affinities", useAffinity)
+                }
             }
-            return env.createSession(loadPath, opts)
+            return env.createSession(path, opts)
         }
 
-        if (useCachedOpt) {
+        // Try the requested backend first; fall back safely to Big-core CPU if NNAPI/XNNPACK/affinity fails.
+        if (requested != BACKEND_CPU) {
             runCatching {
-                val s = build(optFile.absolutePath, OrtSession.SessionOptions.OptLevel.NO_OPT, null, affinity)
-                Log.info("Separador: cache otimizado, $threads threads" + (affinity?.let { " (big cores: $it)" } ?: ""))
-                return s
-            }.onFailure {
-                // Fallback if cached opt file or affinity failed on this device
-                optFile.delete()
-                optMeta.delete()
+                val s = build(loadPath, requested, null)
+                Log.info("Separador: motor=$requested, $threads threads")
+                return s to requested
+            }.onFailure { err ->
+                Log.info("Separador: motor $requested indisponível (${err.message}), voltando para CPU")
             }
         }
 
-        val saveTo = if (!xnnpack) optFile.absolutePath else null
         return runCatching {
-            val s = build(modelPath, OrtSession.SessionOptions.OptLevel.ALL_OPT, saveTo, affinity)
-            if (saveTo != null && optFile.exists() && optFile.length() > 0) runCatching { optMeta.writeText(sig) }
-            Log.info("Separador: $threads threads" + (affinity?.let { " (big cores: $it)" } ?: ""))
-            s
+            val s = build(loadPath, BACKEND_CPU, affinity)
+            Log.info("Separador: motor=cpu, $threads threads" + (affinity?.let { " (big cores: $it)" } ?: ""))
+            s to BACKEND_CPU
         }.getOrElse { firstErr ->
             if (affinity != null) {
                 Log.info("Separador: afinidade recusada (${firstErr.message}), usando $threads threads sem afinidade")
-                build(modelPath, OrtSession.SessionOptions.OptLevel.ALL_OPT, saveTo, null).also {
-                    if (saveTo != null && optFile.exists() && optFile.length() > 0) runCatching { optMeta.writeText(sig) }
-                }
+                build(loadPath, BACKEND_CPU, null) to BACKEND_CPU
             } else {
                 throw firstErr
             }
         }
+    }
+
+    /**
+     * Runs a single 7.8s synthetic stereo chunk and returns elapsed ms, or throws if output is invalid (NaN/silent).
+     * Used by the Settings speed test to validate and rank backends on the user's actual phone.
+     */
+    fun benchmarkOneChunkMs(): Long {
+        val inBuf = ByteBuffer.allocateDirect(2 * N * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        for (k in 0 until N) {
+            val v = kotlin.math.sin(k * 0.05).toFloat() * 0.25f
+            inBuf.put(k, v)
+            inBuf.put(N + k, v)
+        }
+        inBuf.rewind()
+        val stems = FloatArray(4 * 2 * N)
+        val t0 = System.nanoTime()
+        OnnxTensor.createTensor(env, inBuf, longArrayOf(1, 2, N.toLong())).use { tensor ->
+            session.run(mapOf("mix" to tensor)).use { result ->
+                (result[0] as OnnxTensor).floatBuffer.get(stems)
+            }
+        }
+        val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
+        var peak = 0f
+        var i = 0
+        while (i < stems.size) {
+            val v = stems[i]
+            if (!v.isFinite()) error("saída inválida (NaN)")
+            val a = if (v < 0f) -v else v
+            if (a > peak) peak = a
+            i += 64
+        }
+        if (peak < 1e-4f) error("saída silenciosa")
+        return elapsedMs
     }
 
     /**
@@ -191,6 +226,7 @@ class Separator(
     }
 
     data class CpuProfile(val threads: Int, val affinity: String?)
+    data class BenchResult(val backend: String, val ms: Long?, val error: String? = null)
 
     companion object {
         const val N = 343980
@@ -198,7 +234,69 @@ class Separator(
         const val FAST_OVERLAP = N / 10
         const val STRIDE = N - OVERLAP
 
+        const val BACKEND_CPU = "cpu"
+        const val BACKEND_XNNPACK = "xnnpack"
+        const val BACKEND_NNAPI = "nnapi"
+
         fun overlapFor(quality: String) = if (quality == "fast") FAST_OVERLAP else OVERLAP
+
+        /**
+         * Constant-folds the 24,917-node htdemucs.onnx down to ~1,444 hardware-independent nodes once
+         * (using BASIC optimization) so CPU, XNNPACK, and NNAPI all load in < 1 second instead of ~40-60 s.
+         */
+        @Synchronized
+        fun ensureSimplifiedModel(modelPath: String): String {
+            val optFile = File("$modelPath.basic.onnx")
+            val optMeta = File("$modelPath.basic.meta")
+            val src = File(modelPath)
+            val sig = "${src.length()}:${src.lastModified()}:basic122"
+            if (optFile.exists() && optFile.length() > 0 && runCatching { optMeta.readText() == sig }.getOrDefault(false)) {
+                return optFile.absolutePath
+            }
+            return runCatching {
+                val tmp = File("$modelPath.basic.tmp")
+                val env = OrtEnvironment.getEnvironment()
+                val opts = OrtSession.SessionOptions()
+                opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
+                opts.setOptimizedModelFilePath(tmp.absolutePath)
+                opts.setIntraOpNumThreads(1)
+                env.createSession(modelPath, opts).close()
+                if (tmp.exists() && tmp.length() > 0) {
+                    tmp.renameTo(optFile)
+                    optMeta.writeText(sig)
+                    optFile.absolutePath
+                } else modelPath
+            }.getOrDefault(modelPath)
+        }
+
+        /**
+         * Measures 1 chunk on CPU (Big cores), XNNPACK, and NNAPI (FP16) on this device.
+         * Each backend is validated against NaN/silent output before being considered valid.
+         */
+        fun benchmarkBackends(modelPath: String, onStage: (String) -> Unit): List<BenchResult> {
+            onStage(tr("Preparando modelo…"))
+            ensureSimplifiedModel(modelPath)
+            val results = ArrayList<BenchResult>()
+            for (backend in listOf(BACKEND_CPU, BACKEND_XNNPACK, BACKEND_NNAPI)) {
+                onStage(tr("Testando %s…", backendName(backend)))
+                val r = runCatching {
+                    Separator(modelPath, backend = backend).use { sep ->
+                        if (sep.activeBackend != backend) error("não suportado")
+                        val ms = sep.benchmarkOneChunkMs()
+                        BenchResult(backend, ms)
+                    }
+                }.getOrElse { BenchResult(backend, null, it.message ?: it.javaClass.simpleName) }
+                Log.info("Bench separador [$backend]: " + (r.ms?.let { "${it}ms" } ?: "falhou (${r.error})"))
+                results.add(r)
+            }
+            return results
+        }
+
+        fun backendName(b: String): String = when (b) {
+            BACKEND_XNNPACK -> "XNNPACK"
+            BACKEND_NNAPI -> "NNAPI (GPU/NPU)"
+            else -> "CPU"
+        }
 
         /**
          * Detects asymmetric big.LITTLE ARM CPUs via sysfs max frequency and selects only the

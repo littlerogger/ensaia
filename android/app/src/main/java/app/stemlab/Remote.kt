@@ -26,6 +26,10 @@ object Prefs {
     fun phoneQuality(ctx: Context) = sp(ctx).getString("phoneQuality", "max") ?: "max"
     fun setPhoneQuality(ctx: Context, v: String) = sp(ctx).edit().putString("phoneQuality", v).apply()
 
+    /** ONNX execution provider on the phone: cpu, xnnpack, or nnapi (FP16 GPU/NPU). */
+    fun phoneBackend(ctx: Context) = sp(ctx).getString("phoneBackend", "cpu") ?: "cpu"
+    fun setPhoneBackend(ctx: Context, v: String) = sp(ctx).edit().putString("phoneBackend", v).apply()
+
     /** Last song played and the frame it was at, for the "continue" card. */
     fun last(ctx: Context): Pair<String, Long>? =
         sp(ctx).getString("lastId", null)?.let { it to sp(ctx).getLong("lastPos", 0) }

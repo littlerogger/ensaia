@@ -160,10 +160,19 @@ class SeparationService : Service() {
                 runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE) }
                 try {
                     report(id, song.title, tr("Carregando modelo"), 0f)
-                    val sep = separator ?: timed("carregar modelo") { Separator(modelFile().absolutePath) }.also { separator = it }
+                    val wantBackend = Prefs.phoneBackend(this@SeparationService)
+                    val current = separator
+                    val sep = if (current != null && current.activeBackend == wantBackend) current else {
+                        current?.close()
+                        timed("carregar modelo ($wantBackend)") {
+                            Separator(ensureModelFile(this@SeparationService).absolutePath, backend = wantBackend)
+                        }.also { separator = it }
+                    }
 
                     report(id, song.title, tr("Separando"), 0f)
-                    timed("separar no celular (${durationMs / 1000} s de música)") { sep.separate(mix, dir, Separator.overlapFor(Prefs.phoneQuality(this@SeparationService))) { report(id, song.title, tr("Separando"), it) } }
+                    timed("separar no celular (${durationMs / 1000} s de música, ${sep.activeBackend})") {
+                        sep.separate(mix, dir, Separator.overlapFor(Prefs.phoneQuality(this@SeparationService))) { report(id, song.title, tr("Separando"), it) }
+                    }
                 } finally {
                     runCatching { android.os.Process.setThreadPriority(prevPrio) }
                 }
@@ -187,18 +196,6 @@ class SeparationService : Service() {
             mix.delete()
             Library.clearProgress(id)
         }
-    }
-
-    /** The model ships inside the APK; ONNX Runtime needs it as a regular file. */
-    private fun modelFile(): File {
-        val f = File(filesDir, MODEL)
-        val expected = assets.openFd(MODEL).use { it.length }
-        if (!f.exists() || f.length() != expected) {
-            val tmp = File(filesDir, "$MODEL.tmp")
-            assets.open(MODEL).use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
-            tmp.renameTo(f)
-        }
-        return f
     }
 
     /** Updates the progress; throws [Cancelled] once the user cancelled this song, which stops the work. */
@@ -257,6 +254,17 @@ class SeparationService : Service() {
         fun cancel(songId: String) { cancelled.add(songId) }
         private const val DL = "dl:"
         private const val MODEL = "htdemucs.onnx"
+
+        fun ensureModelFile(ctx: Context): File {
+            val f = File(ctx.filesDir, MODEL)
+            val expected = ctx.assets.openFd(MODEL).use { it.length }
+            if (!f.exists() || f.length() != expected) {
+                val tmp = File(ctx.filesDir, "$MODEL.tmp")
+                ctx.assets.open(MODEL).use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
+                tmp.renameTo(f)
+            }
+            return f
+        }
 
         fun enqueue(ctx: Context, songId: String) {
             runCatching {
