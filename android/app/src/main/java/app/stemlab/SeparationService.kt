@@ -155,11 +155,18 @@ class SeparationService : Service() {
             val durationMs = frames * 1000 / SAMPLE_RATE
 
             run {
-                report(id, song.title, tr("Carregando modelo"), 0f)
-                val sep = separator ?: timed("carregar modelo") { Separator(modelFile().absolutePath) }.also { separator = it }
+                val prevPrio = runCatching { android.os.Process.getThreadPriority(android.os.Process.myTid()) }
+                    .getOrDefault(android.os.Process.THREAD_PRIORITY_DEFAULT)
+                runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE) }
+                try {
+                    report(id, song.title, tr("Carregando modelo"), 0f)
+                    val sep = separator ?: timed("carregar modelo") { Separator(modelFile().absolutePath) }.also { separator = it }
 
-                report(id, song.title, tr("Separando"), 0f)
-                timed("separar no celular (${durationMs / 1000} s de música)") { sep.separate(mix, dir, Separator.overlapFor(Prefs.phoneQuality(this@SeparationService))) { report(id, song.title, tr("Separando"), it) } }
+                    report(id, song.title, tr("Separando"), 0f)
+                    timed("separar no celular (${durationMs / 1000} s de música)") { sep.separate(mix, dir, Separator.overlapFor(Prefs.phoneQuality(this@SeparationService))) { report(id, song.title, tr("Separando"), it) } }
+                } finally {
+                    runCatching { android.os.Process.setThreadPriority(prevPrio) }
+                }
             }
 
             source.delete()
