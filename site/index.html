@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-baked-lang="pt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,8 +7,11 @@
 <meta name="description" content="App grátis que separa qualquer música em faixas e abre cada uma sem o seu instrumento. Metrônomo que segue a música, velocidade e tom. Android e Windows, sem conta.">
 <meta name="theme-color" content="#0e1013">
 <link rel="icon" href="img/favicon.png">
+<link rel="canonical" href="https://ensaia.vercel.app/">
 <link rel="alternate" hreflang="pt-BR" href="https://ensaia.vercel.app/">
 <link rel="alternate" hreflang="en" href="https://ensaia.vercel.app/en">
+<link rel="alternate" hreflang="es" href="https://ensaia.vercel.app/es">
+<link rel="alternate" hreflang="x-default" href="https://ensaia.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ensaia · Toque com a banda, sem a sua parte">
 <meta property="og:description" content="Separa qualquer música em faixas e abre cada uma sem o seu instrumento. Grátis, sem conta, Android e Windows.">
@@ -19,10 +22,29 @@
 <meta property="og:url" content="https://ensaia.vercel.app/">
 <meta name="twitter:image" content="https://ensaia.vercel.app/img/og-2.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Ensaia",
+  "operatingSystem": "Android, Windows",
+  "applicationCategory": "MusicApplication",
+  "inLanguage": "pt-BR",
+  "url": "https://ensaia.vercel.app/",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "codeRepository": "https://github.com/littlerogger/ensaia",
+  "description": "App grátis que separa qualquer música em faixas e abre cada uma sem o seu instrumento. Metrônomo que segue a música, velocidade e tom. Android e Windows, sem conta.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -38,6 +60,7 @@
     <div class="lang" role="group" aria-label="Idioma / Language">
       <button type="button" data-lang="pt" aria-pressed="true">PT</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
     </div>
     <a class="btn primary" href="#baixar" data-i18n="nav.download">Baixar</a>
   </div>
@@ -132,7 +155,7 @@
             </ul>
           </div>
           <div class="row-media reveal from-right">
-            <video class="clip" src="img/demo.mp4" poster="img/pc-player.jpg" width="1280" height="688" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: a bateria e depois a voz saem e voltam enquanto a música toca"></video>
+            <video class="clip" src="img/demo.mp4" poster="img/pc-player.jpg" width="1280" height="674" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: a bateria e depois a voz saem e voltam enquanto a música toca" data-i18n-aria-label="r1.videoAlt"></video>
             <p class="clip-note" data-i18n="r1.clip">Vídeo real do app: a bateria sai, volta, e depois a voz.</p>
           </div>
         </div>
@@ -149,7 +172,7 @@
             </ul>
           </div>
           <div class="row-media reveal from-left">
-            <img class="shot tilt" src="img/pc-palco.jpg" width="1920" height="750" alt="Modo palco do Ensaia" data-i18n-alt="r2.alt">
+            <img class="shot tilt" src="img/pc-palco.jpg" width="1920" height="750" alt="Modo palco do Ensaia" data-i18n-alt="r2.alt" tabindex="0" role="button">
             <div class="stage-light" aria-hidden="true"></div>
           </div>
         </div>
@@ -167,9 +190,9 @@
           </div>
           <div class="row-media reveal from-right">
             <div class="sync">
-              <img class="shot" src="img/pc-player.jpg" width="1920" height="1032" alt="" loading="lazy">
+              <img class="shot" src="img/pc-player.jpg" width="1920" height="1032" alt="" loading="lazy" tabindex="0" role="button">
               <div class="wire" aria-hidden="true"></div>
-              <img class="shot phone" src="img/celular-player.png" width="540" height="1054" alt="Ensaia no celular" data-i18n-alt="r3.alt" loading="lazy">
+              <img class="shot phone" src="img/celular-player.png" width="540" height="1054" alt="Ensaia no celular" data-i18n-alt="r3.alt" loading="lazy" tabindex="0" role="button">
             </div>
           </div>
         </div>
@@ -222,7 +245,7 @@
         <p class="lead reveal" data-i18n="dl.lead">O Ensaia está em fase de teste. Se algo der errado, o botão "Copiar informações para suporte" em Configurações ajuda a corrigir rápido.</p>
       </div>
       <div class="dl">
-        <div class="dl-card reveal from-left">
+        <div class="dl-card reveal from-left" data-os="win">
           <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.3 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg>Windows</h3>
           <ul>
             <li data-i18n="dl.w1">Windows 10 ou 11, 64 bits, uns 6 GB livres</li>
@@ -233,7 +256,7 @@
           <a class="btn primary" href="https://github.com/littlerogger/ensaia/releases/latest" data-dl="win"><span data-i18n="cta.win">Baixar para Windows</span></a>
           <span class="version" data-version></span>
         </div>
-        <div class="dl-card reveal from-right">
+        <div class="dl-card reveal from-right" data-os="android">
           <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48 19.44 6.3a.4.4 0 0 0-.7-.4l-1.86 3.22a11.4 11.4 0 0 0-9.76 0L5.26 5.9a.4.4 0 0 0-.7.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>Android</h3>
           <ul>
             <li data-i18n="dl.a1">Android 8 ou mais novo, 64 bits</li>
@@ -276,10 +299,10 @@
   </div>
 </footer>
 
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada"><img alt=""></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" tabindex="-1" aria-label="Imagem ampliada" data-i18n-aria-label="lightbox.label"><img alt=""></div>
 
-<script src="i18n.js?v=6"></script>
-<script src="demo.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="i18n.js?v=7"></script>
+<script src="demo.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

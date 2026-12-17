@@ -1,22 +1,18 @@
-/* Page behavior: language, scroll reveals, tilting screenshot, hotspots, lightbox and download links. */
+/* Page behavior: language, URL sync, scroll reveals, tilting screenshot, hotspots, lightbox and release links. */
 (function () {
   "use strict";
   var REPO = "littlerogger/ensaia";
+  var SCRIPT_BASE = ((document.currentScript && document.currentScript.src) || location.href).replace(/[^/]*$/, "");
+  var PATHS = { pt: "/", en: "/en", es: "/es" };
   var dict = window.I18N;
+  var bakedLang = document.documentElement.getAttribute("data-baked-lang") || "pt";
 
   // ---------- Language ----------
-  // Portuguese is whatever the page was written with: read it before anything changes it.
-  document.querySelectorAll("[data-i18n]").forEach(function (el) {
-    dict.pt[el.getAttribute("data-i18n")] = el.innerHTML;
-  });
-  document.querySelectorAll("[data-i18n-alt]").forEach(function (el) {
-    dict.pt[el.getAttribute("data-i18n-alt")] = el.getAttribute("alt");
-  });
-
   var Site = {
-    lang: "pt",
+    lang: bakedLang,
     t: function (key) {
-      var v = dict[Site.lang][key];
+      var langTable = dict[Site.lang] || dict.pt;
+      var v = langTable[key];
       return v === undefined ? dict.pt[key] : v;
     },
   };
@@ -25,27 +21,50 @@
   function stored() { try { return localStorage.getItem("ensaia-lang"); } catch (e) { return null; } }
   function store(l) { try { localStorage.setItem("ensaia-lang", l); } catch (e) { /* private mode */ } }
 
-  function setLang(l) {
+  function syncLangButtons(l) {
+    document.querySelectorAll(".lang button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === l));
+    });
+  }
+
+  function applyDomLanguage(l) {
     Site.lang = l;
-    document.documentElement.lang = l === "pt" ? "pt-BR" : "en";
+    document.documentElement.lang = l === "pt" ? "pt-BR" : l;
     document.title = Site.t("title");
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      var html = Site.t(el.getAttribute("data-i18n"));
-      el.innerHTML = html;
+      el.innerHTML = Site.t(el.getAttribute("data-i18n"));
       if (el.classList.contains("words")) splitWords(el);
     });
     document.querySelectorAll("[data-i18n-alt]").forEach(function (el) {
       el.setAttribute("alt", Site.t(el.getAttribute("data-i18n-alt")));
     });
-    document.querySelectorAll(".lang button").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === l));
+    document.querySelectorAll("[data-i18n-aria-label]").forEach(function (el) {
+      el.setAttribute("aria-label", Site.t(el.getAttribute("data-i18n-aria-label")));
     });
+    syncLangButtons(l);
+  }
+
+  function setLang(l) {
+    if (!dict[l]) l = "pt";
+    applyDomLanguage(l);
     hideTip();
     if (window.Demo) window.Demo.refresh();
     updateVersion();
   }
+
   document.querySelectorAll(".lang button").forEach(function (b) {
-    b.addEventListener("click", function () { store(b.getAttribute("data-lang")); setLang(b.getAttribute("data-lang")); });
+    b.addEventListener("click", function () {
+      var l = b.getAttribute("data-lang");
+      if (!dict[l]) return;
+      store(l);
+      setLang(l);
+      if (/^https?:$/i.test(location.protocol) && window.history && history.replaceState) {
+        var p = location.pathname.replace(/\/+$/, "") || "/";
+        if (p === "/" || p === "/pt" || p === "/en" || p === "/es") {
+          history.replaceState(null, "", (PATHS[l] || "/") + location.hash);
+        }
+      }
+    });
   });
 
   // ---------- Word-by-word reveal ----------
@@ -151,18 +170,49 @@
 
   // ---------- Lightbox ----------
   var box = document.getElementById("lightbox"), boxImg = box.querySelector("img");
+  var lastFocus = null;
+  function openBox(img) {
+    lastFocus = document.activeElement;
+    boxImg.src = img.currentSrc || img.src;
+    boxImg.alt = img.alt;
+    box.classList.add("open");
+    box.focus();
+  }
+  function closeBox() {
+    if (!box.classList.contains("open")) return;
+    box.classList.remove("open");
+    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+    lastFocus = null;
+  }
   document.querySelectorAll(".shot").forEach(function (img) {
-    img.addEventListener("click", function () {
-      boxImg.src = img.src;
-      boxImg.alt = img.alt;
-      box.classList.add("open");
+    img.addEventListener("click", function () { openBox(img); });
+    img.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openBox(img);
+      }
     });
   });
-  function closeBox() { box.classList.remove("open"); }
   box.addEventListener("click", closeBox);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeBox(); hideTip(); } });
 
-  // ---------- Download links (latest release on GitHub) ----------
+  // ---------- OS-aware primary CTA ----------
+  if (/android/i.test(navigator.userAgent || "")) {
+    var cta = document.querySelector(".hero .cta");
+    if (cta) {
+      var winBtn = cta.querySelector("[data-dl='win']");
+      var andBtn = cta.querySelector("[data-dl='android']");
+      if (winBtn && andBtn) {
+        winBtn.classList.remove("primary");
+        andBtn.classList.add("primary");
+        cta.insertBefore(andBtn, winBtn);
+      }
+    }
+    var dl = document.querySelector(".dl");
+    if (dl) dl.classList.add("android-first");
+  }
+
+  // ---------- Download links (cached Vercel /api/release with GitHub fallback) ----------
   var latest = null;
   function updateVersion() {
     if (!latest) return;
@@ -170,23 +220,59 @@
       el.textContent = Site.t("version").replace("%s", latest);
     });
   }
-  fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (rel) {
-      if (!rel) return;
-      latest = String(rel.tag_name || "").replace(/^v/, "");
-      (rel.assets || []).forEach(function (a) {
-        var kind = /\.exe$/i.test(a.name) ? "win" : /\.apk$/i.test(a.name) ? "android" : null;
-        if (!kind) return;
-        document.querySelectorAll(".dl-card [data-dl='" + kind + "']").forEach(function (link) { link.href = a.browser_download_url; });
-      });
-      updateVersion();
+  function applyRelease(ver, winUrl, androidUrl) {
+    if (ver) latest = String(ver).replace(/^v/, "");
+    if (winUrl) {
+      document.querySelectorAll(".dl-card [data-dl='win']").forEach(function (link) { link.href = winUrl; });
+    }
+    if (androidUrl) {
+      document.querySelectorAll(".dl-card [data-dl='android']").forEach(function (link) { link.href = androidUrl; });
+    }
+    updateVersion();
+  }
+  function fetchGithubFallback() {
+    return fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
     })
-    .catch(function () { /* the links keep pointing at the releases page */ });
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rel) {
+        if (!rel) return;
+        var winUrl = null, androidUrl = null;
+        (rel.assets || []).forEach(function (a) {
+          if (/\.exe$/i.test(a.name)) winUrl = a.browser_download_url;
+          else if (/\.apk$/i.test(a.name)) androidUrl = a.browser_download_url;
+        });
+        applyRelease(rel.tag_name, winUrl, androidUrl);
+      });
+  }
+  fetch(SCRIPT_BASE + "api/release")
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (data) {
+      if (!data || !data.version || (!data.win && !data.android)) {
+        return fetchGithubFallback();
+      }
+      applyRelease(data.version, data.win, data.android);
+    })
+    .catch(function () {
+      fetchGithubFallback().catch(function () { /* the links keep pointing at the releases page */ });
+    });
 
   // ---------- Start ----------
-  // /en opens in English (data-default-lang); the main page follows the visitor's choice, then the browser.
+  // /en, /es, /pt force their own language (data-default-lang); the root page checks stored choice, then browser.
   var forced = document.documentElement.getAttribute("data-default-lang");
-  var start = forced || stored() || ((navigator.language || "pt").toLowerCase().indexOf("pt") === 0 ? "pt" : "en");
-  setLang(start);
+  var navLang = (navigator.language || "pt").toLowerCase();
+  var browserLang = navLang.indexOf("pt") === 0 ? "pt" : navLang.indexOf("es") === 0 ? "es" : "en";
+  var start = forced || stored() || browserLang;
+  if (!dict[start]) start = "pt";
+
+  if (start === bakedLang) {
+    Site.lang = start;
+    document.documentElement.lang = start === "pt" ? "pt-BR" : start;
+    document.querySelectorAll(".words").forEach(splitWords);
+    syncLangButtons(start);
+    if (window.Demo) window.Demo.refresh();
+    updateVersion();
+  } else {
+    setLang(start);
+  }
 })();

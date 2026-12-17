@@ -13,17 +13,18 @@
     { id: "metro", color: "#00d8e8", metro: true },
   ];
   var STEMS = LANES.filter(function (l) { return !l.metro; });
-  // Next to this script, so pages in subfolders (/en) find the audio too.
+  // Next to this script, so pages in subfolders (/en, /es, /pt) find the audio too.
   var BASE = ((document.currentScript && document.currentScript.src) || location.href).replace(/[^/]*$/, "") + "audio/";
   var UNITY = 80; // knob value that plays at the original level
 
   var lanesEl = document.getElementById("lanes");
   if (!lanesEl) return;
 
-  var ctx = null, master = null, meta = null, buffers = null, loading = null;
+  var ctx = null, master = null, meta = null, buffers = null, loading = null, metaPromise = null;
   var tracks = {};
   var playing = false, startedAt = 0, offset = 0, sources = [];
   var clickTimer = null, nextBeat = 0;
+  var rafId = 0, resizeRaf = 0;
 
   // ---------- Lanes UI ----------
   LANES.forEach(function (l) {
@@ -47,11 +48,12 @@
     };
     tracks[l.id] = t;
     lane.querySelector(".m").addEventListener("click", function () { t.muted = !t.muted; applyMix(); syncChips(); });
-    lane.querySelector(".s").addEventListener("click", function () { t.solo = !t.solo; applyMix(); });
+    lane.querySelector(".s").addEventListener("click", function () { t.solo = !t.solo; applyMix(); syncChips(); });
     setupKnob(t, lane.querySelector(".vknob"));
     t.canvas.addEventListener("click", function (e) {
       if (!meta) return;
       var r = t.canvas.getBoundingClientRect();
+      if (!r.width) return;
       seek(((e.clientX - r.left) / r.width) * meta.duration);
     });
   });
@@ -77,6 +79,7 @@
     t.vol = Math.max(0, Math.min(100, v));
     drawKnob(t);
     applyMix();
+    if (!playing) drawFrame();
   }
   function setupKnob(t, k) {
     t.knob = k;
@@ -113,7 +116,7 @@
       t.lane.classList.toggle("muted", !on);
       t.lane.querySelector(".m").setAttribute("aria-pressed", String(t.muted));
       t.lane.querySelector(".s").setAttribute("aria-pressed", String(t.solo));
-      if (t.gain) t.gain.gain.setTargetAtTime(on ? Math.pow(t.vol / UNITY, 2) : 0, ctx.currentTime, 0.02);
+      if (t.gain && ctx) t.gain.gain.setTargetAtTime(on ? Math.pow(t.vol / UNITY, 2) : 0, ctx.currentTime, 0.02);
     });
   }
 
@@ -129,19 +132,44 @@
     });
   });
   function syncChips() {
+    var anySolo = LANES.some(function (l) { return tracks[l.id].solo; });
     var muted = STEMS.filter(function (l) { return tracks[l.id].muted; }).map(function (l) { return l.id; });
-    var mode = muted.length === 0 ? "none" : muted.length === 1 ? muted[0] : "";
+    var mode = anySolo ? "" : (muted.length === 0 ? "none" : muted.length === 1 ? muted[0] : "");
     chips.forEach(function (c) { c.setAttribute("aria-pressed", String(c.getAttribute("data-mode") === mode)); });
   }
   applyMix();
 
   // ---------- Loading ----------
-  // The waveforms come first (small JSON) so the lanes are drawn before anyone presses play.
-  fetch(BASE + "demo.json").then(function (r) { return r.json(); }).then(function (m) {
-    meta = m;
-    STEMS.forEach(function (l) { tracks[l.id].peaks = m.peaks[l.id]; });
-    updateLabels();
-  }).catch(function () { /* lanes stay empty; play shows an error */ });
+  function ensureMeta() {
+    if (meta) return Promise.resolve(meta);
+    if (metaPromise) return metaPromise;
+    metaPromise = fetch(BASE + "demo.json")
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (m) {
+        meta = m;
+        STEMS.forEach(function (l) { tracks[l.id].peaks = m.peaks[l.id]; });
+        updateLabels();
+        drawFrame();
+        return m;
+      })
+      .catch(function (err) {
+        metaPromise = null;
+        throw err;
+      });
+    return metaPromise;
+  }
+  // Fetch waveforms early so the lanes are drawn before anyone presses play.
+  ensureMeta().catch(function () { /* lanes stay empty; retry happens cleanly on play */ });
+
+  function resetAudioContext() {
+    if (ctx) {
+      try { ctx.close(); } catch (e) { /* ignore */ }
+      ctx = null;
+    }
+    master = null;
+    buffers = null;
+    LANES.forEach(function (l) { tracks[l.id].gain = null; });
+  }
 
   function load() {
     if (loading) return loading;
@@ -156,15 +184,23 @@
       t.gain.connect(master);
     });
     applyMix();
-    loading = Promise.all(STEMS.map(function (l) {
-      return fetch(BASE + l.id + ".m4a")
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then(function (data) {
-          return new Promise(function (ok, fail) { ctx.decodeAudioData(data, ok, fail); });
-        });
-    })).then(function (list) {
+    loading = Promise.all([
+      ensureMeta(),
+      Promise.all(STEMS.map(function (l) {
+        return fetch(BASE + l.id + ".m4a")
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then(function (data) {
+            return new Promise(function (ok, fail) { ctx.decodeAudioData(data, ok, fail); });
+          });
+      })),
+    ]).then(function (res) {
+      var list = res[1];
       buffers = {};
       STEMS.forEach(function (l, i) { buffers[l.id] = list[i]; });
+    }).catch(function (err) {
+      loading = null;
+      resetAudioContext();
+      throw err;
     });
     return loading;
   }
@@ -172,7 +208,7 @@
   // ---------- Playback ----------
   function position() {
     if (!meta) return 0;
-    var p = playing ? offset + Math.max(0, ctx.currentTime - startedAt) : offset;
+    var p = playing && ctx ? offset + Math.max(0, ctx.currentTime - startedAt) : offset;
     return ((p % meta.duration) + meta.duration) % meta.duration;
   }
 
@@ -197,26 +233,35 @@
   }
 
   function seek(t) {
-    if (!playing) { offset = t; return; }
+    var clamped = meta ? Math.max(0, Math.min(meta.duration - 0.001, t)) : Math.max(0, t);
+    if (!playing) {
+      offset = clamped;
+      drawFrame();
+      return;
+    }
     stopSources();
-    startSources(t);
+    startSources(clamped);
+    drawFrame();
   }
 
   var playBtn = document.getElementById("play");
   var playIcon = document.getElementById("play-icon");
+  var errorEl = document.getElementById("demo-error");
   var busy = false;
   function toggle() {
     if (busy) return;
     if (!playing) {
       busy = true;
+      if (errorEl) errorEl.hidden = true;
       playBtn.classList.add("loading");
       load().then(function () {
         if (ctx.state === "suspended") ctx.resume();
         playing = true;
         startSources(offset);
         render();
+        startLoop();
       }).catch(function () {
-        document.getElementById("demo-error").hidden = false;
+        if (errorEl) errorEl.hidden = false;
       }).then(function () {
         busy = false;
         playBtn.classList.remove("loading");
@@ -226,6 +271,7 @@
     } else {
       offset = position();
       playing = false;
+      stopLoop();
       stopSources();
       render();
     }
@@ -235,6 +281,7 @@
   function render() {
     playIcon.setAttribute("d", playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z");
     updateLabels();
+    drawFrame();
   }
 
   // ---------- Metronome track (on the song's own beats) ----------
@@ -288,10 +335,10 @@
   }
   window.Demo = { refresh: updateLabels };
 
-  // ---------- Drawing ----------
+  // ---------- Drawing (on-demand when idle; continuous only while playing) ----------
   var dots = document.querySelectorAll(".beat-dots i");
   var timeEl = document.getElementById("time");
-  function draw() {
+  function drawFrame() {
     var pos = position();
     var frac = meta ? pos / meta.duration : 0;
     var started = playing || frac > 0;
@@ -340,9 +387,27 @@
         d.classList.toggle("first", i === 0);
       });
     }
-    requestAnimationFrame(draw);
   }
-  requestAnimationFrame(draw);
+
+  function loop() {
+    drawFrame();
+    rafId = playing ? requestAnimationFrame(loop) : 0;
+  }
+  function startLoop() {
+    if (!rafId) rafId = requestAnimationFrame(loop);
+  }
+  function stopLoop() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  window.addEventListener("resize", function () {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(function () {
+      resizeRaf = 0;
+      if (!playing) drawFrame();
+    });
+  }, { passive: true });
+  drawFrame();
 
   // Stop when the tab is hidden, so it never plays in the background.
   document.addEventListener("visibilitychange", function () { if (document.hidden && playing) toggle(); });
