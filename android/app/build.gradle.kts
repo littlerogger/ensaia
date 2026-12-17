@@ -13,8 +13,8 @@ android {
         applicationId = "app.stemlab"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.5.4"
+        versionCode = 10
+        versionName = "0.5.5"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     // The release key comes from local.properties (not in git). Every published APK must use the same key,
@@ -30,10 +30,6 @@ android {
         }
     }
     buildTypes {
-        debug {
-            applicationIdSuffix = ".test"
-            versionNameSuffix = "-teste"
-        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
