@@ -134,7 +134,7 @@
         }
         all.set(c.value, got);
         got += c.value.length;
-        stage(fmtT("sep.download", Math.round((got / MODEL.size) * 100), Math.round(MODEL.size / 1048576)), (got / MODEL.size) * 0.3);
+        stage(fmtT("sep.download", Math.round((got / MODEL.size) * 100), Math.round(MODEL.size / 1e6)), (got / MODEL.size) * 0.3);
       }
     }
     all = all.subarray(0, got);
