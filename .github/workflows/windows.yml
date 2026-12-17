@@ -1,0 +1,121 @@
+# Builds the Windows installer (Ensaia-Setup-<version>.exe) and attaches it to a GitHub release.
+# Runs by itself when a release is published, or by hand (Actions > Windows Installer > Run workflow).
+name: Windows Installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release (tag) that gets the installer, e.g. v0.5.5 (leave empty for a build-only check)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check strings and generate Windows icon
+        run: |
+          python desktop/check-strings.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install --quiet pillow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "from pathlib import Path; from PIL import Image; out = Path('desktop/icon/out'); out.mkdir(parents=True, exist_ok=True); Image.open('desktop/src/main/resources/icon.png').save(out / 'icon.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Download uv.exe
+        run: |
+          $uvZip = Join-Path $env:RUNNER_TEMP "uv.zip"
+          $uvExt = Join-Path $env:RUNNER_TEMP "uv-extract"
+          Invoke-WebRequest -Uri "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip" -OutFile $uvZip
+          Expand-Archive -Path $uvZip -DestinationPath $uvExt -Force
+          $uvExe = Get-ChildItem -Path $uvExt -Filter "uv.exe" -Recurse | Select-Object -First 1
+          if (-not $uvExe) { throw "uv.exe not found inside archive" }
+          New-Item -ItemType Directory -Path ".tools\uv" -Force | Out-Null
+          Copy-Item $uvExe.FullName ".tools\uv\uv.exe" -Force
+
+      - name: Resolve version
+        run: |
+          $ver = "$env:TAG".Trim()
+          if ($ver.StartsWith("v")) { $ver = $ver.Substring(1) }
+          if (-not $ver) {
+            $scriptText = Get-Content "desktop\Gerar instalador.ps1" -Raw
+            if ($scriptText -match '\[string\]\$Version\s*=\s*"([^"]+)"') {
+              $ver = $Matches[1]
+            } else {
+              throw "Could not resolve version from desktop/Gerar instalador.ps1"
+            }
+          }
+          "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Building Ensaia Windows version $ver"
+
+      - name: Build desktop app
+        working-directory: desktop
+        run: |
+          .\gradlew.bat createDistributable --no-daemon --console=plain "-PappVersion=$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Inno Setup installer
+        working-directory: desktop
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after install" }
+          & $iscc /Q "/DAppVersion=$env:VERSION" "installer\Ensaia.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = "build\installer\Ensaia-Setup-$env:VERSION.exe"
+          if (-not (Test-Path $setup)) { throw "Installer not created: $setup" }
+          Get-Item $setup | Select-Object Name, Length
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ensaia-Setup-${{ env.VERSION }}
+          path: desktop/build/installer/Ensaia-Setup-*.exe
+          retention-days: 14
+
+      - name: Attach to release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = "desktop\build\installer\Ensaia-Setup-$env:VERSION.exe"
+          $name = Split-Path $setup -Leaf
+          gh release upload "$env:TAG" "$setup" --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $existing = gh release view "$env:TAG" --json assets -q ".assets[].name"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($asset in $existing) {
+            if ($asset -match '^Ensaia-Setup-.*\.exe$' -and $asset -ne $name) {
+              gh release delete-asset "$env:TAG" "$asset" --yes
+            }
+          }
