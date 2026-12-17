@@ -159,7 +159,7 @@ def build(folder: str, lang: str, html_lang: str, og_img: str, og_url: str, cano
     s = re.sub(r'<script type="application/ld\+json">\s*(\{.*?\})\s*</script>', update_ld, s, count=1, flags=re.S)
 
     # Files live one folder up.
-    for attr in ('href="style.css', 'src="i18n.js', 'src="demo.js', 'src="app.js', 'href="img/', 'src="img/', 'poster="img/'):
+    for attr in ('href="style.css', 'src="i18n.js', 'src="demo.js', 'src="stretch.js', 'src="feedback.js', 'src="separate.js', 'src="app.js', 'href="img/', 'src="img/', 'poster="img/'):
         s = s.replace(attr, attr.replace('"', '"../', 1))
 
     (SITE / folder).mkdir(exist_ok=True)

@@ -54,6 +54,7 @@
     <a class="brand" href="#"><img src="img/icone.png" alt="">Ensaia</a>
     <nav>
       <a href="#demo" data-i18n="nav.demo">Experimente</a>
+      <a href="#separar" data-i18n="nav.sep">Separar</a>
       <a href="#recursos" data-i18n="nav.features">Recursos</a>
       <a href="#faq" data-i18n="nav.faq">Dúvidas</a>
     </nav>
@@ -119,6 +120,22 @@
           <div class="readout"><span id="bpm">116 BPM</span><span id="time">0:00 / 0:33</span><span class="beat-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         </div>
         <div class="lanes" id="lanes"></div>
+        <div class="tools" id="demo-tools">
+          <div class="stepper">
+            <span data-i18n="demo.speed">Velocidade</span>
+            <button type="button" id="speed-down" aria-label="Mais devagar" data-i18n-aria-label="demo.slower">−</button>
+            <button type="button" class="val" id="speed-val" aria-label="Voltar ao normal" data-i18n-aria-label="demo.reset">100%</button>
+            <button type="button" id="speed-up" aria-label="Mais rápido" data-i18n-aria-label="demo.faster">+</button>
+          </div>
+          <div class="stepper">
+            <span data-i18n="demo.key">Tom</span>
+            <button type="button" id="key-down" aria-label="Meio tom abaixo" data-i18n-aria-label="demo.lower">−</button>
+            <button type="button" class="val" id="key-val" aria-label="Voltar ao normal" data-i18n-aria-label="demo.reset">0</button>
+            <button type="button" id="key-up" aria-label="Meio tom acima" data-i18n-aria-label="demo.higher">+</button>
+          </div>
+          <button class="chip loop" type="button" id="loop-btn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span data-i18n="demo.loop">Repetir trecho</span></button>
+          <span class="tools-hint" data-i18n="demo.loophint">ou arraste nas ondas para escolher o trecho</span>
+        </div>
         <div class="modes">
           <span data-i18n="demo.mode">Eu toco:</span>
           <button class="chip" type="button" data-mode="none" aria-pressed="true" data-i18n="mode.none">Ouvir tudo</button>
@@ -131,6 +148,42 @@
         <p class="demo-error" id="demo-error" hidden data-i18n="demo.error">Não foi possível carregar o áudio. Confira a internet e tente de novo.</p>
       </div>
       <p class="demo-note" data-i18n="demo.note">Trecho de 33 segundos separado pelo Ensaia do PC. M tira a faixa, S deixa só ela, e o knob muda o volume (arraste para cima ou para baixo; dois cliques voltam ao normal). O metrônomo segue as batidas que o Ensaia detectou. Toque numa onda para pular até aquele ponto.</p>
+    </div>
+  </section>
+
+  <!-- Separate in the browser -->
+  <section id="separar">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow reveal" data-i18n="sep.eyebrow">Novo · direto no navegador</p>
+        <h2 class="words" data-i18n="sep.title">Separe a sua música aqui.</h2>
+        <p class="lead reveal" data-i18n="sep.lead">Escolha uma música do computador e o Ensaia separa em voz, bateria, baixo e outros, usando a placa de vídeo. Nada é enviado para a internet: a música não sai do seu computador.</p>
+      </div>
+      <div class="sep reveal" id="sep">
+        <div class="sep-drop" role="button" tabindex="0" aria-describedby="sep-req">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <b data-i18n="sep.drop">Arraste uma música aqui ou clique para escolher</b>
+          <span id="sep-req" data-i18n="sep.req">MP3, M4A, WAV ou FLAC, até 7 minutos. Na primeira vez, baixa o modelo de separação (93 MB), que fica guardado no navegador.</span>
+          <input type="file" id="sep-file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" hidden>
+        </div>
+        <p class="sep-nogpu" hidden data-i18n="sep.nogpu" data-html>Este navegador não deixa sites usarem a placa de vídeo. Abra esta página no <b>Chrome</b> ou no <b>Edge</b> do computador, ou <a href="#baixar">baixe o Ensaia</a>.</p>
+        <div class="sep-work" hidden>
+          <div class="sep-row"><span class="sep-stage" role="status"></span><button class="sep-cancel" type="button" data-i18n="sep.cancel">Cancelar</button></div>
+          <div class="sep-bar"><i></i></div>
+        </div>
+        <p class="sep-error" role="alert" hidden></p>
+        <div class="sep-result" hidden>
+          <div class="demo-bar">
+            <button class="play sep-play" type="button" aria-label="Tocar">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <div class="song"><b class="sep-song"></b><span data-i18n="sep.done">Separada no seu computador</span></div>
+            <div class="readout"><span class="sep-time">0:00 / 0:00</span></div>
+          </div>
+          <div class="lanes sep-lanes"></div>
+          <p class="sep-more" data-i18n="sep.more" data-html>Cada faixa tem o botão de baixar em WAV. No app, a música sai em até 7 faixas (com guitarra, teclado e back vocal), com metrônomo, velocidade, tom e modo palco. <a href="#baixar">Baixar o Ensaia</a></p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -294,15 +347,38 @@
   <div class="wrap">
     <a class="brand" href="#"><img src="img/icone.png" alt="">Ensaia</a>
     <a href="https://github.com/littlerogger/ensaia">GitHub</a>
-    <a href="https://github.com/littlerogger/ensaia/issues/new/choose" data-i18n="foot.report">Relatar um problema</a>
+    <a href="#sugestao" data-feedback data-i18n="foot.report">Mandar sugestão ou erro</a>
     <span data-i18n="foot.license">Código aberto · GPL-3.0</span>
   </div>
 </footer>
 
+<dialog class="fb" id="feedback" aria-labelledby="fb-title">
+  <form id="fb-form">
+    <h3 id="fb-title" data-i18n="fb.title">Mandar sugestão ou erro</h3>
+    <div class="fb-kind" role="radiogroup">
+      <label><input type="radio" name="kind" value="idea" checked><span data-i18n="fb.idea">Sugestão</span></label>
+      <label><input type="radio" name="kind" value="bug"><span data-i18n="fb.bug">Erro</span></label>
+    </div>
+    <label class="fb-field"><span data-i18n="fb.label">O que você quer contar?</span><textarea name="message" rows="6" maxlength="4000" required></textarea></label>
+    <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="fb-note" data-i18n="fb.note">A mensagem fica pública no GitHub do Ensaia. Não escreva e-mail, telefone ou outros dados pessoais.</p>
+    <p class="fb-status" id="fb-status" role="status"></p>
+    <div class="fb-actions">
+      <button type="button" class="btn" data-fb-close data-i18n="fb.cancel">Cancelar</button>
+      <button type="submit" class="btn primary" data-i18n="fb.send">Enviar</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" tabindex="-1" aria-label="Imagem ampliada" data-i18n-aria-label="lightbox.label"><img alt=""></div>
 
-<script src="i18n.js?v=7"></script>
-<script src="demo.js?v=7"></script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script src="i18n.js?v=8"></script>
+<script src="stretch.js?v=8"></script>
+<script src="demo.js?v=8"></script>
 <script src="app.js?v=7"></script>
+<script src="feedback.js?v=8"></script>
+<script src="separate.js?v=8"></script>
 </body>
 </html>

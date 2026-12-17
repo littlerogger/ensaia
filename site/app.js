@@ -49,6 +49,7 @@
     applyDomLanguage(l);
     hideTip();
     if (window.Demo) window.Demo.refresh();
+    if (window.Separate) window.Separate.refresh();
     updateVersion();
   }
 
@@ -271,6 +272,7 @@
     document.querySelectorAll(".words").forEach(splitWords);
     syncLangButtons(start);
     if (window.Demo) window.Demo.refresh();
+    if (window.Separate) window.Separate.refresh();
     updateVersion();
   } else {
     setLang(start);

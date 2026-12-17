@@ -23,7 +23,11 @@
   var ctx = null, master = null, meta = null, buffers = null, loading = null, metaPromise = null;
   var tracks = {};
   var playing = false, startedAt = 0, offset = 0, sources = [];
-  var clickTimer = null, nextBeat = 0;
+  var clickTimer = null, schedReal = 0;
+  // Speed and key: [rendered] holds the stems as currently heard; [rate] is the speed they were rendered at.
+  var rendered = null, rate = 1, wantSpeed = 1, wantSemis = 0, wantKey = "1|0", renderTimer = 0;
+  // Loop: a region in song seconds (snapped to beats) and whether it repeats.
+  var region = null, looping = false;
   var rafId = 0, resizeRaf = 0;
 
   // ---------- Lanes UI ----------
@@ -50,13 +54,50 @@
     lane.querySelector(".m").addEventListener("click", function () { t.muted = !t.muted; applyMix(); syncChips(); });
     lane.querySelector(".s").addEventListener("click", function () { t.solo = !t.solo; applyMix(); syncChips(); });
     setupKnob(t, lane.querySelector(".vknob"));
-    t.canvas.addEventListener("click", function (e) {
-      if (!meta) return;
-      var r = t.canvas.getBoundingClientRect();
-      if (!r.width) return;
-      seek(((e.clientX - r.left) / r.width) * meta.duration);
-    });
+    setupDrag(t.canvas);
   });
+  // ---------- Waveforms: a click jumps there, a drag marks a region to repeat ----------
+  function setupDrag(c) {
+    var x0 = 0, t0 = 0, drag = false, down = false;
+    function at(e) {
+      var r = c.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * meta.duration;
+    }
+    c.addEventListener("pointerdown", function (e) {
+      if (!meta || e.button > 0) return;
+      down = true; drag = false; x0 = e.clientX; t0 = at(e);
+      c.setPointerCapture(e.pointerId);
+    });
+    c.addEventListener("pointermove", function (e) {
+      if (!down) return;
+      if (!drag && Math.abs(e.clientX - x0) > 6) drag = true;
+      if (drag) { region = snap(t0, at(e)); looping = true; syncLoop(); drawFrame(); }
+    });
+    c.addEventListener("pointerup", function (e) {
+      if (!down) return;
+      down = false;
+      if (drag) setLoop(snap(t0, at(e)), true);
+      else {
+        var t = at(e);
+        // A jump outside the repeated region stops repeating, so the jump is heard.
+        if (looping && region && (t < region.a || t >= region.b)) { looping = false; syncLoop(); }
+        seek(t);
+      }
+    });
+    c.addEventListener("pointercancel", function () { down = false; });
+  }
+  /** The region between two times, widened to whole beats (at least one). */
+  function snap(t1, t2) {
+    var b = meta.beats, lo = Math.min(t1, t2), hi = Math.max(t1, t2), a = 0, e = meta.duration;
+    for (var i = 0; i < b.length; i++) if (b[i] <= lo) a = b[i];
+    for (var j = b.length - 1; j >= 0; j--) if (b[j] >= hi) e = b[j];
+    if (e - a < 0.2) {
+      var k = b.indexOf(a);
+      e = k >= 0 && k + 1 < b.length ? b[k + 1] : meta.duration;
+    }
+    return { a: a, b: e };
+  }
+
   // The metronome starts off (muted), as in the app.
   tracks.metro.muted = true;
 
@@ -168,6 +209,7 @@
     }
     master = null;
     buffers = null;
+    rendered = null;
     LANES.forEach(function (l) { tracks[l.id].gain = null; });
   }
 
@@ -197,6 +239,7 @@
       var list = res[1];
       buffers = {};
       STEMS.forEach(function (l, i) { buffers[l.id] = list[i]; });
+      rendered = null;
     }).catch(function (err) {
       loading = null;
       resetAudioContext();
@@ -206,20 +249,28 @@
   }
 
   // ---------- Playback ----------
+  // Song time runs [rate] times faster than real time. With a region repeating, the sources loop
+  // between its ends; otherwise they loop over the whole excerpt.
+  function songAt(real) {
+    var p = offset + Math.max(0, real - startedAt) * rate, d = meta.duration;
+    if (looping && region && p >= region.b) return region.a + ((p - region.a) % (region.b - region.a));
+    return ((p % d) + d) % d;
+  }
   function position() {
     if (!meta) return 0;
-    var p = playing && ctx ? offset + Math.max(0, ctx.currentTime - startedAt) : offset;
-    return ((p % meta.duration) + meta.duration) % meta.duration;
+    return playing && ctx ? songAt(ctx.currentTime) : offset;
   }
 
   function startSources(at) {
+    if (looping && region && (at < region.a || at >= region.b)) at = region.a;
     var when = ctx.currentTime + 0.05;
     sources = STEMS.map(function (l) {
       var s = ctx.createBufferSource();
-      s.buffer = buffers[l.id];
+      s.buffer = rendered[l.id];
       s.loop = true;
+      if (looping && region) { s.loopStart = region.a / rate; s.loopEnd = region.b / rate; }
       s.connect(tracks[l.id].gain);
-      s.start(when, at);
+      s.start(when, at / rate);
       return s;
     });
     startedAt = when;
@@ -230,6 +281,14 @@
     sources.forEach(function (s) { try { s.stop(); } catch (e) { /* already stopped */ } });
     sources = [];
     clearInterval(clickTimer);
+  }
+  /** Starts again from where it is, after the region changed. */
+  function restart() {
+    if (!playing) return;
+    var p = position();
+    stopSources();
+    startSources(p);
+    drawFrame();
   }
 
   function seek(t) {
@@ -244,6 +303,99 @@
     drawFrame();
   }
 
+  // ---------- Speed and key (rendered ahead with Stretch, then swapped in) ----------
+  function renderNow() {
+    if (!buffers) return;
+    var key = wantSpeed + "|" + wantSemis;
+    if (rendered && key === wantKey) return;
+    var ids = STEMS.map(function (l) { return l.id; });
+    var len = Math.min.apply(null, ids.map(function (id) { return buffers[id].length; }));
+    var input = ids.map(function (id) {
+      var b = buffers[id], ch = [];
+      for (var c = 0; c < Math.max(2, b.numberOfChannels); c++) ch.push(b.getChannelData(Math.min(c, b.numberOfChannels - 1)).subarray(0, len));
+      return ch;
+    });
+    var out = window.Stretch.render(input, wantSpeed, wantSemis);
+    var next = {};
+    ids.forEach(function (id, i) {
+      var chans = out[i], ab = ctx.createBuffer(chans.length, chans[0].length, ctx.sampleRate);
+      chans.forEach(function (c, k) { ab.copyToChannel(c, k); });
+      next[id] = ab;
+    });
+    var p = position(), was = playing && sources.length;
+    if (was) stopSources();
+    rendered = next;
+    rate = wantSpeed;
+    wantKey = key;
+    if (was) startSources(p);
+    updateLabels();
+  }
+  function scheduleRender() {
+    clearTimeout(renderTimer);
+    if (!buffers) return;
+    if (toolsEl) toolsEl.classList.add("busy");
+    renderTimer = setTimeout(function () {
+      try { renderNow(); } finally { if (toolsEl) toolsEl.classList.remove("busy"); }
+    }, 140);
+  }
+
+  var toolsEl = document.getElementById("demo-tools");
+  var speedEl = document.getElementById("speed-val"), keyEl = document.getElementById("key-val");
+  var loopBtn = document.getElementById("loop-btn");
+  function stepper(id, fn) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("click", fn);
+  }
+  stepper("speed-down", function () { setSpeed(wantSpeed - 0.05); });
+  stepper("speed-up", function () { setSpeed(wantSpeed + 0.05); });
+  stepper("speed-val", function () { setSpeed(1); });
+  stepper("key-down", function () { setKey(wantSemis - 1); });
+  stepper("key-up", function () { setKey(wantSemis + 1); });
+  stepper("key-val", function () { setKey(0); });
+  function setSpeed(v) {
+    v = Math.round(Math.max(0.5, Math.min(1.25, v)) * 20) / 20;
+    if (v === wantSpeed) return;
+    wantSpeed = v; syncTools(); scheduleRender();
+  }
+  function setKey(k) {
+    k = Math.max(-6, Math.min(6, k));
+    if (k === wantSemis) return;
+    wantSemis = k; syncTools(); scheduleRender();
+  }
+  function syncTools() {
+    if (speedEl) { speedEl.textContent = Math.round(wantSpeed * 100) + "%"; speedEl.classList.toggle("changed", wantSpeed !== 1); }
+    if (keyEl) { keyEl.textContent = (wantSemis > 0 ? "+" : "") + wantSemis; keyEl.classList.toggle("changed", wantSemis !== 0); }
+  }
+
+  // ---------- Repeat a region ----------
+  function setLoop(r, on) {
+    region = r;
+    looping = on && !!r;
+    syncLoop();
+    if (playing) {
+      var p = position();
+      if (looping && (p < region.a || p >= region.b)) seek(region.a);
+      else restart();
+    } else if (looping && (offset < region.a || offset >= region.b)) {
+      offset = region.a;
+    }
+    drawFrame();
+  }
+  function syncLoop() {
+    if (loopBtn) loopBtn.setAttribute("aria-pressed", String(looping));
+  }
+  if (loopBtn) loopBtn.addEventListener("click", function () {
+    if (!meta) return;
+    if (looping) { setLoop(region, false); return; }
+    if (region) { setLoop(region, true); return; }
+    // No region yet: four bars from the bar being played.
+    var b = meta.beats, p = position(), i = 0;
+    for (var k = 0; k < b.length; k++) if (b[k] <= p + 0.05) i = k;
+    i -= i % 4;
+    setLoop({ a: b[i], b: i + 16 < b.length ? b[i + 16] : meta.duration }, true);
+  });
+  syncTools();
+
   var playBtn = document.getElementById("play");
   var playIcon = document.getElementById("play-icon");
   var errorEl = document.getElementById("demo-error");
@@ -255,6 +407,7 @@
       if (errorEl) errorEl.hidden = true;
       playBtn.classList.add("loading");
       load().then(function () {
+        renderNow();
         if (ctx.state === "suspended") ctx.resume();
         playing = true;
         startSources(offset);
@@ -293,35 +446,39 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     o.connect(g); g.connect(tracks.metro.gain); o.start(t); o.stop(t + 0.07);
   }
-  // Clicks are always scheduled; the metronome track's gain decides whether they are heard.
+  // Clicks are always scheduled; the metronome track's gain decides whether they are heard. Each tick
+  // schedules the beats that fall in the next 150 ms of real time, following the speed and any loop.
   function scheduleClicks() {
     clearInterval(clickTimer);
     if (!meta) return;
-    var beats = meta.beats, dur = meta.duration;
-    // Where playback starts (not position(): the sources start a few ms ahead, and position() would
-    // wrap a slightly negative time to the end of the excerpt and skip the whole first pass).
-    var songT = offset;
-    nextBeat = 0;
-    while (nextBeat < beats.length && beats[nextBeat] < songT) nextBeat++;
-    var loopBase = startedAt - offset; // context time when position 0 of the first pass plays
-    var pass = 0;
-    clickTimer = setInterval(function () {
+    schedReal = startedAt;
+    var p0 = offset;
+    function tick() {
       if (!playing) return;
-      var horizon = ctx.currentTime + 0.15;
-      for (;;) {
-        if (nextBeat >= beats.length) { nextBeat = 0; pass++; }
-        var t = loopBase + pass * dur + beats[nextBeat];
-        if (t > horizon) break;
-        if (t > ctx.currentTime - 0.01) click(t, nextBeat % 4 === 0);
-        nextBeat++;
+      var horizon = ctx.currentTime + 0.15, r = schedReal, p = p0, beats = meta.beats;
+      while (r < horizon - 1e-6) {
+        var end = looping && region && p < region.b ? region.b : meta.duration;
+        var segReal = (end - p) / rate, take = Math.min(horizon - r, segReal), q = p + take * rate;
+        for (var i = 0; i < beats.length; i++) {
+          if (beats[i] >= p && beats[i] < q) {
+            var t = r + (beats[i] - p) / rate;
+            if (t > ctx.currentTime - 0.01) click(t, i % 4 === 0);
+          }
+        }
+        r += take;
+        p = take >= segReal - 1e-9 ? (end === meta.duration ? 0 : region.a) : q;
       }
-    }, 30);
+      schedReal = r;
+      p0 = p;
+    }
+    tick();
+    clickTimer = setInterval(tick, 30);
   }
 
   // ---------- Labels ----------
   function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function updateLabels() {
-    if (meta) document.getElementById("bpm").textContent = Math.round(meta.bpm) + " BPM";
+    if (meta) document.getElementById("bpm").textContent = Math.round(meta.bpm * rate) + " BPM";
     var T = window.Site ? window.Site.t : function (k) { return k; };
     playBtn.setAttribute("aria-label", T(playing ? "demo.pause" : "demo.play"));
     document.querySelectorAll("[data-lane]").forEach(function (el) {
@@ -373,6 +530,14 @@
         }
       }
       g.globalAlpha = 1;
+      if (region) {
+        var ra = (region.a / meta.duration) * w, rb = (region.b / meta.duration) * w;
+        g.fillStyle = looping ? "rgba(0,216,232,0.14)" : "rgba(255,255,255,0.05)";
+        g.fillRect(ra, 0, rb - ra, h);
+        g.fillStyle = looping ? "#00d8e8" : "rgba(255,255,255,0.25)";
+        g.fillRect(ra, 0, 1.5, h);
+        g.fillRect(rb - 1.5, 0, 1.5, h);
+      }
       if (started) {
         g.fillStyle = "#ffffff";
         g.fillRect(Math.round(frac * w), 0, 2, h);

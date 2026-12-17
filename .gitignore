@@ -33,3 +33,6 @@ __pycache__/
 
 # Generated icon files (made by desktop/icon/make_icon.py)
 desktop/icon/out/
+
+# Local copy of the browser separation model (hosted elsewhere)
+site/model-local/
