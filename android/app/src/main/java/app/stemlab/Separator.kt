@@ -33,7 +33,7 @@ class Separator(
     }
 
     private fun createSession(modelPath: String, threads: Int, affinity: String?, requested: String): Pair<OrtSession, String> {
-        val loadPath = ensureSimplifiedModel(modelPath)
+        cleanupLegacyCache(modelPath)
 
         fun build(path: String, backend: String, useAffinity: String?): OrtSession {
             val opts = OrtSession.SessionOptions()
@@ -59,7 +59,7 @@ class Separator(
         // Try the requested backend first; fall back safely to Big-core CPU if NNAPI/XNNPACK/affinity fails.
         if (requested != BACKEND_CPU) {
             runCatching {
-                val s = build(loadPath, requested, null)
+                val s = build(modelPath, requested, null)
                 Log.info("Separador: motor=$requested, $threads threads")
                 return s to requested
             }.onFailure { err ->
@@ -68,13 +68,13 @@ class Separator(
         }
 
         return runCatching {
-            val s = build(loadPath, BACKEND_CPU, affinity)
+            val s = build(modelPath, BACKEND_CPU, affinity)
             Log.info("Separador: motor=cpu, $threads threads" + (affinity?.let { " (big cores: $it)" } ?: ""))
             s to BACKEND_CPU
         }.getOrElse { firstErr ->
             if (affinity != null) {
                 Log.info("Separador: afinidade recusada (${firstErr.message}), usando $threads threads sem afinidade")
-                build(loadPath, BACKEND_CPU, null) to BACKEND_CPU
+                build(modelPath, BACKEND_CPU, null) to BACKEND_CPU
             } else {
                 throw firstErr
             }
@@ -240,44 +240,22 @@ class Separator(
 
         fun overlapFor(quality: String) = if (quality == "fast") FAST_OVERLAP else OVERLAP
 
-        /**
-         * Constant-folds the 24,917-node htdemucs.onnx down to ~1,444 hardware-independent nodes once
-         * (using BASIC optimization) so CPU, XNNPACK, and NNAPI all load in < 1 second instead of ~40-60 s.
-         */
-        @Synchronized
-        fun ensureSimplifiedModel(modelPath: String): String {
-            val optFile = File("$modelPath.basic.onnx")
-            val optMeta = File("$modelPath.basic.meta")
-            val src = File(modelPath)
-            val sig = "${src.length()}:${src.lastModified()}:basic122"
-            if (optFile.exists() && optFile.length() > 0 && runCatching { optMeta.readText() == sig }.getOrDefault(false)) {
-                return optFile.absolutePath
+        /** Removes large leftover serialized graph caches from earlier preview builds. */
+        fun cleanupLegacyCache(modelPath: String) {
+            for (suffix in listOf(".basic.onnx", ".basic.meta", ".basic.tmp", ".opt", ".opt.meta")) {
+                runCatching { File("$modelPath$suffix").takeIf { it.exists() }?.delete() }
             }
-            return runCatching {
-                val tmp = File("$modelPath.basic.tmp")
-                val env = OrtEnvironment.getEnvironment()
-                val opts = OrtSession.SessionOptions()
-                opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
-                opts.setOptimizedModelFilePath(tmp.absolutePath)
-                opts.setIntraOpNumThreads(1)
-                env.createSession(modelPath, opts).close()
-                if (tmp.exists() && tmp.length() > 0) {
-                    tmp.renameTo(optFile)
-                    optMeta.writeText(sig)
-                    optFile.absolutePath
-                } else modelPath
-            }.getOrDefault(modelPath)
         }
 
         /**
-         * Measures 1 chunk on CPU (Big cores), XNNPACK, and NNAPI (FP16) on this device.
-         * Each backend is validated against NaN/silent output before being considered valid.
+         * Measures 1 chunk on CPU (Big cores) and XNNPACK on this device.
+         * NNAPI is excluded from automatic benchmarking because some vendor NNAPI drivers can
+         * abort natively on Transformer audio graphs; users can still test NNAPI manually.
          */
         fun benchmarkBackends(modelPath: String, onStage: (String) -> Unit): List<BenchResult> {
-            onStage(tr("Preparando modelo…"))
-            ensureSimplifiedModel(modelPath)
+            cleanupLegacyCache(modelPath)
             val results = ArrayList<BenchResult>()
-            for (backend in listOf(BACKEND_CPU, BACKEND_XNNPACK, BACKEND_NNAPI)) {
+            for (backend in listOf(BACKEND_CPU, BACKEND_XNNPACK)) {
                 onStage(tr("Testando %s…", backendName(backend)))
                 val r = runCatching {
                     Separator(modelPath, backend = backend).use { sep ->
@@ -288,6 +266,7 @@ class Separator(
                 }.getOrElse { BenchResult(backend, null, it.message ?: it.javaClass.simpleName) }
                 Log.info("Bench separador [$backend]: " + (r.ms?.let { "${it}ms" } ?: "falhou (${r.error})"))
                 results.add(r)
+                System.gc()
             }
             return results
         }

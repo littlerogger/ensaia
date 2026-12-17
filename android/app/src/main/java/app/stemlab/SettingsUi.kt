@@ -214,11 +214,16 @@ fun SettingsScreen(onClose: () -> Unit) {
                     .clickable(enabled = benchStage == null) {
                         benchResults = emptyList()
                         benchStage = tr("Preparando modelo…")
+                        val main = android.os.Handler(android.os.Looper.getMainLooper())
                         scope.launch {
-                            val res = withContext(Dispatchers.Default) {
-                                val model = SeparationService.ensureModelFile(ctx).absolutePath
-                                Separator.benchmarkBackends(model) { st -> benchStage = st }
-                            }
+                            val res = runCatching {
+                                withContext(Dispatchers.Default) {
+                                    val model = SeparationService.ensureModelFile(ctx).absolutePath
+                                    Separator.benchmarkBackends(model) { st -> main.post { benchStage = st } }
+                                }
+                            }.onFailure {
+                                Log.error("Falha no benchmark de velocidade", it)
+                            }.getOrDefault(emptyList())
                             benchResults = res
                             val best = res.filter { it.ms != null }.minByOrNull { it.ms!! }
                             if (best != null) {
