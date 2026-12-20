@@ -17,6 +17,19 @@ dependencies {
     implementation("org.json:json:20240303")
     implementation("org.jflac:jflac-codec:1.5.2")
     implementation("net.java.dev.jna:jna-platform:5.14.0")
+    testImplementation(kotlin("test"))
+}
+
+// The tests use their own folders: never the songs, settings and cache of the Ensaia installed on this PC.
+tasks.test {
+    useJUnitPlatform()
+    val home = layout.buildDirectory.dir("test-home").get().asFile
+    doFirst { home.deleteRecursively(); File(home, "engine").mkdirs() }
+    systemProperty("user.home", home.path)
+    systemProperty("stemlab.engine", File(home, "engine").path)
+    environment("LOCALAPPDATA", File(home, "cache").path)
+    maxHeapSize = "1g"
+    testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 // Files shipped inside the app: the engine scripts (Python itself and the models are downloaded on first use)

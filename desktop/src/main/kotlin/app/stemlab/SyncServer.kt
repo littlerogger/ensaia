@@ -45,25 +45,31 @@ object SyncServer {
 
     fun start() {
         try {
-            val server = HttpServer.create(InetSocketAddress(HTTP_PORT), 16)
-            server.executor = Executors.newFixedThreadPool(6)
-            server.createContext("/") { ex ->
-                try {
-                    route(ex)
-                } catch (t: Throwable) {
-                    Log.error("Servidor do celular: ${ex.requestMethod} ${ex.requestURI.path}", t)
-                    runCatching { sendJson(ex, 500, JSONObject().put("error", t.message ?: t.javaClass.simpleName)) }
-                } finally {
-                    ex.close()
-                }
-            }
-            server.start()
+            listen(InetSocketAddress(HTTP_PORT))
         } catch (t: Throwable) {
             Log.error("Servidor do celular não iniciou", t)
             problem.value = "A porta $HTTP_PORT está ocupada. Feche o outro programa que usa essa porta e abra o Ensaia de novo."
             return
         }
         thread(name = "discovery", isDaemon = true) { discovery() }
+    }
+
+    /** Answers the phones at [address]. */
+    internal fun listen(address: InetSocketAddress): HttpServer {
+        val server = HttpServer.create(address, 16)
+        server.executor = Executors.newFixedThreadPool(6)
+        server.createContext("/") { ex ->
+            try {
+                route(ex)
+            } catch (t: Throwable) {
+                Log.error("Servidor do celular: ${ex.requestMethod} ${ex.requestURI.path}", t)
+                runCatching { sendJson(ex, 500, JSONObject().put("error", t.message ?: t.javaClass.simpleName)) }
+            } finally {
+                ex.close()
+            }
+        }
+        server.start()
+        return server
     }
 
     private fun discovery() {

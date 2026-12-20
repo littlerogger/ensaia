@@ -82,7 +82,7 @@ object YouTube {
     /** The server refused the audio link, or the connection dropped: worth asking for a new link. */
     private class Refused(val code: Int) : IOException("HTTP $code")
 
-    private const val ATTEMPTS = 10
+    internal const val ATTEMPTS = 10
 
     /**
      * Downloads the best audio-only stream of [pageUrl] into [dst].
@@ -92,13 +92,24 @@ object YouTube {
      */
     fun download(pageUrl: String, dst: File, onProgress: (Float) -> Unit) {
         init()
+        save(dst, onProgress, { audioLink(pageUrl) })
+    }
+
+    /** Address of an audio stream; [itag] tells which of the video's formats it is. */
+    internal class Link(val itag: Int, val url: String)
+
+    /** [link] is asked again on every attempt. [pause] gets the attempt that just failed. */
+    internal fun save(
+        dst: File, onProgress: (Float) -> Unit, link: () -> Link,
+        pause: (Int) -> Unit = { Thread.sleep(1000L * minOf(it, 3)) },
+    ) {
         RandomAccessFile(dst, "rw").use { out ->
             out.setLength(0)
             val state = Partial()
             var attempt = 1
             while (true) {
                 try {
-                    fetch(pageUrl, out, state, onProgress)
+                    fetch(link, out, state, onProgress)
                     return
                 } catch (e: IOException) {
                     if (attempt >= ATTEMPTS) {
@@ -109,7 +120,7 @@ object YouTube {
                         throw e
                     }
                     Log.info("Download recusado ou interrompido (${e.message}); tentativa ${attempt + 1} de $ATTEMPTS")
-                    Thread.sleep(1000L * minOf(attempt, 3))
+                    pause(attempt)
                     attempt++
                 }
             }
@@ -123,15 +134,21 @@ object YouTube {
         var done = 0L
     }
 
-    private fun fetch(pageUrl: String, out: RandomAccessFile, st: Partial, onProgress: (Float) -> Unit) {
-        // Also lets a cancelled song stop between attempts.
-        onProgress(if (st.total > 0) st.done.toFloat() / st.total else 0f)
+    /** The best audio-only stream of the video, with a link valid for now. */
+    private fun audioLink(pageUrl: String): Link {
         val info = StreamInfo.getInfo(ServiceList.YouTube, pageUrl)
         var streams = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
         streams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }.takeIf { it.isNotEmpty() }?.let { streams = it }
         val best = streams.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
             ?: streams.maxByOrNull { it.averageBitrate }
             ?: error(tr("Nenhuma faixa de áudio disponível para este vídeo"))
+        return Link(best.itag, best.content)
+    }
+
+    private fun fetch(link: () -> Link, out: RandomAccessFile, st: Partial, onProgress: (Float) -> Unit) {
+        // Also lets a cancelled song stop between attempts.
+        onProgress(if (st.total > 0) st.done.toFloat() / st.total else 0f)
+        val best = link()
 
         fun restart() {
             st.total = -1
@@ -143,7 +160,7 @@ object YouTube {
         // Ranged requests: a single open-ended request gets throttled by the server.
         val buf = ByteArray(1 shl 16)
         while (st.total < 0 || st.done < st.total) {
-            val c = URL(best.content).openConnection() as HttpURLConnection
+            val c = URL(best.url).openConnection() as HttpURLConnection
             c.connectTimeout = 30_000
             c.readTimeout = 30_000
             c.setRequestProperty("User-Agent", UA)

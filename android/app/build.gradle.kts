@@ -43,6 +43,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     androidResources { noCompress += "onnx" }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.all { it.maxHeapSize = "1g"; it.testLogging { events("passed", "failed", "skipped") } }
+    }
 }
 
 dependencies {
@@ -58,4 +62,8 @@ dependencies {
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.4")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+    // Tests run on the computer, so they need the computer's ONNX Runtime and the real org.json.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.22.0")
+    testImplementation("org.json:json:20240303")
 }
