@@ -17,6 +17,8 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -77,9 +79,53 @@ object YouTube {
         }
     }
 
-    /** Downloads the best audio-only stream of [pageUrl] into [dst]. */
+    /** The server refused the audio link, or the connection dropped: worth asking for a new link. */
+    private class Refused(val code: Int) : IOException("HTTP $code")
+
+    private const val ATTEMPTS = 10
+
+    /**
+     * Downloads the best audio-only stream of [pageUrl] into [dst].
+     *
+     * Now and then YouTube hands out links that all answer 403, whatever the format; asking for the
+     * page again gives working ones. So each retry gets new links and continues where it stopped.
+     */
     fun download(pageUrl: String, dst: File, onProgress: (Float) -> Unit) {
         init()
+        RandomAccessFile(dst, "rw").use { out ->
+            out.setLength(0)
+            val state = Partial()
+            var attempt = 1
+            while (true) {
+                try {
+                    fetch(pageUrl, out, state, onProgress)
+                    return
+                } catch (e: IOException) {
+                    if (attempt >= ATTEMPTS) {
+                        if (e is Refused && e.code == 403) {
+                            error(tr("O YouTube recusou o download. Espere alguns minutos e tente de novo."))
+                        }
+                        if (e is Refused) error(tr("Falha no download (HTTP %d)", e.code))
+                        throw e
+                    }
+                    Log.info("Download recusado ou interrompido (${e.message}); tentativa ${attempt + 1} de $ATTEMPTS")
+                    Thread.sleep(1000L * minOf(attempt, 3))
+                    attempt++
+                }
+            }
+        }
+    }
+
+    /** How much of which stream is already in the file. */
+    private class Partial {
+        var itag = -1
+        var total = -1L
+        var done = 0L
+    }
+
+    private fun fetch(pageUrl: String, out: RandomAccessFile, st: Partial, onProgress: (Float) -> Unit) {
+        // Also lets a cancelled song stop between attempts.
+        onProgress(if (st.total > 0) st.done.toFloat() / st.total else 0f)
         val info = StreamInfo.getInfo(ServiceList.YouTube, pageUrl)
         var streams = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
         streams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }.takeIf { it.isNotEmpty() }?.let { streams = it }
@@ -87,39 +133,44 @@ object YouTube {
             ?: streams.maxByOrNull { it.averageBitrate }
             ?: error(tr("Nenhuma faixa de áudio disponível para este vídeo"))
 
+        fun restart() {
+            st.total = -1
+            st.done = 0
+            out.setLength(0)
+        }
+        if (best.itag != st.itag) { restart(); st.itag = best.itag }
+
         // Ranged requests: a single open-ended request gets throttled by the server.
-        var total = -1L
-        var done = 0L
-        dst.outputStream().use { out ->
-            val buf = ByteArray(1 shl 16)
-            while (total < 0 || done < total) {
-                val c = URL(best.content).openConnection() as HttpURLConnection
-                c.connectTimeout = 30_000
-                c.readTimeout = 30_000
-                c.setRequestProperty("User-Agent", UA)
-                c.setRequestProperty("Range", "bytes=$done-${done + CHUNK - 1}")
-                try {
-                    val code = c.responseCode
-                    if (code != 206 && code != 200) error(tr("Falha no download (HTTP %d)", code))
-                    if (total < 0) {
-                        total = if (code == 200) c.contentLengthLong
-                        else c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1
-                        if (total <= 0) error(tr("Tamanho do áudio desconhecido"))
+        val buf = ByteArray(1 shl 16)
+        while (st.total < 0 || st.done < st.total) {
+            val c = URL(best.content).openConnection() as HttpURLConnection
+            c.connectTimeout = 30_000
+            c.readTimeout = 30_000
+            c.setRequestProperty("User-Agent", UA)
+            c.setRequestProperty("Range", "bytes=${st.done}-${st.done + CHUNK - 1}")
+            try {
+                val code = c.responseCode
+                if (code != 206 && code != 200) throw Refused(code)
+                val size = if (code == 200) c.contentLengthLong
+                else c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1
+                if (size <= 0) error(tr("Tamanho do áudio desconhecido"))
+                if (st.total > 0 && size != st.total) { restart(); throw IOException("o arquivo mudou") }
+                if (code == 200) restart() // the whole file, from the start
+                st.total = size
+                out.seek(st.done)
+                val before = st.done
+                c.inputStream.use { input ->
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        st.done += n
+                        onProgress(st.done.toFloat() / st.total)
                     }
-                    val before = done
-                    c.inputStream.use { input ->
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            done += n
-                            onProgress(done.toFloat() / total)
-                        }
-                    }
-                    if (done == before) error(tr("Download interrompido"))
-                } finally {
-                    c.disconnect()
                 }
+                if (st.done == before) throw IOException(tr("Download interrompido"))
+            } finally {
+                c.disconnect()
             }
         }
     }

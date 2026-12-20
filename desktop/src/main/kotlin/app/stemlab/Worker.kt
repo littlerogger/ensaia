@@ -11,6 +11,10 @@ object Worker {
     @Volatile var current: String? = null
         private set
 
+    /** The song being processed, once the user cancelled it. */
+    @Volatile private var cancelled: String? = null
+    private class Cancelled : RuntimeException("cancelada")
+
     fun start() {
         Library.songs.value.filter { it.status == "queued" }.sortedBy { it.createdAt }.forEach { enqueue(it.id) }
         thread(name = "worker", isDaemon = true) {
@@ -18,7 +22,7 @@ object Worker {
                 val id = queue.take()
                 synchronized(pending) { pending.remove(id) }
                 current = id
-                try { process(id) } finally { current = null }
+                try { process(id) } finally { current = null; cancelled = null }
             }
         }
     }
@@ -32,10 +36,14 @@ object Worker {
     fun cancel(id: String) {
         queue.remove(id)
         synchronized(pending) { pending.remove(id) }
-        if (current == id) { SepEngine.cancelInstall(); SepEngine.kill() }
+        if (current == id) { cancelled = id; SepEngine.cancelInstall(); SepEngine.kill() }
     }
 
-    private fun report(id: String, stage: String, f: Float) = Library.setProgress(id, stage, f.coerceIn(0f, 1f))
+    /** Updates the progress; throws [Cancelled] once the user cancelled this song, which stops the work. */
+    private fun report(id: String, stage: String, f: Float) {
+        if (cancelled == id) throw Cancelled()
+        Library.setProgress(id, stage, f.coerceIn(0f, 1f))
+    }
 
     private fun process(id: String) {
         var song = Library.get(id) ?: return
@@ -69,6 +77,11 @@ object Worker {
             source.delete()
             Library.save(song.copy(status = "done", durationMs = frames * 1000 / SAMPLE_RATE, bpm = bpm, key = key, error = null))
         } catch (t: Throwable) {
+            if (cancelled == id) { // on purpose, even when it shows up as the engine closing
+                Log.info("\"${song.title}\" cancelada")
+                if (Library.get(id) != null) Library.save(song.copy(status = "error", error = tr("Cancelada")))
+                return
+            }
             Log.error("Falha ao processar \"${song.title}\" ($id)", t)
             if (Library.get(id) != null) Library.save(song.copy(status = "error", error = t.message ?: t.javaClass.simpleName))
         } finally {

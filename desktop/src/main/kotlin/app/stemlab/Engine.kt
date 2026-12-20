@@ -195,6 +195,8 @@ object SepEngine {
     private var reader: BufferedReader? = null
     private var writer: Writer? = null
     private val tail = ArrayDeque<String>()
+    /** The process closed by [kill], so its end is not logged as a failure. */
+    @Volatile private var killed: Process? = null
     private val idle = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "engine-idle").apply { isDaemon = true } }
     private var idleStop: ScheduledFuture<*>? = null
 
@@ -234,8 +236,8 @@ object SepEngine {
         try {
             while (true) {
                 val line = r.readLine() ?: run {
-                    synchronized(this) { proc = null; reader = null; writer = null }
-                    Log.error("O motor de separação fechou:\n" + tail.joinToString("\n"))
+                    val ended = synchronized(this) { proc.also { proc = null; reader = null; writer = null } }
+                    if (ended == null || ended !== killed) Log.error("O motor de separação fechou:\n" + tail.joinToString("\n"))
                     error(tr("O motor de separação fechou: %s", tail.lastOrNull { "Error" in it } ?: tail.lastOrNull() ?: "?"))
                 }
                 when {
@@ -280,6 +282,7 @@ object SepEngine {
     /** Stops the song being separated right now. */
     fun kill() {
         val p = synchronized(this) { proc }
+        killed = p
         p?.destroyForcibly()
     }
 }

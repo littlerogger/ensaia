@@ -118,6 +118,7 @@ private val EN = mapOf(
     "Nenhuma faixa de áudio disponível para este vídeo" to "No audio track available for this video",
     "Falha no download (HTTP %d)" to "Download failed (HTTP %d)",
     "Tamanho do áudio desconhecido" to "Unknown audio size",
+    "O YouTube recusou o download. Espere alguns minutos e tente de novo." to "YouTube refused the download. Wait a few minutes and try again.",
     "Download interrompido" to "Download interrupted",
     // Navigation and library
     "Fila (%d)" to "Queue (%d)",
@@ -396,6 +397,7 @@ private val ES = mapOf(
     "Nenhuma faixa de áudio disponível para este vídeo" to "No hay pista de audio disponible para este video",
     "Falha no download (HTTP %d)" to "Error en la descarga (HTTP %d)",
     "Tamanho do áudio desconhecido" to "Tamaño del audio desconocido",
+    "O YouTube recusou o download. Espere alguns minutos e tente de novo." to "YouTube rechazó la descarga. Espera unos minutos y vuelve a intentarlo.",
     "Download interrompido" to "Descarga interrumpida",
     // Navigation and library
     "Fila (%d)" to "Cola (%d)",
