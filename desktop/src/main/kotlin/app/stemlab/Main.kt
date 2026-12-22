@@ -2,6 +2,10 @@ package app.stemlab
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,21 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,12 +63,12 @@ import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 enum class Screen(private val pt: String, val icon: ImageVector) {
-    Player(tk("Tocando"), Icons.Rounded.Tune),
-    Library(tk("Biblioteca"), Icons.Rounded.LibraryMusic),
-    Setlists(tk("Setlists"), Icons.Rounded.QueueMusic),
-    Queue(tk("Fila"), Icons.Rounded.Download),
-    Search(tk("Buscar"), Icons.Rounded.Search),
-    Settings(tk("Configurações"), Icons.Rounded.Settings);
+    Player(tk("Tocando"), Ico.wave),
+    Library(tk("Biblioteca"), Ico.library),
+    Setlists(tk("Setlists"), Ico.setlist),
+    Queue(tk("Fila"), Ico.download),
+    Search(tk("Buscar"), Ico.search),
+    Settings(tk("Ajustes"), Ico.gear);
 
     val label: String get() = tr(pt)
 }
@@ -97,6 +89,8 @@ object Nav {
     var album by mutableStateOf<YouTube.Album?>(null)
     /** Full-screen stage view. */
     var stage by mutableStateOf(false)
+    /** Song waiting for a setlist to be chosen for it. */
+    var addToSetlist by mutableStateOf<String?>(null)
     /** Export dialog of the open song. */
     var export by mutableStateOf(false)
 }
@@ -230,9 +224,7 @@ fun main(args: Array<String>) {
                     state.placement = preStagePlacement
                 }
             }
-            MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Surface)) {
-                androidx.compose.material3.Surface(color = Bg, contentColor = Color.White) { App(draggingFiles) }
-            }
+            EnsaiaTheme { App(draggingFiles) }
         }
     }
 }
@@ -252,14 +244,7 @@ private fun handleKey(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
         Key.PageDown -> { Playback.skip(true); return true }
         Key.PageUp -> { Playback.skip(false); return true }
         Key.L -> {
-            if (eng.loopA in 0 until eng.loopB) { eng.loopA = -1; eng.loopB = -1 } else {
-                val g = eng.grid?.beats
-                val p = eng.position
-                if (g != null && g.size > 16) {
-                    val i = (g.binarySearch(p).let { if (it < 0) -it - 2 else it }.coerceAtLeast(0) / 4) * 4
-                    eng.loopA = g[i]; eng.loopB = g[minOf(i + 16, g.size - 1)]
-                } else { eng.loopA = p; eng.loopB = minOf(eng.totalFrames, p + SAMPLE_RATE * 10L) }
-            }
+            eng.toggleLoop()
             Playback.revision++; Playback.save(); return true
         }
         Key.DirectionUp -> { eng.params.master = (eng.params.master + 0.05f).coerceAtMost(1.5f); Playback.revision++; return true }
@@ -350,80 +335,74 @@ fun App(draggingFiles: Boolean = false) {
             val s = Playback.song
             if (e != null && s != null) ExportDialog(s, e) { Nav.export = false } else Nav.export = false
         }
+        Nav.addToSetlist?.let { SetlistPicker(it) { Nav.addToSetlist = null } }
         if (Nav.stage) StageScreen()
         PairRequestDialog()
-        if (loading != null) {
-            Box(Modifier.fillMaxSize().background(Color(0x88000000)), contentAlignment = Alignment.Center) {
-                Column(
-                    Modifier.clip(RoundedCornerShape(12.dp)).background(Surface).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(tr("Abrindo %s", loading.first), fontSize = 16.sp)
-                    Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(
-                        progress = { loading.second }, modifier = Modifier.width(260.dp), color = Accent, trackColor = Panel,
-                    )
-                }
-            }
+        if (loading != null) Overlay {
+            SectionTitle(tr("Abrindo %s", loading.first))
+            Spacer(Modifier.height(16.dp))
+            Bar(loading.second, Modifier.width(300.dp))
         }
-        if (draggingFiles) {
-            Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) {
-                Column(
-                    Modifier.clip(RoundedCornerShape(16.dp)).background(Surface)
-                        .border(2.dp, Accent, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 42.dp, vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(Icons.Rounded.UploadFile, null, Modifier.size(44.dp), tint = Accent)
-                    Spacer(Modifier.height(12.dp))
-                    Text(tr("Solte os arquivos de áudio aqui para separar"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
+        if (draggingFiles) Overlay(Accent) {
+            Icon(Ico.file, null, Modifier.size(48.dp), tint = Accent)
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(tr("Solte os arquivos de áudio aqui para separar"))
         }
+    }
+}
+
+/** Message over the whole window. */
+@Composable
+private fun Overlay(line: Color = SelectedLine, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0xB806080A)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.clip(RoundedCornerShape(20.dp)).background(Surface).border(1.5.dp, line, RoundedCornerShape(20.dp)).padding(horizontal = 40.dp, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, content = content,
+        )
     }
 }
 
 @Composable
 private fun NavRail() {
-    val progress by Library.progress.collectAsState()
     val songs by Library.songs.collectAsState()
     val pending = songs.count { it.status == "queued" || it.status == "processing" }
-    Column(
-        Modifier.width(88.dp).fillMaxHeight().background(Rail).padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource("icon.png"), "Ensaia",
-            Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-        )
-        Spacer(Modifier.height(12.dp))
-        Screen.entries.forEach { s ->
-            if (s == Screen.Settings) Spacer(Modifier.weight(1f))
-            val selected = Nav.screen == s
-            Column(
-                Modifier.width(76.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Panel else Color.Transparent)
-                    .clickable { Nav.screen = s; if (s == Screen.Setlists) Nav.setlistId = null; if (s == Screen.Search) Nav.album = null }
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box {
-                    Icon(s.icon, s.label, Modifier.size(22.dp), tint = if (selected) Accent else Muted)
-                    if (s == Screen.Queue && pending > 0) {
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(start = 14.dp).size(15.dp).clip(RoundedCornerShape(8.dp)).background(Accent),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("$pending", fontSize = 9.sp, color = Color(0xFF06343A), fontWeight = FontWeight.Bold) }
-                    }
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    s.label, Modifier.wrapContentWidth(unbounded = true), fontSize = if (s.label.length > 11) 9.5.sp else 10.5.sp,
-                    color = if (selected) Color.White else Muted, maxLines = 1, softWrap = false,
-                )
+    Row(Modifier.fillMaxHeight()) {
+        Column(
+            Modifier.width(96.dp).fillMaxHeight().background(Rail).padding(vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource("icon.png"), "Ensaia", Modifier.padding(bottom = 12.dp).size(40.dp).clip(RoundedCornerShape(11.dp)),
+            )
+            Screen.entries.forEach { s ->
+                if (s == Screen.Settings) Spacer(Modifier.weight(1f))
+                NavItem(s, if (s == Screen.Queue) pending else 0)
             }
         }
-        if (progress.isEmpty()) Unit
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0xFF1D2228)))
+    }
+}
+
+@Composable
+private fun NavItem(s: Screen, badge: Int) {
+    val selected = Nav.screen == s
+    val src = remember { MutableInteractionSource() }
+    val hovered by src.collectIsHoveredAsState()
+    Column(
+        Modifier.size(80.dp, 62.dp).rowSurface(hovered, selected, 12.dp).hoverable(src).clickable(src, indication = null) {
+            Nav.screen = s
+            if (s == Screen.Search) Nav.album = null
+        },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+    ) {
+        Box {
+            Icon(s.icon, null, Modifier.size(22.dp), tint = if (selected) Accent else if (hovered) Ink else Muted)
+            if (badge > 0) Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 11.dp, y = (-6).dp).height(17.dp).clip(RoundedCornerShape(9.dp)).background(Accent).padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) { Line1("$badge", size = 11.sp, color = AccentInk, weight = FontWeight.Bold) }
+        }
+        Line1(s.label, size = Fs.label, color = if (selected || hovered) Ink else Muted, weight = FontWeight.SemiBold)
     }
 }
 
@@ -432,34 +411,22 @@ private fun NavRail() {
 private fun UpdateBanner() {
     val release = Updates.available.value ?: return
     val dl = Updates.downloading.value
-    Row(
-        Modifier.fillMaxWidth().background(AccentDim).padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(Modifier.fillMaxWidth().background(AccentSoft).padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (dl != null) {
-            Text(tr("Baixando a versão %s (%d%%)...", release.version, (dl * 100).roundToInt()), Modifier.weight(1f), fontSize = 13.sp)
-            LinearProgressIndicator(progress = { dl }, modifier = Modifier.width(180.dp), color = Accent, trackColor = Panel)
+            Line1(tr("Baixando a versão %s (%d%%)...", release.version, (dl * 100).roundToInt()), Modifier.weight(1f))
+            Bar(dl, Modifier.width(200.dp))
         } else {
-            Text(tr("Nova versão do Ensaia disponível: %s", release.version), Modifier.weight(1f), fontSize = 13.sp)
-            Pill(tr("Atualizar"), { Updates.install(release) }, primary = true)
-            Spacer(Modifier.width(8.dp))
-            Pill(tr("Agora não"), { Updates.available.value = null })
+            Line1(tr("Nova versão do Ensaia disponível: %s", release.version), Modifier.weight(1f))
+            Btn(tr("Agora não"), { Updates.available.value = null }, kind = Kind.QUIET, height = 34.dp)
+            Btn(tr("Atualizar"), { Updates.install(release) }, kind = Kind.PRIMARY, height = 34.dp)
         }
     }
 }
 
 @Composable
 private fun EmptyPlayer() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(tr("Nenhuma música aberta"), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            Text(tr("Escolha uma música na biblioteca ou busque uma nova."), color = Muted)
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill(tr("Biblioteca"), { Nav.screen = Screen.Library }, icon = Icons.Rounded.LibraryMusic)
-                Pill(tr("Buscar música"), { Nav.screen = Screen.Search }, icon = Icons.Rounded.Search, primary = true)
-            }
-        }
+    EmptyState(Ico.wave, tr("Nenhuma música aberta"), tr("Escolha uma música na biblioteca ou busque uma nova.")) {
+        Btn(tr("Biblioteca"), { Nav.screen = Screen.Library }, icon = Ico.library)
+        Btn(tr("Buscar música"), { Nav.screen = Screen.Search }, icon = Ico.search, kind = Kind.PRIMARY)
     }
 }

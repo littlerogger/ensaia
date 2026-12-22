@@ -13,6 +13,7 @@ object Worker {
 
     /** The song being processed, once the user cancelled it. */
     @Volatile private var cancelled: String? = null
+    private var timeLeft = TimeLeft()
     private class Cancelled : RuntimeException("cancelada")
 
     fun start() {
@@ -42,13 +43,15 @@ object Worker {
     /** Updates the progress; throws [Cancelled] once the user cancelled this song, which stops the work. */
     private fun report(id: String, stage: String, f: Float) {
         if (cancelled == id) throw Cancelled()
-        Library.setProgress(id, stage, f.coerceIn(0f, 1f))
+        val fraction = f.coerceIn(0f, 1f)
+        Library.setProgress(id, Progress.of(stage, fraction, qualityOf(id), stageLabel(stage), timeLeft.update(stage, fraction, System.currentTimeMillis())))
     }
 
     private fun process(id: String) {
         var song = Library.get(id) ?: return
         val dir = Library.dir(id)
         try {
+            timeLeft = TimeLeft()
             song = song.copy(status = "processing", error = null)
             Library.save(song)
             // Load the models while the song downloads.
@@ -56,9 +59,9 @@ object Worker {
             val source = Library.source(id)
             if (!source.exists()) {
                 val url = song.url ?: error(tr("Arquivo de áudio não encontrado"))
-                report(id, tr("Baixando"), 0f)
+                report(id, "source", 0f)
                 val part = File(dir, "source.part")
-                YouTube.download(url, part) { report(id, tr("Baixando"), it) }
+                YouTube.download(url, part) { report(id, "source", it) }
                 part.renameTo(source)
             }
             val cover = File(dir, Library.COVER)
@@ -68,10 +71,10 @@ object Worker {
             val stems = ALL_STEMS.map { it.id }.filter { File(dir, "$it.flac").exists() }
             if (stems.isEmpty()) error(tr("A separação não gerou faixas"))
             song = song.copy(stems = stems)
-            report(id, tr("Preparando faixas"), 0f)
-            StemCache.prepare(song) { report(id, tr("Preparando faixas"), it) }
+            report(id, "tracks", 0f)
+            StemCache.prepare(song) { report(id, "tracks", it) }
             val frames = StemCache.pcm(id, stems.first()).length() / 4
-            report(id, tr("Analisando batidas"), 0f)
+            report(id, "beats", 0f)
             val bpm = runCatching { Beats.analyze(song).bpm }.getOrDefault(0f)
             val key = runCatching { Keys.analyze(song).name }.getOrDefault("")
             source.delete()
@@ -90,14 +93,17 @@ object Worker {
     }
 
     private fun separate(id: String, source: File, out: File) {
-        if (!SepEngine.installed) SepEngine.install { stage, f -> report(id, stageLabel(stage), f) }
-        SepEngine.separate(source, out, qualityOf(id)) { stage, f -> report(id, stageLabel(stage), f) }
+        if (!SepEngine.installed) SepEngine.install { stage, f -> report(id, stage, f) }
+        SepEngine.separate(source, out, qualityOf(id)) { stage, f -> report(id, stage, f) }
     }
 
-    private fun qualityOf(id: String) = Quality.forSong(Library.get(id)?.quality ?: "", Prefs.quality, SepEngine.hasNvidia)
+    fun qualityOf(id: String) = Quality.forSong(Library.get(id)?.quality ?: "", Prefs.quality, SepEngine.hasNvidia)
 
     /** Text shown for each step the engine reports. */
     fun stageLabel(stage: String): String = when (stage) {
+        "source" -> tr("Baixando")
+        "tracks" -> tr("Preparando faixas")
+        "beats" -> tr("Analisando batidas")
         "libs" -> tr("Baixando o motor de separação (só na primeira vez)")
         "download" -> tr("Baixando os modelos (só na primeira vez)")
         "load" -> tr("Carregando modelos")

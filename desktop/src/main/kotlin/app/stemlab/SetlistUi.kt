@@ -1,14 +1,19 @@
 package app.stemlab
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,201 +21,273 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 
+/** Every setlist on the left, the songs of the chosen one on the right. */
 @Composable
 fun SetlistsScreen() {
     val lists by Setlists.all.collectAsState()
-    Nav.setlistId?.let { id -> Setlists.get(id)?.let { SetlistDetail(it); return } }
+    val songs by Library.songs.collectAsState()
     var creating by remember { mutableStateOf(false) }
+    val current = lists.firstOrNull { it.id == Nav.setlistId } ?: lists.firstOrNull()
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-            Row(Modifier.padding(top = 24.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Setlists", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Pill(tr("Nova setlist"), { creating = true }, icon = Icons.Rounded.Add, primary = true)
+        Row(Modifier.fillMaxSize()) {
+            if (current == null) {
+                EmptyState(Ico.setlist, tr("Nenhuma setlist ainda"), tr("Crie uma setlist para tocar as músicas em ordem, como num show.")) {
+                    Btn(tr("Nova setlist"), { creating = true }, icon = Ico.plus, kind = Kind.PRIMARY)
+                }
+                return@Row
             }
-            if (lists.isEmpty()) Text(tr("Crie uma setlist para tocar as músicas em ordem, como num show."), color = Muted)
-            LazyVerticalGrid(GridCells.Adaptive(190.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(lists, key = { it.id }) { l ->
-                    Column(Modifier.clip(RoundedCornerShape(10.dp)).clickable { Nav.setlistId = l.id }.padding(6.dp)) {
-                        Collage(l.songs, Modifier.fillMaxWidth().aspectRatio(1f))
-                        Spacer(Modifier.height(8.dp))
-                        Text(l.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val here = l.songs.count { Library.get(it) != null }
-                        val phoneOnly = l.songs.size - here
-                        Text(tr("%d músicas", here) + if (phoneOnly > 0) tr(" · %d só no celular", phoneOnly) else "", fontSize = 12.sp, color = Muted)
-                    }
+            Column(Modifier.width(320.dp).fillMaxHeight().padding(horizontal = 16.dp)) {
+                Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 28.dp, bottom = 18.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Line1("Setlists", Modifier.weight(1f), Fs.title, weight = FontWeight.Bold)
+                    Btn(tr("Nova"), { creating = true }, icon = Ico.plus)
+                }
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(lists, key = { it.id }) { l -> SetlistRow(l, songs, l.id == current.id) { Nav.setlistId = l.id } }
                 }
             }
+            Box(Modifier.width(1.dp).fillMaxHeight().background(Line))
+            Box(Modifier.weight(1f)) { key(current.id) { SetlistDetail(current, songs) } }
         }
         if (creating) NameDialog(tr("Nova setlist"), "") { name -> creating = false; name?.let { Nav.setlistId = Setlists.create(it).id } }
     }
 }
 
+private fun minutes(songs: List<Song>) = (songs.sumOf { it.durationMs } / 60000f).roundToInt()
+
 @Composable
-private fun Collage(ids: List<String>, modifier: Modifier) {
-    val covers = ids.mapNotNull { coverPath(it) }.distinct().take(4)
-    Box(modifier.clip(RoundedCornerShape(10.dp)).background(Panel)) {
-        when {
-            covers.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MetronomeIcon(Muted, Modifier.size(40.dp)) }
-            covers.size < 4 -> Cover(covers[0], Modifier.fillMaxSize(), 0.dp)
-            else -> Column {
-                Row(Modifier.weight(1f)) { Cover(covers[0], Modifier.weight(1f).fillMaxSize(), 0.dp); Cover(covers[1], Modifier.weight(1f).fillMaxSize(), 0.dp) }
-                Row(Modifier.weight(1f)) { Cover(covers[2], Modifier.weight(1f).fillMaxSize(), 0.dp); Cover(covers[3], Modifier.weight(1f).fillMaxSize(), 0.dp) }
-            }
+private fun SetlistRow(l: Setlist, songs: List<Song>, selected: Boolean, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val hovered by src.collectIsHoveredAsState()
+    val here = songs.filter { it.id in l.songs }
+    Row(
+        Modifier.fillMaxWidth().rowSurface(hovered, selected, 14.dp).hoverable(src).clickable(src, indication = null, onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Mosaic(l.songs, Modifier.size(56.dp))
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Line1(l.name, size = Fs.item, weight = FontWeight.SemiBold)
+            Line1(songCount(here.size) + if (here.isEmpty()) "" else tr(" · %d min", minutes(here)), color = Muted)
         }
     }
 }
 
+private val ROW_H = 60.dp
+
 @Composable
-private fun SetlistDetail(l: Setlist) {
-    val songs by Library.songs.collectAsState()
+private fun SetlistDetail(l: Setlist, songs: List<Song>) {
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
     val items = l.songs.mapNotNull { id -> songs.firstOrNull { it.id == id } }
     val playable = items.filter { it.status == "done" }.map { it.id }
+    val phoneOnly = l.songs.size - items.size
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-            Row(Modifier.padding(top = 20.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable { Nav.setlistId = null }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.KeyboardArrowLeft, tr("Voltar"), Modifier.size(28.dp))
-                }
-                Spacer(Modifier.width(8.dp))
-                Collage(l.songs, Modifier.size(84.dp))
-                Spacer(Modifier.width(16.dp))
+        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 28.dp)) {
+            Row(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Mosaic(l.songs, Modifier.size(96.dp), 14.dp)
+                Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(l.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    val mins = items.sumOf { it.durationMs } / 60000
-                    val phoneOnly = l.songs.size - items.size
-                    Text(tr("%d músicas · %d min", items.size, mins) + if (phoneOnly > 0) tr(" · %d separadas só no celular", phoneOnly) else "", color = Muted)
+                    val working = items.count { it.status == "queued" || it.status == "processing" }
+                    Line1(l.name, size = Fs.title, weight = FontWeight.Bold)
+                    Line1(
+                        songCount(items.size) + tr(" · %d min", minutes(items)) + when {
+                            phoneOnly > 0 -> tr(" · %d só no celular", phoneOnly)
+                            working > 0 -> tr(" · %d ainda separando", working)
+                            else -> ""
+                        },
+                        color = Muted,
+                    )
                 }
-                Pill(tr("Tocar em ordem"), { playable.firstOrNull()?.let { Playback.open(it, playable, l.name, play = true) } },
-                    icon = Icons.Rounded.PlayArrow, primary = playable.isNotEmpty(), enabled = playable.isNotEmpty())
-                Spacer(Modifier.width(8.dp))
-                Pill(tr("Adicionar músicas"), { adding = true }, icon = Icons.Rounded.Add)
-                Spacer(Modifier.width(8.dp))
-                Pill("", { renaming = true }, icon = Icons.Rounded.Edit)
-                Spacer(Modifier.width(8.dp))
-                Pill("", { deleting = true }, icon = Icons.Rounded.Delete)
-            }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                itemsIndexed(items, key = { _, s -> s.id }) { i, s ->
-                    val current = Playback.song?.id == s.id
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(CardBg)
-                            .clickable(enabled = s.status == "done") { Playback.open(s.id, playable, l.name, play = true) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${i + 1}", Modifier.width(30.dp), color = if (current) Accent else Muted)
-                        Cover(coverPath(s.id), Modifier.size(40.dp), 6.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(s.title, fontSize = 14.sp, color = if (current) Accent else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (s.status == "done") s.artist.ifEmpty { " " } else tr("Ainda processando"), fontSize = 12.sp, color = Muted, maxLines = 1)
+                Spacer(Modifier.width(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        Btn("", { more = true }, icon = Ico.more, kind = Kind.QUIET, tip = tr("Opções"))
+                        Menu(more, { more = false }) {
+                            MenuItem(tr("Renomear"), Ico.edit) { more = false; renaming = true }
+                            MenuItem(tr("Excluir"), Ico.trash, danger = true) { more = false; deleting = true }
                         }
-                        if (s.bpm > 0) { Tag("${Math.round(s.bpm)} BPM"); Spacer(Modifier.width(10.dp)) }
-                        Text(if (s.durationMs > 0) fmtSec(s.durationMs / 1000) else "–", Modifier.width(50.dp), fontSize = 13.sp, color = Muted)
-                        IconBtn(Icons.Rounded.KeyboardArrowUp, tr("Subir"), i > 0) { Setlists.move(l.id, l.songs.indexOf(s.id), l.songs.indexOf(items[i - 1].id)) }
-                        IconBtn(Icons.Rounded.KeyboardArrowDown, tr("Descer"), i < items.size - 1) { Setlists.move(l.id, l.songs.indexOf(s.id), l.songs.indexOf(items[i + 1].id)) }
-                        IconBtn(Icons.Rounded.Close, tr("Tirar da setlist")) { Setlists.removeSong(l.id, s.id) }
                     }
+                    Btn(tr("Adicionar"), { adding = true }, icon = Ico.plus)
+                    Btn("", {
+                        // Already playing this setlist: only opens the stage. Otherwise loads the first song, stopped.
+                        if (Playback.song?.id in playable && Playback.queue == playable) Nav.stage = true
+                        else Playback.open(playable.first(), playable, l.name, play = false) { Nav.stage = true }
+                    }, icon = Ico.stage, enabled = playable.isNotEmpty(), tip = tr("Abrir no modo palco"))
+                    Btn(tr("Tocar em ordem"), { Playback.open(playable.first(), playable, l.name, play = true) }, icon = Ico.play, kind = Kind.PRIMARY, enabled = playable.isNotEmpty())
                 }
             }
+            if (items.isEmpty()) {
+                EmptyState(Ico.setlist, tr("Setlist vazia"), tr("Adicione músicas da biblioteca e arraste para deixar na ordem do show.")) {
+                    Btn(tr("Adicionar músicas"), { adding = true }, icon = Ico.plus, kind = Kind.PRIMARY)
+                }
+            } else SetlistSongs(l, items, playable)
         }
         if (renaming) NameDialog(tr("Renomear setlist"), l.name) { name -> renaming = false; name?.let { Setlists.rename(l.id, it) } }
-        if (deleting) Modal(tr("Excluir setlist"), { deleting = false }) {
-            Text(tr("A setlist \"%s\" será apagada. As músicas continuam na biblioteca.", l.name), color = Muted)
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Pill(tr("Cancelar"), { deleting = false })
-                Spacer(Modifier.width(8.dp))
-                Pill(tr("Excluir"), { deleting = false; Nav.setlistId = null; Setlists.delete(l.id) }, icon = Icons.Rounded.Delete)
-            }
-        }
+        if (deleting) Modal(tr("Excluir setlist"), { deleting = false }, footer = {
+            Btn(tr("Cancelar"), { deleting = false })
+            Btn(tr("Excluir"), { deleting = false; Nav.setlistId = null; Setlists.delete(l.id) }, icon = Ico.trash, danger = true)
+        }) { Text(tr("A setlist \"%s\" será apagada. As músicas continuam na biblioteca.", l.name), color = Muted) }
         if (adding) AddSongsDialog(l) { adding = false }
     }
 }
+
+/** The songs in order. The handle on the left drags a song to another place. */
+@Composable
+private fun SetlistSongs(l: Setlist, items: List<Song>, playable: List<String>) {
+    val rowPx = with(LocalDensity.current) { ROW_H.toPx() }
+    val scroll = rememberScrollState()
+    var viewH by remember { mutableIntStateOf(0) }
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var from by remember { mutableIntStateOf(0) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    val count by rememberUpdatedState(items.size)
+    val order by rememberUpdatedState(items)
+    val list by rememberUpdatedState(l)
+    fun target() = (from + (offset / rowPx).roundToInt()).coerceIn(0, count - 1)
+
+    // Near the top or bottom edge the list scrolls along with the song being dragged.
+    LaunchedEffect(dragId) {
+        while (dragId != null) {
+            withFrameNanos { }
+            val y = from * rowPx + offset - scroll.value
+            val by = if (y < rowPx * 0.4f) -9f else if (y + rowPx > viewH - rowPx * 0.4f) 9f else 0f
+            if (by != 0f) offset += scroll.scrollBy(by)
+        }
+    }
+    Column(Modifier.fillMaxSize().onSizeChanged { viewH = it.height }.verticalScroll(scroll).padding(bottom = 24.dp)) {
+        items.forEachIndexed { i, s ->
+            key(s.id) {
+                val dragging = dragId == s.id
+                val src = remember { MutableInteractionSource() }
+                val hovered by src.collectIsHoveredAsState()
+                val index by rememberUpdatedState(i)
+                // The songs between the old and the new place step aside.
+                val shift = if (dragId == null || dragging) 0f else {
+                    val to = target()
+                    if (i in (from + 1)..to) -rowPx else if (i in to until from) rowPx else 0f
+                }
+                val current = Playback.song?.id == s.id
+                val lifted = if (dragging) Modifier.shadow(18.dp, RoundedCornerShape(10.dp)).background(Selected, RoundedCornerShape(10.dp)).border(1.dp, PanelLine, RoundedCornerShape(10.dp)) else Modifier
+                Row(
+                    Modifier.fillMaxWidth().height(ROW_H).zIndex(if (dragging) 1f else 0f).graphicsLayer { translationY = if (dragging) offset else shift }
+                        .then(lifted).rowSurface(hovered && dragId == null).hoverable(src)
+                        .clickable(src, indication = null, enabled = s.status == "done") { Playback.open(s.id, playable, l.name, play = true) }
+                        .padding(start = 8.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(28.dp, 44.dp).pointerInput(s.id) {
+                            fun drop() {
+                                val to = target()
+                                if (dragId == s.id && to != from) Setlists.move(list.id, list.songs.indexOf(s.id), list.songs.indexOf(order[to].id))
+                                dragId = null
+                                offset = 0f
+                            }
+                            detectDragGestures(
+                                onDragStart = { from = index; offset = 0f; dragId = s.id },
+                                onDragEnd = ::drop, onDragCancel = { dragId = null; offset = 0f },
+                            ) { change, d -> change.consume(); offset += d.y }
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Ico.drag, tr("Arraste para mudar a ordem"), Modifier.size(18.dp), tint = if (hovered || dragging) Ink else Grip) }
+                    Line1("${i + 1}", Modifier.width(26.dp), color = if (current) Accent else Muted, weight = FontWeight.SemiBold, align = TextAlign.End)
+                    Spacer(Modifier.width(14.dp))
+                    PlayCover(s.id, hovered && s.status == "done" && dragId == null, Modifier.size(42.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Line1(s.title, size = Fs.item, color = if (current) Accent else Ink, weight = FontWeight.SemiBold)
+                        Line1(when (s.status) { "done" -> s.artist.ifEmpty { " " }; "error" -> tr("Com erro"); else -> tr("Ainda processando") }, color = if (s.status == "error") Danger else Muted)
+                    }
+                    Line1(if (s.bpm > 0) "${s.bpm.roundToInt()} BPM" else "", Modifier.width(90.dp), color = Muted, align = TextAlign.End)
+                    Line1(s.key, Modifier.width(56.dp), weight = FontWeight.SemiBold, align = TextAlign.End)
+                    Line1(if (s.durationMs > 0) fmtSec(s.durationMs / 1000) else "", Modifier.width(64.dp), color = Muted, align = TextAlign.End)
+                    Spacer(Modifier.width(10.dp))
+                    Btn("", { Setlists.removeSong(l.id, s.id) }, icon = Ico.close, kind = Kind.QUIET, height = 36.dp, iconSize = 16.dp, tip = tr("Tirar da setlist"))
+                }
+            }
+        }
+    }
+}
+
+private val Grip = androidx.compose.ui.graphics.Color(0xFF7C8590)
 
 @Composable
 private fun AddSongsDialog(l: Setlist, onClose: () -> Unit) {
     val songs by Library.songs.collectAsState()
     var filter by remember { mutableStateOf("") }
-    val current = Setlists.get(l.id) ?: l
-    Modal(tr("Adicionar músicas"), onClose, width = 560.dp) {
+    val lists by Setlists.all.collectAsState()
+    val current = lists.firstOrNull { it.id == l.id } ?: l
+    Modal(tr("Adicionar músicas"), onClose, width = 600.dp, subtitle = l.name, footer = {
+        Line1(tr("%d na setlist", current.songs.size), Modifier.weight(1f), color = Muted)
+        Btn(tr("Pronto"), onClose, kind = Kind.PRIMARY)
+    }) {
         SearchField(filter, tr("Filtrar"), { filter = it }, Modifier.fillMaxWidth())
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.height(420.dp)) {
-            itemsIndexed(songs.filter { filter.isBlank() || it.title.contains(filter, true) || it.artist.contains(filter, true) }, key = { _, s -> s.id }) { _, s ->
+        Spacer(Modifier.height(10.dp))
+        LazyColumn(Modifier.weight(1f, fill = false).height(420.dp)) {
+            items(songs.filter { it.matches(filter) }, key = { it.id }) { s ->
                 val has = s.id in current.songs
+                val src = remember { MutableInteractionSource() }
+                val hovered by src.collectIsHoveredAsState()
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                        .clickable { if (has) Setlists.removeSong(l.id, s.id) else Setlists.addSong(l.id, s.id) }.padding(8.dp),
+                    Modifier.fillMaxWidth().height(54.dp).rowSurface(hovered).hoverable(src)
+                        .clickable(src, indication = null) { if (has) Setlists.removeSong(l.id, s.id) else Setlists.addSong(l.id, s.id) }.padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Cover(coverPath(s.id), Modifier.size(36.dp), 6.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(s.title, Modifier.weight(1f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (has) tr("Na setlist") else tr("Adicionar"), fontSize = 12.sp, color = if (has) Accent else Muted)
+                    Check(has)
+                    Spacer(Modifier.width(14.dp))
+                    Cover(coverPath(s.id), Modifier.size(38.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Line1(s.title, weight = FontWeight.SemiBold)
+                        if (s.artist.isNotEmpty()) Line1(s.artist, size = Fs.label, color = Muted)
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill(tr("Pronto"), onClose, primary = true) }
     }
 }
 
 @Composable
 fun NameDialog(title: String, initial: String, onDone: (String?) -> Unit) {
     var name by remember { mutableStateOf(initial) }
-    Modal(title, { onDone(null) }) {
-        SearchField(name, tr("Nome"), { name = it }, Modifier.fillMaxWidth()) { if (name.isNotBlank()) onDone(name.trim()) }
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Pill(tr("Cancelar"), { onDone(null) })
-            Spacer(Modifier.width(8.dp))
-            Pill(tr("Salvar"), { if (name.isNotBlank()) onDone(name.trim()) }, primary = true)
-        }
-    }
-}
-
-@Composable
-private fun IconBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(20.dp), tint = if (enabled) Color.White else Muted.copy(alpha = 0.3f))
-    }
+    fun save() { if (name.isNotBlank()) onDone(name.trim()) }
+    Modal(title, { onDone(null) }, footer = {
+        Btn(tr("Cancelar"), { onDone(null) })
+        Btn(tr("Salvar"), ::save, kind = Kind.PRIMARY, enabled = name.isNotBlank())
+    }) { SearchField(name, tr("Nome"), { name = it }, Modifier.fillMaxWidth(), icon = null, onSearch = ::save) }
 }

@@ -45,6 +45,11 @@ object Prefs {
         get() = json.optString("engineDevice")
         set(v) { if (v != engineDevice) { json.put("engineDevice", v); write() } }
 
+    /** Library shown as a grid of covers instead of a list. */
+    var libraryGrid: Boolean
+        get() = json.optBoolean("libraryGrid")
+        set(v) { json.put("libraryGrid", v); write() }
+
     /** Chosen language, or null to follow Windows. */
     var language: Lang?
         get() = Lang.entries.firstOrNull { it.code == json.optString("language") }
@@ -162,6 +167,7 @@ object Playback {
         val s = song ?: return
         SongSettings.save(Library.dir(s.id), e)
         Prefs.lastPos = e.position
+        Recents.stopped(s.id, e.position)
     }
 
     /** Re-reads mix.json of the open song after the phone changed it. */

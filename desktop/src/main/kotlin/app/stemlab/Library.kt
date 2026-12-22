@@ -33,9 +33,8 @@ object Library {
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
     val songs: StateFlow<List<Song>> = _songs
 
-    /** songId -> (stage label, fraction 0..1) */
-    private val _progress = MutableStateFlow<Map<String, Pair<String, Float>>>(emptyMap())
-    val progress: StateFlow<Map<String, Pair<String, Float>>> = _progress
+    private val _progress = MutableStateFlow<Map<String, Progress>>(emptyMap())
+    val progress: StateFlow<Map<String, Progress>> = _progress
 
     fun dir(id: String) = File(Paths.songs, id)
     fun source(id: String) = File(dir(id), SOURCE)
@@ -79,8 +78,8 @@ object Library {
 
     fun get(id: String) = _songs.value.firstOrNull { it.id == id }
 
-    fun setProgress(id: String, stage: String, fraction: Float) {
-        _progress.value = _progress.value + (id to (stage to fraction))
+    fun setProgress(id: String, p: Progress) {
+        _progress.value = _progress.value + (id to p)
     }
 
     fun clearProgress(id: String) {

@@ -47,7 +47,7 @@ O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de ond
 - Clique na forma de onda, na faixa do metrônomo, na régua ou na barra de progresso inferior para pular para qualquer ponto.
 - Use **Ctrl + scroll** (ou os botões da régua) para aproximar a linha do tempo, arraste na régua para criar um loop e ajuste as bordas **A/B** direto nela.
 - O cabeçalho e a barra inferior mostram o **tom musical** detectado, o **BPM** (ajustado pela velocidade), transposição e controle de velocidade.
-- Escolha a saída de som em **Configurações > Áudio**, com um botão **Testar** que toca um bipe nela.
+- Escolha a saída de som em **Ajustes > Áudio**, com um botão **Testar** que toca um bipe nela.
 
 **Biblioteca, busca e fila**
 
@@ -78,7 +78,7 @@ Tela cheia OLED de alto contraste para usar ao vivo, com:
 
 As setas trocam de música e **Esc** sai (preservando o tamanho anterior da janela).
 
-**Configurações organizadas em abas** divididas em *Áudio*, *Separação*, *Celular* e *Atalhos e sobre*.
+**Ajustes organizados em abas**: *Separação*, *Áudio*, *Celular*, *Atalhos*, *Idioma* e *Sobre e suporte*.
 
 **Sempre por perto:** o Ensaia abre junto com o Windows, minimizado como ícone perto do relógio. Fechar a janela só esconde o app: ele continua separando músicas e atendendo o celular. Para fechar de vez, use **Sair** no ícone.
 
@@ -115,7 +115,7 @@ As setas trocam de música e **Esc** sai (preservando o tamanho anterior da jane
 
 Com os dois no mesmo Wi-Fi e o Ensaia aberto no PC:
 
-1. O celular encontra o PC sozinho. Na primeira vez, toque em **"Conectar ao PC"** no topo da biblioteca: o PC mostra uma janela com um código de 4 dígitos, o mesmo que aparece no celular, e você escolhe **Permitir** ou **Recusar**. Só celulares autorizados sincronizam, e dá para remover qualquer um em Configurações.
+1. O celular encontra o PC sozinho. Na primeira vez, toque em **"Conectar ao PC"** no topo da biblioteca: o PC mostra uma janela com um código de 4 dígitos, o mesmo que aparece no celular, e você escolhe **Permitir** ou **Recusar**. Só celulares autorizados sincronizam, e dá para remover qualquer um em Ajustes > Celular, no PC.
 2. As músicas do PC aparecem no celular com **"No computador · toque para baixar"**. Você baixa só as que quiser. Numa setlist, um botão baixa todas de uma vez, útil antes de um show.
 3. **Setlists** e **configurações de cada música** ficam iguais nos dois. Se você mudar nos dois aparelhos, vale a alteração mais recente.
 4. No modo **Computador** (Configurações do celular), as músicas que você adiciona no celular vão para a fila do PC, que separa em 7 faixas e devolve.
@@ -182,7 +182,7 @@ Requisitos para compilar localmente: JDK 21, Android SDK (API 36), [uv](https://
 
 Cada relato ajuda a melhorar o Ensaia.
 
-1. No app, abra **Configurações > Sobre e suporte** e toque em **Copiar informações para suporte**. Isso copia a versão, o aparelho e os últimos erros do app, sem músicas nem dados pessoais.
+1. No app, abra **Sobre e suporte** (no PC em **Ajustes**, no celular em **Configurações**) e toque em **Copiar informações para suporte**. Isso copia a versão, o aparelho e os últimos erros do app, sem músicas nem dados pessoais.
 2. Toque em **Relatar um problema** (ou abra as [Issues](https://github.com/littlerogger/ensaia/issues/new/choose)), conte o que aconteceu e cole as informações. Precisa de uma conta gratuita no GitHub; se você não tiver, mande o relato para quem te passou o app.
 
 No PC, o registro de erros fica em `%USERPROFILE%\Ensaia\ensaia.log`.
@@ -191,7 +191,7 @@ No PC, o registro de erros fica em `%USERPROFILE%\Ensaia\ensaia.log`.
 
 **Preciso de placa de vídeo?** Não. Com uma placa NVIDIA, o PC separa uma música em 1 a 2 minutos; sem ela, usa o processador e demora bem mais. O celular separa sozinho, mais devagar e em 4 faixas.
 
-**Funciona com interface de áudio?** Funciona. Escolha a saída em Configurações. O Ensaia usa o som normal do Windows (não o ASIO).
+**Funciona com interface de áudio?** Funciona. Escolha a saída em Ajustes > Áudio. O Ensaia usa o som normal do Windows (não o ASIO).
 
 **Dá para separar guitarra base e guitarra solo?** Ainda não. Não há um modelo aberto confiável para isso. A guitarra sai numa faixa só.
 
@@ -205,4 +205,4 @@ No PC, o registro de erros fica em `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## Licença
 
-[GPL-3.0](LICENSE). O Ensaia usa, entre outros, [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD) e [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0).
+[GPL-3.0](LICENSE). O Ensaia usa, entre outros, [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD), [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0) e a fonte [IBM Plex Sans](https://github.com/IBM/plex) (OFL-1.1).

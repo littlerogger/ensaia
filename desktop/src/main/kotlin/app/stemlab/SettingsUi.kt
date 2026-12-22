@@ -1,14 +1,20 @@
 package app.stemlab
 
-import kotlin.concurrent.thread
-import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,29 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.RocketLaunch
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -56,251 +40,160 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 
-private enum class SettingsTab(private val pt: String, val icon: ImageVector) {
-    AUDIO(tk("Áudio"), Icons.Rounded.VolumeUp),
-    SEPARATION(tk("Separação"), Icons.Rounded.Tune),
-    PHONE(tk("Celular"), Icons.Rounded.PhoneAndroid),
-    ABOUT(tk("Atalhos e sobre"), Icons.Rounded.Info);
+enum class SettingsTab(private val pt: String, val icon: ImageVector) {
+    SEPARATION(tk("Separação"), Ico.tune),
+    AUDIO(tk("Áudio"), Ico.volume),
+    PHONE(tk("Celular"), Ico.phone),
+    KEYS(tk("Atalhos"), Ico.keyboard),
+    LANGUAGE(tk("Idioma"), Ico.globe),
+    ABOUT(tk("Sobre e suporte"), Ico.info);
 
     val label: String get() = tr(pt)
 }
 
 @Composable
-fun SettingsScreen() {
-    var tab by remember { mutableStateOf(SettingsTab.AUDIO) }
-
-    Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-        Text(tr("Configurações"), Modifier.padding(top = 24.dp, bottom = 14.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+fun SettingsScreen(start: SettingsTab = SettingsTab.SEPARATION) {
+    var tab by remember { mutableStateOf(start) }
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(250.dp).padding(start = 20.dp, end = 12.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Line1(tr("Ajustes"), Modifier.padding(start = 12.dp, bottom = 16.dp), Fs.title, weight = FontWeight.Bold)
             SettingsTab.entries.forEach { t ->
-                Pill(t.label, { tab = t }, icon = t.icon, active = tab == t)
+                val src = remember { MutableInteractionSource() }
+                val hovered by src.collectIsHoveredAsState()
+                val on = t == tab
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp).rowSurface(hovered, on).hoverable(src).clickable(src, indication = null) { tab = t }.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(t.icon, null, Modifier.size(19.dp), tint = if (on) Accent else Muted)
+                    Spacer(Modifier.width(12.dp))
+                    Line1(t.label, color = if (on || hovered) Ink else Muted, weight = FontWeight.SemiBold)
+                }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 40.dp, top = 32.dp, bottom = 32.dp)) {
+            Column(Modifier.widthIn(max = 1100.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 when (tab) {
-                    SettingsTab.AUDIO -> AudioSettingsTab()
-                    SettingsTab.SEPARATION -> SeparationSettingsTab()
-                    SettingsTab.PHONE -> PhoneSettingsTab()
-                    SettingsTab.ABOUT -> AboutSettingsTab()
+                    SettingsTab.SEPARATION -> SeparationTab()
+                    SettingsTab.AUDIO -> AudioTab()
+                    SettingsTab.PHONE -> PhoneTab()
+                    SettingsTab.KEYS -> KeysTab()
+                    SettingsTab.LANGUAGE -> LanguageTab()
+                    SettingsTab.ABOUT -> AboutTab()
                 }
             }
-            Spacer(Modifier.height(40.dp))
         }
     }
 }
 
+/** Block of settings about one subject. */
 @Composable
-private fun AudioSettingsTab() {
-    var autoPlay by remember { mutableStateOf(Prefs.autoPlay) }
-    var output by remember { mutableStateOf(Prefs.output) }
-    val devices = remember { AudioOut.devices() }
-
-    Header(tr("Saída de som"), first = true)
-    (listOf<String?>(null) + devices).forEach { d ->
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(10.dp)).background(CardBg)
-                .border(1.5.dp, if (output == d) Accent else Color.Transparent, RoundedCornerShape(10.dp))
-                .clickable {
-                    output = d; Prefs.output = d
-                    Playback.song?.let { s -> val pos = Playback.engine?.position ?: 0; Playback.open(s.id, Playback.queue, Playback.queueName, pos, play = false) }
-                }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(if (d == null) Icons.Rounded.VolumeUp else Icons.Rounded.Speaker, null, Modifier.size(20.dp), tint = if (output == d) Accent else Muted)
-            Spacer(Modifier.width(12.dp))
-            Text(d ?: tr("Padrão do Windows"), Modifier.weight(1f), fontSize = 14.sp)
-            Pill(tr("Testar"), { AudioOut.test(d) })
-            Spacer(Modifier.width(8.dp))
-            if (output == d) Icon(Icons.Rounded.Check, null, tint = Accent) else Spacer(Modifier.size(24.dp))
+private fun Group(title: String, note: String = "", content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(Surface).border(1.dp, Line, shape).padding(horizontal = 24.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column {
+            SectionTitle(title)
+            if (note.isNotEmpty()) Text(note, Modifier.padding(top = 3.dp), color = Muted)
         }
-    }
-
-    Header(tr("Ao abrir uma música"))
-    Choice(Icons.Rounded.PlayArrow, tr("Tocar automaticamente"), tr("A música começa assim que abre."), autoPlay) { autoPlay = true; Prefs.autoPlay = true }
-    Choice(Icons.Rounded.Pause, tr("Começar pausada"), tr("A música abre parada e você dá o play."), !autoPlay) { autoPlay = false; Prefs.autoPlay = false }
-
-    Header(tr("Contagem antes de começar"))
-    Text(
-        tr("Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas."),
-        color = Muted,
-        fontSize = 13.sp,
-    )
-    Spacer(Modifier.height(10.dp))
-    var countIn by remember { mutableStateOf(Prefs.countIn) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(0 to tr("Desligada"), 1 to tr("4 tempos"), 2 to tr("8 tempos")).forEach { (v, l) ->
-            Pill(l, {
-                countIn = v
-                Prefs.countIn = v
-                Playback.engine?.let { e -> e.countIn = v; Playback.revision++ }
-            }, active = countIn == v)
-        }
-    }
-
-    Header(tr("Modo: o que você toca"))
-    var mode by remember { mutableStateOf(Prefs.playMode) }
-    PlayMode.entries.forEach { m ->
-        Choice(
-            when (m) {
-                PlayMode.ALL -> Icons.Rounded.GraphicEq
-                PlayMode.SINGER -> Icons.Rounded.Mic
-                PlayMode.KEYS -> Icons.Rounded.Piano
-                else -> Icons.Rounded.MusicNote
-            },
-            tr(m.label),
-            tr(m.text),
-            mode == m,
-        ) {
-            mode = m
-            Prefs.playMode = m
-            Playback.engine?.params?.applyMode(m)
-            Playback.revision++
-        }
-    }
-
-    Header(tr("Idioma"))
-    var pick by remember { mutableStateOf(Prefs.language) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(tr("Automático (%s)", I18n.system.label), { pick = null; I18n.choose(null) }, active = pick == null)
-        Lang.entries.forEach { l ->
-            Pill(l.label, { pick = l; I18n.choose(l) }, active = pick == l)
-        }
+        content()
     }
 }
 
+/** Card of a choice where only one can be picked; [big] is the number that matters most in it. */
 @Composable
-private fun SeparationSettingsTab() {
-    var quality by remember { mutableStateOf(Prefs.quality) }
-    Header(tr("Separação"), first = true)
-    EngineSection(quality)
-    Spacer(Modifier.height(18.dp))
-    Text(tr("Qualidade da separação"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(4.dp))
-    Text(
-        if (SepEngine.hasNvidia) tr("Vale para as próximas músicas. O celular pode pedir outra qualidade para as músicas que ele manda.")
-        else tr("Vale para as próximas músicas, inclusive as que o celular manda."),
-        Modifier.padding(bottom = 8.dp),
-        color = Muted,
-        fontSize = 13.sp,
-    )
-    for ((q, icon, title, text) in qualityOptions()) {
-        Choice(icon, title, text, quality == q) { quality = q; Prefs.quality = q }
-    }
-    Spacer(Modifier.height(14.dp))
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(CardBg).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun ChoiceCard(title: String, text: String, selected: Boolean, modifier: Modifier, big: String = "", onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val hovered by src.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier.clip(shape).background(if (selected) AccentSoft else if (hovered) Color(0xFF232930) else CardBg)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Accent else Color(0xFF303841), shape).hoverable(src).clickable(src, indication = null, onClick = onClick).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(tr("Músicas ficam em %s", Paths.songs.path), Modifier.weight(1f), color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.width(12.dp))
-        Pill(tr("Abrir pasta"), { runCatching { java.awt.Desktop.getDesktop().open(Paths.songs) } }, icon = Icons.Rounded.FolderOpen)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Line1(title, Modifier.weight(1f), Fs.item, weight = FontWeight.SemiBold)
+            Radio(selected)
+        }
+        if (big.isNotEmpty()) Line1(big, size = Fs.big, color = if (selected) AccentText else Ink, weight = FontWeight.Bold)
+        Text(text, color = if (selected) Color(0xFFB9C4CC) else Muted)
     }
 }
 
-@Composable
-private fun PhoneSettingsTab() {
-    Header(tr("Celular"), first = true)
-    val problem by SyncServer.problem.collectAsState()
-    val phones by SyncServer.phones.collectAsState()
-    val recent = phones.filterValues { System.currentTimeMillis() - it < 10 * 60_000 }.keys
-    Text(
-        problem ?: (tr("O celular encontra este computador sozinho quando os dois estão no mesmo Wi-Fi. Na primeira vez, este computador pergunta se você permite a conexão.") + " " +
-            if (recent.isEmpty()) tr("Nenhum celular conectou nos últimos minutos.") else tr("Conectado recentemente: %s", recent.joinToString())),
-        color = if (problem != null) Danger else Muted,
-        fontSize = 13.sp,
+private class Preset(val id: String, val title: String, val time: String, val text: String)
+
+/** Times measured on an RTX 3060 and, without an NVIDIA card, on a Ryzen 5 5600X. */
+private fun presets(): List<Preset> {
+    val nvidia = SepEngine.hasNvidia
+    return listOf(
+        Preset(Quality.MAX, tr("Máxima"), if (nvidia) "1min05" else tr("30 min ou mais"), tr("7 faixas, com o melhor resultado. Separa voz principal e backing.")),
+        Preset(Quality.FAST, tr("Rápida"), if (nvidia) "40 s" else tr("30 min ou mais"), tr("6 faixas. A voz fica inteira, sem dividir o backing.")),
+        Preset(
+            Quality.TURBO, tr("Turbo"), if (nvidia) "12 s" else if (Prefs.engineDevice == "cpu") tr("3 min") else tr("até 3 min"),
+            tr("6 faixas, com um pouco mais de som vazando entre elas.") + if (nvidia) "" else " " + tr("Recomendada para este computador."),
+        ),
     )
-    Spacer(Modifier.height(14.dp))
-    Text(tr("Celulares autorizados"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(8.dp))
-    PairedDevicesList()
 }
 
 @Composable
-private fun AboutSettingsTab() {
-    Header(tr("Sobre e suporte"), first = true)
-    Text("Ensaia ${AppInfo.version}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(4.dp))
-    Text(
-        tr("Achou um problema? Copie as informações para suporte e cole no relato. Elas trazem a versão, o computador e os últimos erros do app, sem nenhuma música nem dado pessoal."),
-        color = Muted,
-        fontSize = 13.sp,
-    )
-    Spacer(Modifier.height(10.dp))
-    var copied by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(if (copied) tr("Copiado") else tr("Copiar informações para suporte"), { Support.copy(); copied = true }, icon = Icons.Rounded.ContentCopy)
-        Pill(tr("Relatar um problema"), { AppInfo.openIssues() }, icon = Icons.Rounded.BugReport)
-        Pill(tr("Abrir registro de erros"), { runCatching { java.awt.Desktop.getDesktop().open(Log.file) } }, icon = Icons.Rounded.Description, enabled = Log.file.exists())
-    }
-    Updates.available.value?.let { r ->
-        val dl = Updates.downloading.value
-        Spacer(Modifier.height(12.dp))
-        if (dl != null) {
-            Text(tr("Baixando a versão %s (%d%%)...", r.version, (dl * 100).roundToInt()), fontSize = 13.sp, color = Accent)
-            Spacer(Modifier.height(6.dp))
-            LinearProgressIndicator(progress = { dl }, modifier = Modifier.width(260.dp), color = Accent, trackColor = Panel)
-        } else {
-            Pill(tr("Atualizar para a versão %s", r.version), { Updates.install(r) }, icon = Icons.Rounded.Download, primary = true)
+private fun SeparationTab() {
+    var quality by remember { mutableStateOf(Prefs.quality) }
+    Group(
+        tr("Qualidade da separação"),
+        tr("Tempo aproximado para uma música de 4 minutos.") + " " +
+            if (SepEngine.hasNvidia) tr("Vale para as próximas músicas. O celular pode pedir outra qualidade para as músicas que ele manda.")
+            else tr("Vale para as próximas músicas, inclusive as que o celular manda."),
+    ) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            presets().forEach { p -> ChoiceCard(p.title, p.text, quality == p.id, Modifier.weight(1f).fillMaxHeight(), p.time) { quality = p.id; Prefs.quality = p.id } }
         }
     }
-    Updates.error.value?.let { err ->
-        Spacer(Modifier.height(6.dp))
-        Text(err, fontSize = 12.sp, color = Danger)
-    }
-
-    Header(tr("Atalhos de teclado"))
-    listOf(
-        tr("Espaço") to tr("Tocar / pausar"),
-        "← / →" to tr("Voltar / avançar 5 segundos"),
-        "Home" to tr("Voltar ao começo"),
-        tr("1 a 7") to tr("Mutar a faixa correspondente"),
-        "Shift + 1..7" to tr("Solar a faixa correspondente"),
-        "0" to tr("Desmutar e tirar o solo de todas as faixas"),
-        "M" to tr("Ligar / desligar o metrônomo"),
-        "L" to tr("Repetir 4 compassos / tirar o loop"),
-        "↑ / ↓" to tr("Volume geral"),
-        "PgUp / PgDn" to tr("Música anterior / próxima da setlist"),
-        "Ctrl + scroll" to tr("Aproximar ou afastar a linha do tempo"),
-        "P" to tr("Modo palco (Esc sai)"),
-        "Ctrl+E" to tr("Exportar"),
-    ).forEach { (k, v) ->
-        Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tag(k, Modifier.width(120.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(v, fontSize = 13.sp, color = Muted)
+    Group(tr("Onde separa")) { EngineRow(quality) }
+    Group(tr("Pasta das músicas")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Ico.folder)
+            Spacer(Modifier.width(14.dp))
+            Line1(Paths.songs.path, Modifier.weight(1f))
+            Btn(tr("Abrir pasta"), { runCatching { java.awt.Desktop.getDesktop().open(Paths.songs) } }, icon = Ico.folder)
         }
     }
 }
 
-/** Status of the separation engine, with a button to download it ahead of the first song. */
+/** The part of this computer that separates, and a button to download the engine ahead of the first song. */
 @Composable
-private fun EngineSection(quality: String) {
+private fun EngineRow(quality: String) {
     val engine = SepEngine.location
     var installed by remember(quality) { mutableStateOf(SepEngine.installed && SepEngine.modelsReady(quality)) }
     var busy by remember { mutableStateOf<String?>(null) }
-    val where = when {
-        SepEngine.hasNvidia || Prefs.engineDevice == "directml" -> tr("na placa de vídeo")
-        Prefs.engineDevice == "cpu" -> tr("no processador")
-        else -> tr("na placa de vídeo ou no processador, o que for mais rápido neste PC")
+    val cards = Hardware.cards
+    val device = Prefs.engineDevice
+    val name = when {
+        SepEngine.hasNvidia -> cards.firstOrNull { "NVIDIA" in it } ?: tr("Placa de vídeo NVIDIA")
+        device != "cpu" && cards.isNotEmpty() -> cards.joinToString(" + ")
+        else -> Hardware.processor ?: tr("Processador")
     }
-    Text(
-        when {
-            busy != null -> busy!!
-            installed -> tr("Motor de separação pronto: até 7 faixas (voz, backing vocals, bateria, baixo, guitarra, piano e outros) em FLAC, %s.", where)
-            !engine.managed -> tr("Modelos ainda não baixados: são baixados na primeira separação.")
-            else -> tr("O motor de separação (até 3 GB de bibliotecas e 1,6 GB de modelos) é baixado na primeira separação. Ele vai rodar %s.", where)
-        },
-        color = Muted,
-        fontSize = 13.sp,
-    )
-    if (!installed && busy == null && Worker.current == null) {
-        Spacer(Modifier.height(8.dp))
-        Pill(tr("Baixar agora"), {
+    val why = when {
+        SepEngine.hasNvidia || device == "directml" -> tr("Placa de vídeo detectada automaticamente.")
+        device == "cpu" -> tr("No processador, que é o mais rápido neste computador.")
+        else -> tr("Na primeira música, o Ensaia compara a placa e o processador e fica com o mais rápido.")
+    }
+    val state = when {
+        busy != null -> busy!!
+        installed -> tr("Motor pronto.")
+        !engine.managed -> tr("Modelos ainda não baixados: são baixados na primeira separação.")
+        else -> tr("O motor (até 3 GB, mais 1,6 GB de modelos) é baixado na primeira separação.")
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(Ico.wave)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Line1(name, size = Fs.item, weight = FontWeight.SemiBold)
+            Text("$why $state", color = Muted)
+        }
+        Spacer(Modifier.width(14.dp))
+        if (!installed && busy == null && Worker.current == null) Btn(tr("Baixar agora"), {
             busy = Worker.stageLabel("libs")
             thread(isDaemon = true) {
                 busy = runCatching {
@@ -309,52 +202,151 @@ private fun EngineSection(quality: String) {
                 }.exceptionOrNull()?.let { tr("Não foi possível baixar: %s", it.message) }
                 installed = SepEngine.installed && SepEngine.modelsReady(quality)
             }
-        }, icon = Icons.Rounded.Download)
-    }
-    if (engine.managed && SepEngine.managedDir.exists()) {
-        Spacer(Modifier.height(6.dp))
-        Text(tr("Motor em %s", SepEngine.managedDir.path), color = Muted, fontSize = 13.sp)
-    }
-}
-
-private data class QualityOption(val id: String, val icon: ImageVector, val title: String, val text: String)
-
-/** Times measured on an RTX 3060 and, without an NVIDIA card, on a Ryzen 5 5600X. */
-private fun qualityOptions(): List<QualityOption> {
-    val nvidia = SepEngine.hasNvidia
-    fun text(what: String, time: String) =
-        what + " " + if (nvidia) tr("Cerca de %s por música de 4 minutos.", time) else tr("Sem placa NVIDIA, leva meia hora ou mais por música.")
-    return listOf(
-        QualityOption(Quality.MAX, Icons.Rounded.HighQuality, tr("Máxima"), text(tr("7 faixas com o melhor resultado."), "1min05")),
-        QualityOption(Quality.FAST, Icons.Rounded.Bolt, tr("Rápida"), text(tr("6 faixas: a voz não é dividida em principal e backing."), "40 s")),
-        QualityOption(
-            Quality.TURBO, Icons.Rounded.RocketLaunch, tr("Turbo"),
-            tr("6 faixas, com um pouco mais de som vazando de uma para a outra.") + " " +
-                if (nvidia) tr("Cerca de %s por música de 4 minutos.", "12 s")
-                else if (Prefs.engineDevice == "cpu") tr("Recomendada para este PC: cerca de 3 minutos por música de 4 minutos.")
-                else tr("Recomendada para este PC: usa a placa de vídeo quando ela é mais rápida que o processador."),
-        ),
-    )
-}
-
-@Composable
-private fun Header(text: String, first: Boolean = false) {
-    Text(text, Modifier.padding(top = if (first) 6.dp else 26.dp, bottom = 10.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-}
-
-@Composable
-private fun Choice(icon: ImageVector, title: String, text: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(CardBg)
-            .border(1.5.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, Modifier.size(26.dp), tint = if (selected) Accent else Color.White)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(text, fontSize = 13.sp, color = Muted)
+        }, icon = Ico.download)
+        else if (engine.managed && SepEngine.managedDir.exists()) {
+            Btn(tr("Abrir pasta"), { runCatching { java.awt.Desktop.getDesktop().open(SepEngine.managedDir) } }, icon = Ico.folder)
         }
-        if (selected) Icon(Icons.Rounded.Check, null, tint = Accent)
     }
+}
+
+@Composable
+private fun AudioTab() {
+    var output by remember { mutableStateOf(Prefs.output) }
+    val devices = remember { AudioOut.devices() }
+    var open by remember { mutableStateOf(false) }
+
+    Group(tr("Saída de som")) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val w = maxWidth
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp).well().clickable(remember { MutableInteractionSource() }, indication = null) { open = true }.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Line1(output ?: tr("Padrão do Windows"), Modifier.weight(1f), weight = FontWeight.SemiBold)
+                    Icon(Ico.down, null, Modifier.size(18.dp), tint = Muted)
+                }
+                Menu(open, { open = false }, Modifier.width(w)) {
+                    (listOf<String?>(null) + devices).forEach { d ->
+                        MenuItem(d ?: tr("Padrão do Windows"), if (d == output) Ico.check else Ico.volume) {
+                            open = false
+                            output = d
+                            Prefs.output = d
+                            // The open song moves to the new output, stopped where it was.
+                            Playback.song?.let { s -> Playback.open(s.id, Playback.queue, Playback.queueName, Playback.engine?.position ?: 0, play = false) }
+                        }
+                    }
+                }
+            }
+            Btn(tr("Testar"), { AudioOut.test(output) }, icon = Ico.volume, height = 44.dp)
+        }
+    }
+
+    Group(tr("Modo: o que você toca"), tr("O seu instrumento já abre mudo em todas as músicas, para você tocar no lugar dele.")) {
+        var mode by remember { mutableStateOf(Prefs.playMode) }
+        PlayMode.entries.chunked(3).forEach { line ->
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                line.forEach { m ->
+                    ChoiceCard(tr(m.label), tr(m.text), mode == m, Modifier.weight(1f).fillMaxHeight()) {
+                        mode = m
+                        Prefs.playMode = m
+                        Playback.engine?.params?.applyMode(m)
+                        Playback.revision++
+                    }
+                }
+            }
+        }
+    }
+
+    Group(tr("Ao abrir uma música")) {
+        var autoPlay by remember { mutableStateOf(Prefs.autoPlay) }
+        Segmented(listOf(true to tr("Tocar automaticamente"), false to tr("Começar pausada")), autoPlay, { autoPlay = it; Prefs.autoPlay = it })
+    }
+
+    Group(tr("Contagem antes de começar"), tr("Vale para todas as músicas: o metrônomo conta antes de a música começar do início. Precisa das batidas detectadas.")) {
+        var countIn by remember { mutableStateOf(Prefs.countIn) }
+        Segmented(listOf(0 to tr("Desligada"), 1 to tr("4 tempos"), 2 to tr("8 tempos")), countIn, { v ->
+            countIn = v
+            Prefs.countIn = v
+            Playback.engine?.let { e -> e.countIn = v; Playback.revision++ }
+        })
+    }
+}
+
+@Composable
+private fun PhoneTab() {
+    val problem by SyncServer.problem.collectAsState()
+    val phones by SyncServer.phones.collectAsState()
+    val recent = phones.filterValues { System.currentTimeMillis() - it < 10 * 60_000 }.keys
+    Group(tr("Celulares autorizados"), tr("O celular encontra este computador sozinho quando os dois estão no mesmo Wi-Fi. Na primeira vez, este computador pergunta se você permite a conexão.")) {
+        problem?.let { Text(it, color = Danger) }
+        PairedDevicesList()
+        Text(if (recent.isEmpty()) tr("Nenhum celular conectou nos últimos minutos.") else tr("Conectado recentemente: %s", recent.joinToString()), color = Muted)
+    }
+}
+
+@Composable
+private fun LanguageTab() {
+    var pick by remember { mutableStateOf(Prefs.language) }
+    Group(tr("Idioma")) {
+        Segmented(listOf<Pair<Lang?, String>>(null to tr("Automático (%s)", I18n.system.label)) + Lang.entries.map { it to it.label }, pick, { pick = it; I18n.choose(it) })
+    }
+}
+
+@Composable
+private fun AboutTab() {
+    Group("Ensaia ${AppInfo.version}") {
+        Updates.available.value?.let { r ->
+            val dl = Updates.downloading.value
+            if (dl != null) {
+                Line1(tr("Baixando a versão %s (%d%%)...", r.version, (dl * 100).roundToInt()), color = AccentText)
+                Bar(dl, Modifier.width(300.dp))
+            } else Btn(tr("Atualizar para a versão %s", r.version), { Updates.install(r) }, icon = Ico.download, kind = Kind.PRIMARY)
+        }
+        Updates.error.value?.let { Text(it, color = Danger) }
+        Text(tr("Achou um problema? Copie as informações para suporte e cole no relato. Elas trazem a versão, o computador e os últimos erros do app, sem nenhuma música nem dado pessoal."), color = Muted)
+        var copied by remember { mutableStateOf(false) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Btn(if (copied) tr("Copiado") else tr("Copiar informações para suporte"), { Support.copy(); copied = true }, icon = if (copied) Ico.check else Ico.copy)
+            Btn(tr("Relatar um problema"), { AppInfo.openIssues() }, icon = Ico.bug)
+            Btn(tr("Abrir registro de erros"), { runCatching { java.awt.Desktop.getDesktop().open(Log.file) } }, icon = Ico.file, enabled = Log.file.exists())
+        }
+    }
+}
+
+@Composable
+private fun KeysTab() {
+    @Composable
+    fun keys(title: String, list: List<Pair<String, String>>) = Group(title) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            list.forEach { (k, v) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(150.dp)) {
+                        Box(Modifier.height(30.dp).raised(8.dp).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) { Line1(k, weight = FontWeight.SemiBold) }
+                    }
+                    Line1(v, color = Muted)
+                }
+            }
+        }
+    }
+    keys(tr("Tocar"), listOf(
+        tr("Espaço") to tr("Tocar / pausar"),
+        "← / →" to tr("Voltar / avançar 5 segundos"),
+        "Home" to tr("Voltar ao começo"),
+        "L" to tr("Repetir 4 compassos / tirar o loop"),
+        "M" to tr("Ligar / desligar o metrônomo"),
+        "PgUp / PgDn" to tr("Música anterior / próxima da setlist"),
+    ))
+    keys(tr("Faixas"), listOf(
+        tr("1 a 7") to tr("Mutar a faixa correspondente"),
+        "Shift + 1..7" to tr("Solar a faixa correspondente"),
+        "0" to tr("Desmutar e tirar o solo de todas as faixas"),
+        "↑ / ↓" to tr("Volume geral"),
+        "Ctrl + scroll" to tr("Aproximar ou afastar a linha do tempo"),
+    ))
+    keys(tr("Janelas"), listOf(
+        "P" to tr("Modo palco (Esc sai)"),
+        "← / →" to tr("No modo palco: música anterior / próxima"),
+        "Ctrl+E" to tr("Exportar"),
+    ))
 }

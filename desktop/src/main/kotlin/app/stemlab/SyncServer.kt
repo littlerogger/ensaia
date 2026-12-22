@@ -177,7 +177,7 @@ object SyncServer {
             j.put("hasCover", File(dir, Library.COVER).exists())
             j.put("mixUpdatedAt", runCatching { JSONObject(File(dir, "mix.json").readText()).optLong("updatedAt") }.getOrDefault(0L))
             j.put("sizeBytes", s.stems.sumOf { File(dir, "$it.flac").length() })
-            Library.progress.value[s.id]?.let { (stage, f) -> j.put("stage", stage).put("progress", f.toDouble()) }
+            Library.progress.value[s.id]?.let { p -> j.put("stage", p.label).put("progress", p.fraction.toDouble()) }
             songs.put(j)
         }
         return JSONObject().put("songs", songs).put("setlists", Setlists.toJson()).put("deleted", Setlists.deletedJson())

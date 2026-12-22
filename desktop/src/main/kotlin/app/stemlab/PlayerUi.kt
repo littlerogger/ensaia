@@ -2,7 +2,6 @@ package app.stemlab
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -19,30 +18,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,37 +39,40 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private val HEADER_W = 250.dp
+/** Width of the column with the track controls, and the free space after the waveforms. */
+private val HEADER_W = 272.dp
+private val END_PAD = 14.dp
 private const val MAX_ZOOM = 16f
-
-private fun formatPan(pan: Float): String = when {
-    abs(pan) < 0.04f -> ""
-    pan < 0f -> "L${(-pan * 100).roundToInt()}"
-    else -> "R${(pan * 100).roundToInt()}"
-}
 
 @Composable
 fun PlayerScreen() {
@@ -114,144 +105,95 @@ fun PlayerScreen() {
             if (e.playing) {
                 val f = (e.position.toFloat() / total).coerceIn(0f, 1f)
                 val span = 1f / zoom
-                if (f < viewStart || f > viewStart + span * 0.92f) {
-                    viewStart = clampStart(f - span * 0.1f, zoom)
-                }
+                if (f < viewStart || f > viewStart + span * 0.92f) viewStart = clampStart(f - span * 0.1f, zoom)
             }
         }
     }
 
     fun touched() { Playback.revision++; Playback.save() }
 
-    val keyTag = Playback.songKey?.shifted(e.params.semitones)?.name
-    val mixDirty = e.params.isMixModified(Prefs.playMode)
-
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            // Title row
-            Row(
-                Modifier.fillMaxWidth().background(HeaderBg).padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                androidx.compose.material3.IconButton(onClick = { Nav.back() }, Modifier.size(36.dp)) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Voltar"), tint = Color.White)
-                }
-                Spacer(Modifier.width(8.dp))
-                Cover(coverPath(song.id), Modifier.size(40.dp), 6.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(song.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOf(song.artist, Playback.queueName.takeIf { it.isNotEmpty() }?.let { "Setlist: $it" }).filterNotNull()
-                            .filter { it.isNotEmpty() }.joinToString("  ·  "),
-                        fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (keyTag != null) {
-                    Tag(keyTag, color = if (e.params.semitones != 0) Accent else Color.White)
-                    Spacer(Modifier.width(8.dp))
-                }
-                e.grid?.let { Tag("${(it.bpm * e.params.speed).roundToInt()} BPM") }
-                Spacer(Modifier.width(8.dp))
-                Tag(tr("%d faixas", song.stems.size))
-                Spacer(Modifier.width(12.dp))
-                Pill(
-                    tr("Resetar mix"),
-                    { e.params.resetMix(Prefs.playMode); touched() },
-                    icon = Icons.Rounded.RestartAlt,
-                    enabled = mixDirty,
-                )
-                Spacer(Modifier.width(8.dp))
-                Pill(tr("Exportar"), { Nav.export = true }, icon = Icons.Rounded.FileDownload)
-                Spacer(Modifier.width(8.dp))
-                Pill(tr("Modo palco"), { Nav.stage = true }, icon = Icons.Rounded.Fullscreen)
-            }
+            PlayerHeader(song, e, ::touched)
+            HLine()
 
             // Timeline area: handles Ctrl+scroll zoom and horizontal pan
             val currentZoom by rememberUpdatedState(zoom)
             val currentViewStart by rememberUpdatedState(viewStart)
-            val currentHeaderPx = with(androidx.compose.ui.platform.LocalDensity.current) { HEADER_W.toPx() }
-            Column(
+            val sidePx = with(LocalDensity.current) { HEADER_W.toPx() }
+            val endPx = with(LocalDensity.current) { END_PAD.toPx() }
+            Box(
                 Modifier.weight(1f).fillMaxWidth()
-                    .onSizeChanged { timelineWidthPx = (it.width - currentHeaderPx).coerceAtLeast(1f) }
+                    .onSizeChanged { timelineWidthPx = (it.width - sidePx - endPx).coerceAtLeast(1f) }
                     .pointerInput(song.id) {
                         awaitPointerEventScope {
                             while (true) {
-                                val event = awaitPointerEvent()
-                                if (event.type == PointerEventType.Scroll) {
-                                    val change = event.changes.firstOrNull() ?: continue
-                                    val delta = change.scrollDelta
-                                    val mods = event.keyboardModifiers
-                                    if (mods.isCtrlPressed) {
-                                        val factor = 1.25f.pow(-delta.y)
-                                        val anchor = ((change.position.x - currentHeaderPx) / timelineWidthPx).coerceIn(0f, 1f)
-                                        applyZoom(currentZoom * factor, anchor)
-                                        change.consume()
-                                    } else if (currentZoom > 1f && (abs(delta.x) > 0.001f || mods.isShiftPressed)) {
-                                        val step = (if (abs(delta.x) > 0.001f) delta.x else delta.y) * (1f / currentZoom) * 0.14f
-                                        viewStart = clampStart(currentViewStart + step, currentZoom)
-                                        change.consume()
-                                    }
+                                // Before the list of tracks, which would scroll with the same wheel.
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.type != PointerEventType.Scroll) continue
+                                val change = event.changes.firstOrNull() ?: continue
+                                val delta = change.scrollDelta
+                                val mods = event.keyboardModifiers
+                                if (mods.isCtrlPressed) {
+                                    applyZoom(currentZoom * 1.25f.pow(-delta.y), ((change.position.x - sidePx) / timelineWidthPx).coerceIn(0f, 1f))
+                                    change.consume()
+                                } else if (currentZoom > 1f && (abs(delta.x) > 0.001f || mods.isShiftPressed)) {
+                                    val step = (if (abs(delta.x) > 0.001f) delta.x else delta.y) * (1f / currentZoom) * 0.14f
+                                    viewStart = clampStart(currentViewStart + step, currentZoom)
+                                    change.consume()
                                 }
                             }
                         }
                     },
             ) {
-                // Ruler
-                Row(Modifier.fillMaxWidth().height(34.dp).background(HeaderBg)) {
-                    Row(
-                        Modifier.width(HEADER_W).fillMaxHeight().padding(start = 14.dp, end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(tr("Compassos"), Modifier.weight(1f), fontSize = 12.sp, color = Muted)
-                        ZoomBadge("-", enabled = zoom > 1f) { applyZoom(zoom / 1.5f) }
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            if (zoom <= 1.05f) "1x" else "${"%.1f".format(zoom).removeSuffix(".0")}x",
-                            Modifier.clip(RoundedCornerShape(4.dp)).clickable(enabled = zoom > 1f) { zoom = 1f; viewStart = 0f }
-                                .padding(horizontal = 5.dp, vertical = 2.dp),
-                            fontSize = 11.sp,
-                            color = if (zoom > 1.05f) Accent else Muted,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        ZoomBadge("+", enabled = zoom < MAX_ZOOM) { applyZoom(zoom * 1.5f) }
-                    }
-                    Ruler(e, { PlaybackClock.pos }, total, viewStart, viewSpan, Modifier.weight(1f).fillMaxHeight()) { touched() }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-
-                // Lanes
-                Column(Modifier.weight(1f).fillMaxWidth()) {
-                    song.stems.forEachIndexed { i, id ->
-                        val def = stemDef(id)
-                        val p = e.params
-                        val anySolo = p.solo.any { it }
-                        val audible = !p.isMuted(i) && (!anySolo || p.solo[i])
-                        Row(Modifier.weight(1f).heightIn(min = 52.dp).fillMaxWidth()) {
-                            TrackHeader(
-                                java.io.File(Library.dir(song.id), "$id.flac"),
-                                def, p.gains[i], p.pans[i], p.isMuted(i), p.solo[i],
-                                levelProvider = { PlaybackClock.levels.getOrElse(i) { 0f } },
-                                onGain = { p.gains[i] = it; touched() },
-                                onPan = { p.pans[i] = it; touched() },
-                                onMute = { p.setMuted(i, !p.isMuted(i)); touched() },
-                                onSolo = { p.solo[i] = !p.solo[i]; touched() },
-                            )
-                            Lane(
-                                peaks[id] ?: ByteArray(0), def.color, audible,
-                                { PlaybackClock.pos }, total, e.loopA, e.loopB, viewStart, viewSpan,
-                                Modifier.weight(1f).fillMaxHeight(),
-                            ) { e.seek(it) }
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth().height(36.dp)) {
+                        Row(Modifier.width(HEADER_W).fillMaxHeight().padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Line1(tr("Compassos"), Modifier.weight(1f), color = Muted, weight = FontWeight.SemiBold)
+                            Btn("", { applyZoom(zoom / 1.5f) }, icon = Ico.minus, kind = Kind.QUIET, enabled = zoom > 1f, height = 28.dp, corner = 8.dp, iconSize = 15.dp, tip = tr("Afastar"))
+                            Box(Modifier.width(36.dp).clickable(enabled = zoom > 1f) { zoom = 1f; viewStart = 0f }, contentAlignment = Alignment.Center) {
+                                Line1(if (zoom <= 1.05f) "1x" else "${"%.1f".format(java.util.Locale.ROOT, zoom).removeSuffix(".0")}x", color = if (zoom > 1.05f) AccentText else Muted, weight = FontWeight.SemiBold)
+                            }
+                            Btn("", { applyZoom(zoom * 1.5f) }, icon = Ico.plus, kind = Kind.QUIET, enabled = zoom < MAX_ZOOM, height = 28.dp, corner = 8.dp, iconSize = 15.dp, tip = tr("Aproximar"))
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Bg))
+                        Ruler(e, total, viewStart, viewSpan, Modifier.weight(1f).fillMaxHeight()) { touched() }
+                        Spacer(Modifier.width(END_PAD))
                     }
-                    MetronomeLane(e, { PlaybackClock.pos }, total, viewStart, viewSpan) { touched() }
+                    HLine()
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        // Every track fits the window; with too little room the list scrolls instead of squeezing the controls.
+                        val metro = 72.dp
+                        val lines = (song.stems.size + 1).dp
+                        val rowH = ((maxHeight - metro - lines) / song.stems.size).coerceIn(64.dp, 118.dp)
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            song.stems.forEachIndexed { i, id ->
+                                val def = stemDef(id)
+                                val p = e.params
+                                val audible = !p.isMuted(i) && (p.solo.none { it } || p.solo[i])
+                                Row(Modifier.fillMaxWidth().height(rowH)) {
+                                    TrackHeader(
+                                        java.io.File(Library.dir(song.id), "$id.flac"), rowH,
+                                        def, p.gains[i], p.pans[i], p.isMuted(i), p.solo[i], audible,
+                                        levelProvider = { PlaybackClock.levels.getOrElse(i) { 0f } },
+                                        onGain = { p.gains[i] = it; touched() },
+                                        onPan = { p.pans[i] = it; touched() },
+                                        onMute = { p.setMuted(i, !p.isMuted(i)); touched() },
+                                        onSolo = { p.solo[i] = !p.solo[i]; touched() },
+                                    )
+                                    Lane(
+                                        peaks[id] ?: ByteArray(0), def.color, audible, total, viewStart, viewSpan,
+                                        Modifier.weight(1f).fillMaxHeight().padding(vertical = if (rowH < 76.dp) 4.dp else 7.dp),
+                                    ) { e.seek(it) }
+                                    Spacer(Modifier.width(END_PAD))
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF20262C)))
+                            }
+                            MetronomeLane(e, total, viewStart, viewSpan, Modifier.height(metro)) { touched() }
+                        }
+                    }
+                    if (zoom > 1.02f) TimelineScrollBar(viewStart, viewSpan) { next -> viewStart = clampStart(next, zoom) }
                 }
-
-                // Horizontal overview scrollbar when zoomed in
-                if (zoom > 1.02f) {
-                    TimelineScrollBar(viewStart, viewSpan) { next -> viewStart = clampStart(next, zoom) }
-                }
+                Playhead(e, total, viewStart, viewSpan, Modifier.fillMaxSize().padding(start = HEADER_W, end = END_PAD))
             }
         }
         CountInOverlay()
@@ -259,12 +201,32 @@ fun PlayerScreen() {
 }
 
 @Composable
-private fun ZoomBadge(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(20.dp).clip(RoundedCornerShape(4.dp)).background(Panel).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (enabled) Color.White else Muted.copy(alpha = 0.4f))
+private fun PlayerHeader(song: Song, e: PlayerEngine, touched: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val r = Playback.revision
+    Row(Modifier.fillMaxWidth().height(84.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Cover(coverPath(song.id), Modifier.size(52.dp), 10.dp)
+        Spacer(Modifier.width(14.dp))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f, fill = false)) {
+                Line1(song.title, size = Fs.big, weight = FontWeight.Bold)
+                Line1(
+                    listOf(song.artist, Playback.queueName.takeIf { it.isNotEmpty() }?.let { "Setlist: $it" } ?: "").filter { it.isNotEmpty() }.joinToString("  ·  "),
+                    color = Muted,
+                )
+            }
+            Spacer(Modifier.width(20.dp))
+            Playback.songKey?.shifted(e.params.semitones)?.name?.let {
+                Chip(tr("Tom %s", it), if (e.params.semitones != 0) AccentText else Muted)
+                Spacer(Modifier.width(8.dp))
+            }
+            e.grid?.let { Chip("${(it.bpm * e.params.speed).roundToInt()} BPM", if (e.params.speed != 1f) AccentText else Muted) }
+        }
+        Spacer(Modifier.width(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Btn(tr("Resetar mix"), { e.params.resetMix(Prefs.playMode); touched() }, icon = Ico.reset, kind = Kind.QUIET, enabled = e.params.isMixModified(Prefs.playMode))
+            Btn(tr("Exportar"), { Nav.export = true }, icon = Ico.export)
+            Btn(tr("Modo palco"), { Nav.stage = true }, icon = Ico.stage)
+        }
     }
 }
 
@@ -272,119 +234,93 @@ private fun ZoomBadge(label: String, enabled: Boolean, onClick: () -> Unit) {
 private fun TimelineScrollBar(viewStart: Float, viewSpan: Float, onMove: (Float) -> Unit) {
     val move by rememberUpdatedState(onMove)
     val span by rememberUpdatedState(viewSpan)
-    Row(Modifier.fillMaxWidth().height(12.dp).background(HeaderBg)) {
+    Row(Modifier.fillMaxWidth().height(16.dp)) {
         Spacer(Modifier.width(HEADER_W))
         Canvas(
-            Modifier.weight(1f).fillMaxHeight().padding(horizontal = 4.dp, vertical = 2.dp)
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        fun setCenter(x: Float) {
-                            val center = (x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                            move(center - span / 2f)
-                        }
-                        setCenter(down.position.x)
-                        drag(down.id) { it.consume(); setCenter(it.position.x) }
-                    }
-                },
+            Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp).pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    fun setCenter(x: Float) = move((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) - span / 2f)
+                    setCenter(down.position.x)
+                    drag(down.id) { it.consume(); setCenter(it.position.x) }
+                }
+            },
         ) {
-            drawRoundRect(Color(0xFF22262C), cornerRadius = CornerRadius(4f, 4f))
-            val thumbW = (span * size.width).coerceAtLeast(18f)
+            val round = CornerRadius(size.height / 2)
+            drawRoundRect(Panel, cornerRadius = round)
+            val thumbW = (span * size.width).coerceAtLeast(24f)
             val thumbX = (viewStart * size.width).coerceIn(0f, (size.width - thumbW).coerceAtLeast(0f))
-            drawRoundRect(Accent.copy(alpha = 0.65f), Offset(thumbX, 0f), Size(thumbW, size.height), CornerRadius(4f, 4f))
+            drawRoundRect(Color(0xFF5A626C), Offset(thumbX, 0f), Size(thumbW, size.height), round)
         }
+        Spacer(Modifier.width(END_PAD))
     }
 }
 
 @Composable
 private fun CountInOverlay() {
     val countBeat = PlaybackClock.countBeat
-    if (countBeat > 0) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(150.dp).clip(CircleShape).background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
-                Text("$countBeat", fontSize = 80.sp, fontWeight = FontWeight.Bold, color = Accent)
-            }
+    if (countBeat > 0) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(160.dp).clip(CircleShape).background(Color(0xE60C0E11)), contentAlignment = Alignment.Center) {
+            Text("$countBeat", fontSize = 84.sp, fontWeight = FontWeight.Bold, color = Accent)
         }
     }
 }
 
 @Composable
 private fun TrackHeader(
-    file: java.io.File,
-    def: StemDef, gain: Float, pan: Float, muted: Boolean, solo: Boolean, levelProvider: () -> Float,
+    file: java.io.File, rowH: Dp,
+    def: StemDef, gain: Float, pan: Float, muted: Boolean, solo: Boolean, audible: Boolean, levelProvider: () -> Float,
     onGain: (Float) -> Unit, onPan: (Float) -> Unit, onMute: () -> Unit, onSolo: () -> Unit,
 ) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val panText = formatPan(pan)
-    val gainPct = "${(gain * 100).roundToInt()}%"
-
-    Row(
-        Modifier.width(HEADER_W).fillMaxHeight().background(HeaderBg).hoverable(hover)
-            .padding(start = 2.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DragOutHandle(file, def.color)
-        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { StemIcon(def.id, def.color) }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+    Row(Modifier.width(HEADER_W).fillMaxHeight().hoverable(hover), verticalAlignment = Alignment.CenterVertically) {
+        // The handle that drags the file into another program only shows under the mouse.
+        Box(Modifier.width(16.dp).alpha(if (hovered) 1f else 0f)) { DragOutHandle(file, def.color) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(((rowH - 56.dp) / 3).coerceIn(0.dp, 10.dp))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(def.label, Modifier.weight(1f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (hovered || abs(gain - 1f) > 0.02f || panText.isNotEmpty()) {
-                    val info = if (panText.isNotEmpty()) "$gainPct · $panText" else gainPct
-                    Text(info, fontSize = 10.sp, color = Muted, maxLines = 1)
-                    Spacer(Modifier.width(5.dp))
-                }
-                MiniToggle("M", muted, Color(0xFFFFC233), onMute)
-                Spacer(Modifier.width(4.dp))
-                MiniToggle("S", solo, Accent, onSolo)
+                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { StemIcon(def.id, if (audible) def.color else Muted) }
+                Spacer(Modifier.width(8.dp))
+                Line1(def.label, Modifier.weight(1f), Fs.item, if (audible) Ink else Muted, FontWeight.SemiBold)
+                MiniToggle("M", if (muted) tr("Ligar o som") else tr("Mutar"), muted, MuteOrange, onMute)
+                Spacer(Modifier.width(6.dp))
+                MiniToggle("S", if (solo) tr("Tirar o solo") else tr("Ouvir só esta"), solo, Accent, onSolo)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ThinSlider(
-                    gain / 1.5f,
-                    { onGain(it * 1.5f) },
-                    Modifier.weight(1f),
-                    color = def.color,
-                    dim = muted,
-                    defaultValue = 1f / 1.5f,
-                )
-                Spacer(Modifier.width(6.dp))
-                PanKnob(pan, onPan, color = def.color)
+                ThinSlider(gain / 1.5f, { onGain(it * 1.5f) }, Modifier.weight(1f), color = def.color, dim = !audible, defaultValue = 1f / 1.5f)
+                Line1("${(gain * 100).roundToInt()}", Modifier.width(34.dp), Fs.label, Muted, FontWeight.SemiBold, TextAlign.End)
+                Spacer(Modifier.width(10.dp))
+                val side = when {
+                    abs(pan) < 0.04f -> tr("No centro")
+                    pan < 0f -> tr("%d%% para a esquerda", (-pan * 100).roundToInt())
+                    else -> tr("%d%% para a direita", (pan * 100).roundToInt())
+                }
+                Tip(side) { PanKnob(pan, onPan, color = if (audible) def.color else Color(0xFF8A939D)) }
             }
         }
-        Spacer(Modifier.width(6.dp))
-        LevelMeter(levelProvider, def.color, Modifier.height(36.dp))
+        Spacer(Modifier.width(10.dp))
+        LevelMeter(levelProvider, def.color, Modifier.fillMaxHeight().padding(vertical = 10.dp))
+        Spacer(Modifier.width(8.dp))
     }
 }
 
-/** Waveform lane: played part bright, the rest dimmed; click or drag to seek. */
+/** Waveform of a track as rounded bars: the played part bright, the rest dimmed; click or drag to seek. */
 @Composable
-private fun Lane(
-    peaks: ByteArray, color: Color, audible: Boolean, posProvider: () -> Long, total: Long,
-    loopA: Long, loopB: Long, viewStart: Float, viewSpan: Float,
-    modifier: Modifier, onSeek: (Long) -> Unit,
-) {
+private fun Lane(peaks: ByteArray, color: Color, audible: Boolean, total: Long, viewStart: Float, viewSpan: Float, modifier: Modifier, onSeek: (Long) -> Unit) {
     val seek by rememberUpdatedState(onSeek)
     val totalNow by rememberUpdatedState(total)
     val vs by rememberUpdatedState(viewStart)
     val vspan by rememberUpdatedState(viewSpan)
 
-    BoxWithConstraints(modifier.background(color.copy(alpha = if (audible) 0.10f else 0.04f))) {
-        val widthPx = constraints.maxWidth
-        // Quantize peak window indices slightly to avoid redundant allocations on tiny scroll deltas.
-        val startIdx = (viewStart * peaks.size).toInt().coerceIn(0, peaks.size)
-        val endIdx = ((viewStart + viewSpan) * peaks.size).toInt().coerceIn(startIdx, peaks.size)
-        val cols = remember(peaks, widthPx, startIdx, endIdx) {
-            val w = widthPx.coerceAtLeast(1)
-            val spanCount = (endIdx - startIdx).coerceAtLeast(0)
-            FloatArray(w) { x ->
-                if (spanCount == 0) 0f else {
-                    val a = startIdx + (x.toLong() * spanCount / w).toInt()
-                    val b = (startIdx + ((x + 1L) * spanCount / w).toInt()).coerceAtLeast(a + 1).coerceAtMost(endIdx)
-                    var m = 0
-                    for (k in a until b) { val v = peaks[k].toInt() and 0xFF; if (v > m) m = v }
-                    m / 255f
-                }
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = if (audible) 0.08f else 0.03f))) {
+        val stepPx = with(LocalDensity.current) { 4.5.dp.toPx() }
+        // Peaks per bar. Bars are counted from the start of the song, so they keep their shape while the view moves.
+        val perBar = (peaks.size * viewSpan * stepPx / constraints.maxWidth.coerceAtLeast(1)).coerceAtLeast(1f)
+        val bars = remember(peaks, perBar) {
+            FloatArray((peaks.size / perBar).toInt() + 1) { b ->
+                var m = 0
+                for (k in (b * perBar).toInt() until minOf(((b + 1) * perBar).toInt(), peaks.size)) m = maxOf(m, peaks[k].toInt() and 0xFF)
+                kotlin.math.sqrt(m / 255f)
             }
         }
         Canvas(
@@ -397,34 +333,51 @@ private fun Lane(
                 }
             }
         ) {
+            if (peaks.isEmpty()) return@Canvas
             val mid = size.height / 2
-            val pos = posProvider()
-            fun frameToX(f: Long) = (((f.toFloat() / total) - viewStart) / viewSpan) * size.width
-            val playX = frameToX(pos)
+            val playX = ((PlaybackClock.pos.toFloat() / total - viewStart) / viewSpan) * size.width
+            val bright = if (audible) color else color.copy(alpha = 0.30f)
+            val dim = color.copy(alpha = if (audible) 0.36f else 0.13f)
+            val barW = perBar / (peaks.size * viewSpan) * size.width
+            val stroke = barW * 0.62f
+            val amp = (size.height - 6.dp.toPx()) / 2 - stroke / 2
+            var b = floor(viewStart * peaks.size / perBar).toInt().coerceAtLeast(0)
+            while (b < bars.size) {
+                val x = ((b + 0.5f) * perBar / peaks.size - viewStart) / viewSpan * size.width
+                if (x - barW > size.width) break
+                val h = (bars[b] * amp).coerceAtLeast(0.5f)
+                drawLine(if (x <= playX) bright else dim, Offset(x, mid - h), Offset(x, mid + h), stroke, StrokeCap.Round)
+                b++
+            }
+        }
+    }
+}
 
-            if (loopA in 0 until loopB) {
-                val ax = frameToX(loopA)
-                val bx = frameToX(loopB)
-                if (bx > 0f && ax < size.width) {
-                    val clA = ax.coerceIn(0f, size.width)
-                    val clB = bx.coerceIn(0f, size.width)
-                    drawRect(Accent.copy(alpha = 0.10f), Offset(clA, 0f), Size(clB - clA, size.height))
-                    if (ax in 0f..size.width) drawLine(Accent.copy(alpha = 0.45f), Offset(ax, 0f), Offset(ax, size.height), 1f)
-                    if (bx in 0f..size.width) drawLine(Accent.copy(alpha = 0.45f), Offset(bx, 0f), Offset(bx, size.height), 1f)
-                }
+/** Loop region and playback position over the ruler and every track. Takes no clicks. */
+@Composable
+private fun Playhead(e: PlayerEngine, total: Long, viewStart: Float, viewSpan: Float, modifier: Modifier) {
+    @Suppress("UNUSED_VARIABLE") val r = Playback.revision
+    val loopA = e.loopA
+    val loopB = e.loopB
+    Canvas(modifier) {
+        fun frameToX(f: Long) = (((f.toFloat() / total) - viewStart) / viewSpan) * size.width
+        val line = 1.5.dp.toPx()
+        if (loopA in 0 until loopB) {
+            val ax = frameToX(loopA)
+            val bx = frameToX(loopB)
+            val a = ax.coerceIn(0f, size.width)
+            val b = bx.coerceIn(0f, size.width)
+            if (b > a) drawRect(Accent.copy(alpha = 0.13f), Offset(a, 0f), Size(b - a, size.height))
+            for (x in listOf(ax, bx)) if (x in 0f..size.width) {
+                drawLine(Accent, Offset(x, 0f), Offset(x, size.height), line)
+                drawRoundRect(Accent, Offset(x - 4.dp.toPx(), 20.dp.toPx()), Size(8.dp.toPx(), 16.dp.toPx()), CornerRadius(3.dp.toPx()))
             }
-            val bright = if (audible) color else color.copy(alpha = 0.35f)
-            val dim = if (audible) color.copy(alpha = 0.45f) else color.copy(alpha = 0.18f)
-            val amp = size.height * 0.46f
-            for (x in cols.indices) {
-                val v = cols[x]
-                if (v <= 0.003f) continue
-                val h = (kotlin.math.sqrt(v) * amp).coerceAtLeast(0.5f)
-                drawLine(if (x <= playX) bright else dim, Offset(x + 0.5f, mid - h), Offset(x + 0.5f, mid + h), 1f)
-            }
-            if (playX in -2f..(size.width + 2f)) {
-                drawLine(Color.White, Offset(playX, 0f), Offset(playX, size.height), 2f)
-            }
+        }
+        val px = frameToX(PlaybackClock.pos)
+        if (px in -2f..(size.width + 2f)) {
+            drawLine(Color.White.copy(alpha = 0.16f), Offset(px, 0f), Offset(px, size.height), 7.dp.toPx())
+            drawLine(Color.White, Offset(px, 0f), Offset(px, size.height), 2.dp.toPx())
+            drawRoundRect(Color.White, Offset(px - 7.dp.toPx(), 0f), Size(14.dp.toPx(), 10.dp.toPx()), CornerRadius(3.dp.toPx()))
         }
     }
 }
@@ -435,18 +388,14 @@ private const val RULER_DRAG_B = 2
 
 /** Bar numbers and beat ticks from the detected grid; drag to mark a loop or move A/B handles, double-click loop to clear, click to seek. */
 @Composable
-private fun Ruler(
-    e: PlayerEngine, posProvider: () -> Long, total: Long,
-    viewStart: Float, viewSpan: Float,
-    modifier: Modifier, onChanged: () -> Unit,
-) {
+private fun Ruler(e: PlayerEngine, total: Long, viewStart: Float, viewSpan: Float, modifier: Modifier, onChanged: () -> Unit) {
     val measurer = rememberTextMeasurer()
     val changed by rememberUpdatedState(onChanged)
     val vs by rememberUpdatedState(viewStart)
     val vspan by rememberUpdatedState(viewSpan)
 
     Canvas(
-        modifier.pointerInput(e) {
+        modifier.clipToBounds().pointerInput(e) {
             var lastClick = 0L
             awaitEachGesture {
                 val down = awaitFirstDown()
@@ -505,129 +454,79 @@ private fun Ruler(
         }
     ) {
         val beats = e.grid?.beats
-        val style = TextStyle(color = Muted, fontSize = 10.sp)
+        val style = TextStyle(color = Muted, fontSize = Fs.label, fontFamily = Plex, fontWeight = FontWeight.SemiBold)
         fun frameToX(f: Long) = (((f.toFloat() / total) - viewStart) / viewSpan) * size.width
+        fun mark(x: Float, label: String) {
+            drawLine(WellLine, Offset(x, size.height * 0.28f), Offset(x, size.height), 1f)
+            if (x + 30.dp.toPx() < size.width) drawText(measurer, label, Offset(x + 6.dp.toPx(), size.height / 2 - 8.dp.toPx()), style)
+        }
 
-        if (beats != null && beats.isNotEmpty()) {
-            val barPx = if (beats.size > 4) frameToX(beats[4]) - frameToX(beats[0]) else size.width
-            val every = when { barPx > 40 -> 1; barPx > 18 -> 2; barPx > 9 -> 4; else -> 8 }
+        if (beats != null && beats.size > 4) {
+            // A number every 1, 2, 4, 8, 16 or 32 bars, whatever leaves room to read them.
+            val barPx = frameToX(beats[4]) - frameToX(beats[0])
+            val every = generateSequence(1) { it * 2 }.first { it * barPx > 58.dp.toPx() || it >= 64 }
             beats.forEachIndexed { i, b ->
                 val x = frameToX(b)
-                if (x < -10f || x > size.width + 10f) return@forEachIndexed
-                val bar = i % 4 == 0
-                if (bar) {
-                    val n = i / 4 + 1
-                    drawLine(Color(0xFF4A4F57), Offset(x, size.height * 0.45f), Offset(x, size.height), 1f)
-                    if ((n - 1) % every == 0 && x + 3 < size.width - 16) {
-                        drawText(measurer, "$n", Offset(x + 3, 2f), style)
-                    }
-                } else if (barPx > 30) {
-                    drawLine(Color(0xFF2E3238), Offset(x, size.height * 0.75f), Offset(x, size.height), 1f)
+                if (x < -40f || x > size.width) return@forEachIndexed
+                val bar = i / 4
+                when {
+                    i % 4 == 0 && bar % every == 0 -> mark(x, "${bar + 1}")
+                    i % 4 == 0 && barPx > 12.dp.toPx() -> drawLine(Line, Offset(x, size.height * 0.65f), Offset(x, size.height), 1f)
+                    i % 4 != 0 && barPx > 44.dp.toPx() -> drawLine(Line, Offset(x, size.height * 0.8f), Offset(x, size.height), 1f)
                 }
             }
         } else {
             val secs = total / SAMPLE_RATE
             val step = if (viewSpan < 0.25f) 5L else 15L
-            var s = 0L
-            while (s < secs) {
+            for (s in 0 until secs step step) {
                 val x = frameToX(s * SAMPLE_RATE)
-                if (x in 0f..size.width) {
-                    drawLine(Color(0xFF4A4F57), Offset(x, size.height * 0.5f), Offset(x, size.height), 1f)
-                    if (x + 3 < size.width - 30) drawText(measurer, fmtSec(s), Offset(x + 3, 2f), style)
-                }
-                s += step
+                if (x in -40f..size.width) mark(x, fmtSec(s))
             }
-        }
-        if (e.loopA in 0 until e.loopB) {
-            val ax = frameToX(e.loopA)
-            val bx = frameToX(e.loopB)
-            if (bx > 0f && ax < size.width) {
-                val clA = ax.coerceIn(0f, size.width)
-                val clB = bx.coerceIn(0f, size.width)
-                drawRect(Accent.copy(alpha = 0.35f), Offset(clA, size.height - 6), Size(clB - clA, 6f))
-            }
-            if (ax in -6f..(size.width + 6f)) {
-                drawLine(Accent, Offset(ax, 0f), Offset(ax, size.height), 2f)
-                drawRoundRect(Accent, Offset(ax - 4f, size.height - 14f), Size(8f, 14f), CornerRadius(3f, 3f))
-            }
-            if (bx in -6f..(size.width + 6f)) {
-                drawLine(Accent, Offset(bx, 0f), Offset(bx, size.height), 2f)
-                drawRoundRect(Accent, Offset(bx - 4f, size.height - 14f), Size(8f, 14f), CornerRadius(3f, 3f))
-            }
-        }
-        val px = frameToX(posProvider())
-        if (px in -8f..(size.width + 8f)) {
-            val tri = Path().apply {
-                moveTo(px - 6, 0f); lineTo(px + 6, 0f); lineTo(px, 9f); close()
-            }
-            drawPath(tri, Color.White)
-            drawLine(Color.White, Offset(px, 0f), Offset(px, size.height), 2f)
         }
     }
 }
 
 @Composable
-private fun MetronomeLane(
-    e: PlayerEngine, posProvider: () -> Long, total: Long,
-    viewStart: Float, viewSpan: Float,
-    onChanged: () -> Unit,
-) {
+private fun MetronomeLane(e: PlayerEngine, total: Long, viewStart: Float, viewSpan: Float, modifier: Modifier, onChanged: () -> Unit) {
     val vs by rememberUpdatedState(viewStart)
     val vspan by rememberUpdatedState(viewSpan)
     val totalNow by rememberUpdatedState(total)
-
-    Row(Modifier.fillMaxWidth().height(46.dp)) {
-        Row(
-            Modifier.width(HEADER_W).fillMaxHeight().background(HeaderBg).padding(start = 12.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { StemIcon("metronome", if (e.metroOn) Accent else Muted) }
-            Spacer(Modifier.width(8.dp))
-            Text(tr("Metrônomo"), Modifier.weight(1f), fontSize = 13.sp)
-            ThinSlider(
-                e.metroGain,
-                { e.metroGain = it; onChanged() },
-                Modifier.width(70.dp),
-                color = Accent,
-                dim = !e.metroOn,
-                defaultValue = 0.6f,
-            )
-            Spacer(Modifier.width(6.dp))
-            MiniToggle(if (e.metroOn) "On" else "Off", e.metroOn, Accent) { e.metroOn = !e.metroOn; onChanged() }
+    Row(modifier.fillMaxWidth()) {
+        Column(Modifier.width(HEADER_W).fillMaxHeight().padding(start = 16.dp, end = 21.dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { StemIcon("metronome", if (e.metroOn) Accent else Muted) }
+                Spacer(Modifier.width(8.dp))
+                Line1(tr("Metrônomo"), Modifier.weight(1f), Fs.item, if (e.metroOn) Ink else Muted, FontWeight.SemiBold)
+                Toggle(e.metroOn, { e.metroOn = it; onChanged() }, if (e.metroOn) tr("Desligar o metrônomo") else tr("Ligar o metrônomo"))
+            }
+            Spacer(Modifier.height(4.dp))
+            ThinSlider(e.metroGain, { e.metroGain = it; onChanged() }, Modifier.fillMaxWidth(), color = Accent, dim = !e.metroOn, defaultValue = 0.6f)
         }
         Canvas(
-            Modifier.weight(1f).fillMaxHeight().background(Color(0xFF15181B))
-                .pointerInput(e) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        fun at(x: Float) = ((vs + (x / size.width.coerceAtLeast(1)) * vspan) * totalNow).toLong().coerceIn(0, totalNow)
-                        e.seek(at(down.position.x))
-                        drag(down.id) { it.consume(); e.seek(at(it.position.x)) }
-                    }
-                },
-        ) {
-            fun frameToX(f: Long) = (((f.toFloat() / total) - viewStart) / viewSpan) * size.width
-            if (e.loopA in 0 until e.loopB) {
-                val clA = frameToX(e.loopA).coerceIn(0f, size.width)
-                val clB = frameToX(e.loopB).coerceIn(0f, size.width)
-                if (clB > clA) drawRect(Accent.copy(alpha = 0.08f), Offset(clA, 0f), Size(clB - clA, size.height))
-            }
-            val beats = e.grid?.beats
-            if (beats != null) {
-                val c = if (e.metroOn) Color(0xFF5A6068) else Color(0xFF30343A)
-                beats.forEachIndexed { i, b ->
-                    val x = frameToX(b)
-                    if (x in 0f..size.width) {
-                        val h = if (i % 4 == 0) size.height * 0.6f else size.height * 0.3f
-                        drawLine(c, Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 1f)
-                    }
+            Modifier.weight(1f).fillMaxHeight().clipToBounds().pointerInput(e) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    fun at(x: Float) = ((vs + (x / size.width.coerceAtLeast(1)) * vspan) * totalNow).toLong().coerceIn(0, totalNow)
+                    e.seek(at(down.position.x))
+                    drag(down.id) { it.consume(); e.seek(at(it.position.x)) }
                 }
-            }
-            val px = frameToX(posProvider())
-            if (px in -2f..(size.width + 2f)) {
-                drawLine(Color.White, Offset(px, 0f), Offset(px, size.height), 2f)
+            },
+        ) {
+            val beats = e.grid?.beats ?: return@Canvas
+            if (beats.size < 5) return@Canvas
+            fun frameToX(f: Long) = (((f.toFloat() / total) - viewStart) / viewSpan) * size.width
+            val barPx = frameToX(beats[4]) - frameToX(beats[0])
+            val c = if (e.metroOn) Accent.copy(alpha = 0.55f) else Color(0xFF2C343C)
+            beats.forEachIndexed { i, b ->
+                // Single beats only when they are far enough apart to be seen.
+                if (i % 4 != 0 && barPx < 24.dp.toPx()) return@forEachIndexed
+                val x = frameToX(b)
+                if (x !in 0f..size.width) return@forEachIndexed
+                val h = size.height * if (i % 4 == 0) 0.22f else 0.1f
+                drawLine(c, Offset(x, size.height / 2 - h), Offset(x, size.height / 2 + h), 2.dp.toPx(), StrokeCap.Round)
             }
         }
+        Spacer(Modifier.width(END_PAD))
     }
 }
 
@@ -637,89 +536,112 @@ private fun MetronomeLane(
 fun TransportBar() {
     val e = Playback.engine
     val song = Playback.song
-    Column(Modifier.fillMaxWidth().background(HeaderBg)) {
-        if (e != null && song != null) {
-            TransportSeekBar(e)
-        } else {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-        }
-        Row(
-            Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (e == null || song == null) {
-                Text(tr("Nenhuma música tocando"), color = Muted, fontSize = 13.sp)
-                return@Row
-            }
-            @Suppress("UNUSED_VARIABLE") val r = Playback.revision
-            fun touched() { Playback.revision++; Playback.save() }
+    if (e == null || song == null) return
+    @Suppress("UNUSED_VARIABLE") val r = Playback.revision
+    fun touched() { Playback.revision++; Playback.save() }
 
-            Row(
-                Modifier.weight(1f).clickable { Nav.screen = Screen.Player },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Cover(coverPath(song.id), Modifier.size(46.dp), 6.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(song.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(song.artist.ifEmpty { " " }, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.fillMaxWidth().height(104.dp).background(Brush.verticalGradient(listOf(Color(0xFF1A1F25), Color(0xFF14181C))))) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+            val narrow = maxWidth < 1180.dp
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { if (Nav.screen == Screen.Player) BigTime(e) else NowPlaying(e, song) }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val looping = e.loopA in 0 until e.loopB
+                    Btn("", { e.toggleLoop(); touched() }, icon = Ico.loop, kind = if (looping) Kind.ON else Kind.NORMAL, height = 44.dp, tip = if (looping) tr("Tirar o loop") else tr("Repetir 4 compassos"))
+                    Btn("", {
+                        if (e.position > SAMPLE_RATE * 3L || Playback.prevId() == null) e.seek(0) else Playback.skip(false)
+                    }, icon = Ico.prev, kind = Kind.QUIET, height = 44.dp, iconSize = 22.dp, tip = tr("Anterior"))
+                    PlayButton(e)
+                    Btn("", { Playback.skip(true) }, icon = Ico.next, kind = Kind.QUIET, height = 44.dp, iconSize = 22.dp, enabled = Playback.nextId() != null, tip = tr("Próxima"))
+                    MetronomeButton(e) { touched() }
+                }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    val w = if (narrow) 122.dp else 138.dp
+                    val keyName = Playback.songKey?.shifted(e.params.semitones)?.name
+                    val semis = e.params.semitones
+                    val shift = if (semis > 0) "+$semis" else "$semis"
+                    Stepper(
+                        tr("Tom"), if (keyName == null) shift else if (semis != 0 && !narrow) "$keyName ($shift)" else keyName, semis != 0,
+                        onMinus = { if (semis > -12) { e.params.semitones--; e.paramsChanged(); touched() } },
+                        onPlus = { if (semis < 12) { e.params.semitones++; e.paramsChanged(); touched() } },
+                        onReset = { e.params.semitones = 0; e.paramsChanged(); touched() }, width = w + 6.dp,
+                    )
+                    fun speed(d: Float) { e.params.speed = ((e.params.speed + d) * 100).roundToInt() / 100f; e.paramsChanged(); touched() }
+                    Stepper(
+                        tr("Velocidade"), "${(e.params.speed * 100).roundToInt()}%", e.params.speed != 1f,
+                        onMinus = { if (e.params.speed > 0.51f) speed(-0.05f) },
+                        onPlus = { if (e.params.speed < 1.49f) speed(0.05f) },
+                        onReset = { e.params.speed = 1f; e.paramsChanged(); touched() }, width = w,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Line1(tr("Volume"), size = Fs.label, color = Muted, weight = FontWeight.SemiBold)
+                        Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Ico.volume, null, Modifier.size(20.dp), tint = Muted)
+                            Spacer(Modifier.width(8.dp))
+                            ThinSlider(e.params.master / 1.5f, { e.params.master = it * 1.5f; touched() }, Modifier.width(if (narrow) 64.dp else 92.dp), defaultValue = 1f / 1.5f)
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            TransportCenterControls(e) { touched() }
-            Spacer(Modifier.width(12.dp))
-            Row(
-                Modifier.weight(1.35f),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MetronomeButton(e) { touched() }
-                Spacer(Modifier.width(10.dp))
-                val keyName = Playback.songKey?.shifted(e.params.semitones)?.name
-                val semiText = if (e.params.semitones > 0) "+${e.params.semitones}" else "${e.params.semitones}"
-                val pitchDisplay = when {
-                    keyName != null && e.params.semitones != 0 -> "$keyName ($semiText)"
-                    keyName != null -> keyName
-                    else -> semiText
-                }
-                Stepper(
-                    tr("Tom"),
-                    pitchDisplay,
-                    e.params.semitones != 0,
-                    onMinus = { if (e.params.semitones > -12) { e.params.semitones--; e.paramsChanged(); touched() } },
-                    onPlus = { if (e.params.semitones < 12) { e.params.semitones++; e.paramsChanged(); touched() } },
-                    onReset = { e.params.semitones = 0; e.paramsChanged(); touched() },
-                )
-                Spacer(Modifier.width(10.dp))
-                Stepper(
-                    tr("Velocidade"),
-                    "${(e.params.speed * 100).roundToInt()}%",
-                    e.params.speed != 1f,
-                    onMinus = { if (e.params.speed > 0.51f) { e.params.speed = ((e.params.speed - 0.05f) * 100).roundToInt() / 100f; e.paramsChanged(); touched() } },
-                    onPlus = { if (e.params.speed < 1.49f) { e.params.speed = ((e.params.speed + 0.05f) * 100).roundToInt() / 100f; e.paramsChanged(); touched() } },
-                    onReset = { e.params.speed = 1f; e.paramsChanged(); touched() },
-                )
-                Spacer(Modifier.width(12.dp))
-                Icon(Icons.Rounded.VolumeUp, null, Modifier.size(18.dp), tint = Muted)
-                ThinSlider(
-                    e.params.master / 1.5f,
-                    { e.params.master = it * 1.5f; touched() },
-                    Modifier.width(88.dp),
-                    defaultValue = 1f / 1.5f,
-                )
-            }
+        }
+        TransportSeekBar(e)
+    }
+}
+
+@Composable
+private fun PlayButton(e: PlayerEngine) {
+    val playing = PlaybackClock.playing
+    val src = remember { MutableInteractionSource() }
+    val hovered by src.collectIsHoveredAsState()
+    Box(
+        Modifier.size(60.dp).shadow(16.dp, CircleShape, clip = false, ambientColor = Accent, spotColor = Accent)
+            .raised(30.dp, if (hovered) Color(0xFF6CF0FA) else Color(0xFF45E3F0), if (hovered) Color(0xFF22CEDE) else Color(0xFF14BFCF), Color(0xFF6CEDF7), 0f)
+            .clip(CircleShape).hoverable(src).clickable(src, indication = null) { e.toggle() },
+        contentAlignment = Alignment.Center,
+    ) { Icon(if (playing) Ico.pause else Ico.play, if (playing) tr("Pausar") else tr("Tocar"), Modifier.size(30.dp), tint = AccentInk) }
+}
+
+/** Time and bar, large, while the player is open (the song's name is already on top of it). */
+@Composable
+private fun BigTime(e: PlayerEngine) {
+    val sec by remember(e) { derivedStateOf { PlaybackClock.pos / SAMPLE_RATE } }
+    val bar by remember(e, e.grid) { derivedStateOf { e.barAt(PlaybackClock.pos) } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Line1(fmtSec(sec), size = Fs.title, weight = FontWeight.Bold)
+        Spacer(Modifier.width(10.dp))
+        Line1(tr("de %s", fmtSec(e.totalFrames / SAMPLE_RATE)), Modifier.padding(top = 6.dp), color = Muted)
+        bar?.let {
+            Box(Modifier.padding(horizontal = 16.dp).size(1.dp, 26.dp).background(Color(0xFF2F363F)))
+            Line1(tr("Compasso %d", it), Modifier.padding(top = 2.dp), Fs.item, Muted, FontWeight.SemiBold)
         }
     }
 }
 
+/** Cover, name and time on the other screens; a click goes back to the player. */
+@Composable
+private fun NowPlaying(e: PlayerEngine, song: Song) {
+    val sec by remember(e) { derivedStateOf { PlaybackClock.pos / SAMPLE_RATE } }
+    Row(
+        Modifier.clip(RoundedCornerShape(10.dp)).clickable(remember { MutableInteractionSource() }, indication = null) { Nav.screen = Screen.Player },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(coverPath(song.id), Modifier.size(48.dp), 10.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.padding(end = 12.dp)) {
+            Line1(song.title, size = Fs.item, weight = FontWeight.SemiBold)
+            Line1(listOf(song.artist, "${fmtSec(sec)} / ${fmtSec(e.totalFrames / SAMPLE_RATE)}").filter { it.isNotEmpty() }.joinToString("  ·  "), color = Muted)
+        }
+    }
+}
+
+/** Thin progress line on top of the bar; grows under the mouse, click or drag to seek. */
 @Composable
 private fun TransportSeekBar(e: PlayerEngine) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val total = e.totalFrames.coerceAtLeast(1)
-
     Box(
-        Modifier.fillMaxWidth().height(8.dp).hoverable(hover).pointerInput(e) {
+        Modifier.fillMaxWidth().height(12.dp).hoverable(hover).pointerInput(e) {
             awaitEachGesture {
                 fun at(x: Float) = ((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * e.totalFrames).toLong()
                 val down = awaitFirstDown()
@@ -729,92 +651,16 @@ private fun TransportSeekBar(e: PlayerEngine) {
         },
         contentAlignment = Alignment.TopCenter,
     ) {
-        Canvas(Modifier.fillMaxWidth().height(if (hovered) 5.dp else 3.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(if (hovered) 6.dp else 3.dp)) {
             drawRect(Line)
             if (e.loopA in 0 until e.loopB) {
                 val ax = size.width * e.loopA / total
                 val bx = size.width * e.loopB / total
-                drawRect(Accent.copy(alpha = 0.35f), Offset(ax, 0f), Size((bx - ax).coerceAtLeast(2f), size.height))
+                drawRect(AccentSoftLine, Offset(ax, 0f), Size((bx - ax).coerceAtLeast(2f), size.height))
             }
             val px = (size.width * PlaybackClock.pos / total).coerceIn(0f, size.width)
             drawRect(Accent, Offset.Zero, Size(px, size.height))
-            if (hovered) {
-                drawCircle(Color.White, 5.dp.toPx(), Offset(px, size.height / 2f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TransportCenterControls(e: PlayerEngine, onChanged: () -> Unit) {
-    val playing = PlaybackClock.playing
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.Rounded.SkipPrevious, tr("Anterior")) {
-                if (e.position > SAMPLE_RATE * 3L || Playback.prevId() == null) e.seek(0) else Playback.skip(false)
-            }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).background(Accent).clickable { e.toggle() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Tocar"), Modifier.size(28.dp), tint = Color(0xFF06343A))
-            }
-            Spacer(Modifier.width(10.dp))
-            RoundIcon(Icons.Rounded.SkipNext, tr("Próxima"), enabled = Playback.nextId() != null) { Playback.skip(true) }
-            Spacer(Modifier.width(10.dp))
-            val looping = e.loopA in 0 until e.loopB
-            RoundIcon(Icons.Rounded.Repeat, "Loop", tint = if (looping) Accent else Muted) {
-                if (looping) { e.loopA = -1; e.loopB = -1 } else {
-                    val g = e.grid?.beats
-                    val p = e.position
-                    if (g != null && g.size > 16) {
-                        val i = (g.binarySearch(p).let { if (it < 0) -it - 2 else it }.coerceAtLeast(0) / 4) * 4
-                        e.loopA = g[i]; e.loopB = g[minOf(i + 16, g.size - 1)]
-                    } else { e.loopA = p; e.loopB = minOf(e.totalFrames, p + SAMPLE_RATE * 10L) }
-                }
-                onChanged()
-            }
-        }
-        TimeReadout(e.totalFrames)
-    }
-}
-
-@Composable
-private fun TimeReadout(totalFrames: Long) {
-    Text(
-        "${fmtSec(PlaybackClock.pos / SAMPLE_RATE)} / ${fmtSec(totalFrames / SAMPLE_RATE)}",
-        fontSize = 11.sp,
-        color = Muted,
-    )
-}
-
-@Composable
-private fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, tint: Color = Color.White, onClick: () -> Unit) {
-    Box(
-        Modifier.size(34.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, Modifier.size(24.dp), tint = if (enabled) tint else Muted.copy(alpha = 0.4f)) }
-}
-
-@Composable
-private fun Stepper(label: String, value: String, changed: Boolean, onMinus: () -> Unit, onPlus: () -> Unit, onReset: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 10.sp, color = Muted)
-        Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).background(Panel).height(30.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(28.dp).clickable(onClick = onMinus), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Remove, tr("Diminuir"), Modifier.size(16.dp))
-            }
-            Text(
-                value, Modifier.padding(horizontal = 6.dp).clickable(enabled = changed, onClick = onReset),
-                fontSize = 12.5.sp, color = if (changed) Accent else Color.White, textAlign = TextAlign.Center, maxLines = 1,
-            )
-            Box(Modifier.size(28.dp).clickable(onClick = onPlus), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, tr("Aumentar"), Modifier.size(16.dp))
-            }
+            if (hovered) drawCircle(Color.White, 6.dp.toPx(), Offset(px, size.height / 2f))
         }
     }
 }
@@ -823,40 +669,20 @@ private fun Stepper(label: String, value: String, changed: Boolean, onMinus: () 
 private fun MetronomeButton(e: PlayerEngine, onChanged: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).background(if (e.metroOn) AccentDim else Panel).clickable { open = true }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MetronomeIcon(if (e.metroOn) Accent else Color.White, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(e.grid?.let { "${(it.bpm * e.params.speed).roundToInt()} BPM" } ?: tr("Metrônomo"), fontSize = 13.sp)
-        }
-        DropdownMenu(open, { open = false }, Modifier.background(Surface).width(280.dp)) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Btn("", { open = true }, icon = Ico.metronome, kind = if (e.metroOn) Kind.ON else Kind.NORMAL, height = 44.dp, tip = tr("Metrônomo"))
+        Menu(open, { open = false }, Modifier.width(320.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Metrônomo"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Pill(if (e.metroOn) tr("Ligado") else tr("Desligado"), { e.metroOn = !e.metroOn; onChanged() }, active = e.metroOn)
+                    SectionTitle(tr("Metrônomo"), Modifier.weight(1f))
+                    Toggle(e.metroOn, { e.metroOn = it; onChanged() }, if (e.metroOn) tr("Desligar o metrônomo") else tr("Ligar o metrônomo"))
                 }
-                if (e.grid == null) Text(tr("Batidas ainda não detectadas nesta música."), fontSize = 12.sp, color = Muted)
-                Spacer(Modifier.height(10.dp))
-                Text(tr("Volume"), fontSize = 12.sp, color = Muted)
+                if (e.grid == null) Text(tr("Batidas ainda não detectadas nesta música."), color = Muted)
+                Line1(tr("Volume"), Modifier.padding(top = 4.dp), Fs.label, Muted, FontWeight.SemiBold)
                 ThinSlider(e.metroGain, { e.metroGain = it; onChanged() }, Modifier.fillMaxWidth(), color = Accent, defaultValue = 0.6f)
-                Spacer(Modifier.height(10.dp))
-                Text(tr("Batidas"), fontSize = 12.sp, color = Muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.5f to tr("Metade"), 1f to "Normal", 2f to tr("Dobro")).forEach { (v, l) ->
-                        Pill(l, { e.setSub(v); onChanged() }, active = e.metroSub == v)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(tr("Contagem antes de começar"), fontSize = 12.sp, color = Muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0 to tr("Não"), 1 to "4", 2 to "8").forEach { (v, l) ->
-                        Pill(l, { e.countIn = v; onChanged() }, active = e.countIn == v)
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
+                Line1(tr("Batidas"), Modifier.padding(top = 4.dp), Fs.label, Muted, FontWeight.SemiBold)
+                Segmented(listOf(0.5f to tr("Metade"), 1f to "Normal", 2f to tr("Dobro")), e.metroSub, { e.setSub(it); onChanged() }, Modifier.fillMaxWidth(), fill = true)
+                Line1(tr("Contagem antes de começar"), Modifier.padding(top = 4.dp), Fs.label, Muted, FontWeight.SemiBold)
+                Segmented(listOf(0 to tr("Não"), 1 to "4", 2 to "8"), e.countIn, { e.countIn = it; onChanged() }, Modifier.fillMaxWidth(), fill = true)
             }
         }
     }

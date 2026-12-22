@@ -372,3 +372,20 @@ class PlayerEngine(val song: Song, private val outputName: String?) {
         }
     }
 }
+
+/** Clears the loop, or repeats 4 bars from the current one (10 seconds when the beats are unknown). */
+fun PlayerEngine.toggleLoop() {
+    if (loopA in 0 until loopB) { loopA = -1; loopB = -1; return }
+    val beats = grid?.beats
+    val now = position
+    if (beats != null && beats.size > 16) {
+        val i = (beats.binarySearch(now).let { if (it < 0) -it - 2 else it }.coerceAtLeast(0) / 4) * 4
+        loopA = beats[i]; loopB = beats[minOf(i + 16, beats.size - 1)]
+    } else { loopA = now; loopB = minOf(totalFrames, now + SAMPLE_RATE * 10L) }
+}
+
+/** Number of the bar being played, from 1; null when the beats are unknown. */
+fun PlayerEngine.barAt(frame: Long): Int? {
+    val beats = grid?.beats?.takeIf { it.size > 4 } ?: return null
+    return beats.binarySearch(frame).let { if (it < 0) -it - 2 else it }.coerceAtLeast(0) / 4 + 1
+}
