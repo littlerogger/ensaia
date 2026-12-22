@@ -23,7 +23,7 @@ Tutto gira sui tuoi dispositivi. Niente abbonamento, niente account, e la tua mu
 
 > **Versione di prova.** Ensaia è in test con un piccolo gruppo di musicisti. Se qualcosa non va, [raccontacelo qui](https://github.com/littlerogger/ensaia/issues/new/choose). L'app è in portoghese, inglese e spagnolo.
 
-<p align="center"><img src="pc-player.jpg" alt="Player di Ensaia su Windows con 7 tracce separate"></p>
+<p align="center"><img src="pc-player.jpg" alt="Player di Ensaia su Windows con 6 tracce separate"></p>
 
 ## In evidenza
 
@@ -198,4 +198,4 @@ Sul PC il registro degli errori si trova in `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## Licenza
 
-[GPL-3.0](../LICENSE). Ensaia usa, tra gli altri, [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD) e [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0).
+[GPL-3.0](../LICENSE). Ensaia usa, tra gli altri, [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0), [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT), [Demucs](https://github.com/facebookresearch/demucs) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [PyTorch](https://github.com/pytorch/pytorch) (BSD) e [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) (Apache-2.0), [IBM Plex Sans](https://github.com/IBM/plex) (OFL-1.1).

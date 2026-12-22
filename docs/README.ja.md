@@ -23,7 +23,7 @@
 
 > **テスト版です。** Ensaia は現在、少人数のミュージシャンがテストしています。問題があれば[こちらから教えてください](https://github.com/littlerogger/ensaia/issues/new/choose)。アプリの画面はポルトガル語、英語、スペイン語に対応しています。
 
-<p align="center"><img src="pc-player.jpg" alt="7 トラックに分離された Windows 版 Ensaia のプレイヤー"></p>
+<p align="center"><img src="pc-player.jpg" alt="6 トラックに分離された Windows 版 Ensaia のプレイヤー"></p>
 
 ## 主な特長
 
@@ -198,4 +198,4 @@ PC のエラーログは `%USERPROFILE%\Ensaia\ensaia.log` にあります。
 
 ## ライセンス
 
-[GPL-3.0](../LICENSE)。Ensaia は [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)(GPL-3.0)、[audio-separator](https://github.com/nomadkaraoke/python-audio-separator)(MIT)、[Demucs](https://github.com/facebookresearch/demucs)(MIT)、[ONNX Runtime](https://github.com/microsoft/onnxruntime)(MIT)、[PyTorch](https://github.com/pytorch/pytorch)(BSD)、[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)(Apache-2.0)などを使用しています。
+[GPL-3.0](../LICENSE)。Ensaia は [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)(GPL-3.0)、[audio-separator](https://github.com/nomadkaraoke/python-audio-separator)(MIT)、[Demucs](https://github.com/facebookresearch/demucs)(MIT)、[ONNX Runtime](https://github.com/microsoft/onnxruntime)(MIT)、[PyTorch](https://github.com/pytorch/pytorch)(BSD)、[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)(Apache-2.0), [IBM Plex Sans](https://github.com/IBM/plex) (OFL-1.1)などを使用しています。

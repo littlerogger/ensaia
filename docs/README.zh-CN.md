@@ -23,7 +23,7 @@
 
 > **测试版。** Ensaia 目前正由一小群音乐人测试。遇到问题请[在这里告诉我们](https://github.com/littlerogger/ensaia/issues/new/choose)。应用界面支持葡萄牙语、英语和西班牙语。
 
-<p align="center"><img src="pc-player.jpg" alt="Windows 版 Ensaia 播放器，显示 7 条分离音轨"></p>
+<p align="center"><img src="pc-player.jpg" alt="Windows 版 Ensaia 播放器，显示 6 条分离音轨"></p>
 
 ## 亮点
 
@@ -198,4 +198,4 @@ Ensaia 仍在测试中，每一条反馈都很有帮助。
 
 ## 许可证
 
-[GPL-3.0](../LICENSE)。Ensaia 使用了 [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)（GPL-3.0）、[audio-separator](https://github.com/nomadkaraoke/python-audio-separator)（MIT）、[Demucs](https://github.com/facebookresearch/demucs)（MIT）、[ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）、[PyTorch](https://github.com/pytorch/pytorch)（BSD）、[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)（Apache-2.0）等项目。
+[GPL-3.0](../LICENSE)。Ensaia 使用了 [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)（GPL-3.0）、[audio-separator](https://github.com/nomadkaraoke/python-audio-separator)（MIT）、[Demucs](https://github.com/facebookresearch/demucs)（MIT）、[ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）、[PyTorch](https://github.com/pytorch/pytorch)（BSD）、[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)（Apache-2.0）、[IBM Plex Sans](https://github.com/IBM/plex)（OFL-1.1）等项目。
