@@ -35,9 +35,9 @@ object Prefs {
         get() = json.optInt("countIn", 0).coerceIn(0, 2)
         set(v) { json.put("countIn", v.coerceIn(0, 2)); write() }
 
-    /** Separation preset for new songs: max, balanced or fast (see engine.py). */
+    /** Separation preset for new songs: max, balanced, fast or turbo (see engine.py). */
     var quality: String
-        get() = Quality.parse(json.optString("quality")).ifEmpty { Quality.MAX }
+        get() = Quality.parse(json.optString("quality")).ifEmpty { Quality.default(SepEngine.hasNvidia) }
         set(v) { json.put("quality", v); write() }
 
     /** Chosen language, or null to follow Windows. */
@@ -190,7 +190,17 @@ object Quality {
     const val MAX = "max"
     const val BALANCED = "balanced"
     const val FAST = "fast"
+    const val TURBO = "turbo"
 
     /** A known preset, or empty for anything else. */
-    fun parse(v: String?): String = v?.takeIf { it == MAX || it == BALANCED || it == FAST } ?: ""
+    fun parse(v: String?): String = v?.takeIf { it == MAX || it == BALANCED || it == FAST || it == TURBO } ?: ""
+
+    /** Without an NVIDIA card every other preset takes half an hour or more per song. */
+    fun default(nvidia: Boolean): String = if (nvidia) MAX else TURBO
+
+    /**
+     * The preset to separate a song with. A phone always asks for one ("max" unless changed there) without
+     * knowing this PC, so without an NVIDIA card the PC's own choice wins.
+     */
+    fun forSong(requested: String, own: String, nvidia: Boolean): String = if (nvidia) requested.ifEmpty { own } else own
 }

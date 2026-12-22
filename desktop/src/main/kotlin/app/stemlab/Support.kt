@@ -76,7 +76,7 @@ object Support {
         appendLine("Sistema: ${System.getProperty("os.name")} ${System.getProperty("os.version")} ${System.getProperty("os.arch")}")
         appendLine("Java: ${System.getProperty("java.version")} · memória máx. ${Runtime.getRuntime().maxMemory() / 1_048_576} MB")
         appendLine("Idioma: ${I18n.lang.code} · placa NVIDIA: ${if (SepEngine.hasNvidia) "sim" else "não"}")
-        appendLine("Motor instalado: ${if (SepEngine.installed) "sim" else "não"} · modelos: ${if (SepEngine.modelsReady) "sim" else "não"}")
+        appendLine("Motor instalado: ${if (SepEngine.installed) "sim" else "não"} · modelos: ${if (SepEngine.modelsReady()) "sim" else "não"}")
         val songs = Library.songs.value
         appendLine("Músicas: ${songs.size} (${songs.count { it.status == "error" }} com erro)")
         appendLine()

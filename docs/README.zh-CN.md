@@ -117,10 +117,12 @@
 
 | 位置 | 模型 | 音轨数 |
 |---|---|---|
-| 电脑（NVIDIA 显卡） | BS-Roformer 分离人声 → Mel-Roformer 拆分主唱与和声 → HT-Demucs 6 分离乐器 | 7 条，24 位 FLAC |
+| 电脑（NVIDIA 显卡） | BS-Roformer 分离人声 → Mel-Roformer 拆分主唱与和声 → HT-Demucs 6 分离乐器 | 7 条，16 位 FLAC |
 | 手机 | ONNX 版 HT-Demucs，在手机处理器上运行 | 4 条 |
 
 在 RTX 3060 上，一首 3 到 5 分钟的歌需要 1 到 2 分钟。BPM 和节拍主要根据鼓和贝斯音轨识别。
+
+**Turbo** 音质处理一首 4 分钟的歌约需 12 秒，分为 6 条音轨，音轨之间的串音会稍多一些。没有 NVIDIA 显卡时默认使用它，约需 3 分钟（在 Ryzen 5 5600X 上测得）。
 
 ## 安装
 

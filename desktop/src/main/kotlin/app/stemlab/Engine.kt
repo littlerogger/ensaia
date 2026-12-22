@@ -60,8 +60,13 @@ object SepEngine {
             return !l.managed || marker.takeIf { it.exists() }?.readText()?.trim() == wantedVersion()
         }
 
-    /** Whether the models were downloaded already. */
-    val modelsReady: Boolean get() = File(location.models, "htdemucs_6s.yaml").exists()
+    /** Whether the models a [quality] preset uses (see QUALITY in engine.py) were downloaded already. */
+    fun modelsReady(quality: String = Prefs.quality): Boolean = buildList {
+        add("htdemucs_6s.yaml")
+        add("5c90dfd2-34c22ccb.th")
+        if (quality != Quality.TURBO) add("model_bs_roformer_ep_317_sdr_12.9755.ckpt")
+        if (quality == Quality.MAX || quality == Quality.BALANCED) add("mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt")
+    }.all { File(location.models, it).exists() }
 
     val hasNvidia: Boolean by lazy {
         runCatching {
@@ -157,10 +162,10 @@ object SepEngine {
         }
     }
 
-    /** Downloads the models without separating anything (Settings' "download now"). */
-    fun downloadModels(onProgress: (String, Float) -> Unit) {
+    /** Downloads the models of a preset without separating anything (Settings' "download now"). */
+    fun downloadModels(quality: String, onProgress: (String, Float) -> Unit) {
         val l = location
-        val pb = ProcessBuilder(l.python.path, "-u", File(l.scripts, "engine.py").path, "--prepare", "--models", l.models.path)
+        val pb = ProcessBuilder(l.python.path, "-u", File(l.scripts, "engine.py").path, "--prepare", "--quality", quality, "--models", l.models.path)
             .redirectErrorStream(true)
         pb.environment()["PYTHONIOENCODING"] = "utf-8"
         val p = pb.start()
@@ -204,15 +209,15 @@ object SepEngine {
         Runtime.getRuntime().addShutdownHook(Thread { proc?.destroyForcibly() })
     }
 
-    /** Starts the engine (if installed) so the models load while the song is still downloading. */
+    /** Starts the engine (if installed) so the models of [quality] load while the song is still downloading. */
     @Synchronized
-    fun warmUp() {
+    fun warmUp(quality: String) {
         idleStop?.cancel(false)
         if (proc?.isAlive == true || !installed) return
         val l = location
         val script = File(l.scripts, "engine.py")
         if (!script.exists()) error(tr("Motor de separação não encontrado em %s", l.scripts.path))
-        val pb = ProcessBuilder(l.python.path, "-u", script.path, "--serve", "--models", l.models.path).redirectErrorStream(true)
+        val pb = ProcessBuilder(l.python.path, "-u", script.path, "--serve", "--quality", quality, "--models", l.models.path).redirectErrorStream(true)
         pb.environment()["PYTHONIOENCODING"] = "utf-8"
         val p = pb.start()
         proc = p
@@ -227,7 +232,7 @@ object SepEngine {
      */
     fun separate(source: File, out: File, quality: String, onProgress: (String, Float) -> Unit) {
         synchronized(this) {
-            warmUp()
+            warmUp(quality)
             val w = writer ?: error(tr("Motor de separação não iniciou"))
             w.write(JSONObject().put("src", source.absolutePath).put("out", out.absolutePath).put("quality", quality).toString() + "\n")
             w.flush()

@@ -117,10 +117,12 @@ Con entrambi sullo stesso Wi-Fi ed Ensaia aperto sul PC:
 
 | Dove | Modelli | Tracce |
 |---|---|---|
-| PC (GPU NVIDIA) | BS-Roformer separa la voce → Mel-Roformer divide voce principale e cori → HT-Demucs 6 separa gli strumenti | 7, in FLAC a 24 bit |
+| PC (GPU NVIDIA) | BS-Roformer separa la voce → Mel-Roformer divide voce principale e cori → HT-Demucs 6 separa gli strumenti | 7, in FLAC a 16 bit |
 | Telefono | HT-Demucs in ONNX, sul processore del telefono | 4 |
 
 Su una RTX 3060, un brano da 3 a 5 minuti richiede da 1 a 2 minuti. BPM e battiti vengono rilevati dalle tracce stesse, soprattutto batteria e basso.
+
+La qualità **Turbo** impiega circa 12 secondi per un brano di 4 minuti, con 6 tracce e un po' più di suono che passa dall'una all'altra. Senza scheda NVIDIA è l'impostazione predefinita e impiega circa 3 minuti (misurato su un Ryzen 5 5600X).
 
 ## Installare
 

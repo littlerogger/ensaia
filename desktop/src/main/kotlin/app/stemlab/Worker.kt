@@ -52,7 +52,7 @@ object Worker {
             song = song.copy(status = "processing", error = null)
             Library.save(song)
             // Load the models while the song downloads.
-            runCatching { SepEngine.warmUp() }
+            runCatching { SepEngine.warmUp(qualityOf(id)) }
             val source = Library.source(id)
             if (!source.exists()) {
                 val url = song.url ?: error(tr("Arquivo de áudio não encontrado"))
@@ -91,9 +91,10 @@ object Worker {
 
     private fun separate(id: String, source: File, out: File) {
         if (!SepEngine.installed) SepEngine.install { stage, f -> report(id, stageLabel(stage), f) }
-        val quality = Library.get(id)?.quality?.ifEmpty { null } ?: Prefs.quality
-        SepEngine.separate(source, out, quality) { stage, f -> report(id, stageLabel(stage), f) }
+        SepEngine.separate(source, out, qualityOf(id)) { stage, f -> report(id, stageLabel(stage), f) }
     }
+
+    private fun qualityOf(id: String) = Quality.forSong(Library.get(id)?.quality ?: "", Prefs.quality, SepEngine.hasNvidia)
 
     /** Text shown for each step the engine reports. */
     fun stageLabel(stage: String): String = when (stage) {

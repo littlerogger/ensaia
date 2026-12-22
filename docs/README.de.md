@@ -117,10 +117,12 @@ Wenn beide im selben WLAN sind und Ensaia auf dem PC läuft:
 
 | Wo | Modelle | Spuren |
 |---|---|---|
-| PC (NVIDIA-Grafikkarte) | BS-Roformer trennt den Gesang → Mel-Roformer teilt Lead- und Backgroundgesang → HT-Demucs 6 trennt die Instrumente | 7, als 24-Bit-FLAC |
+| PC (NVIDIA-Grafikkarte) | BS-Roformer trennt den Gesang → Mel-Roformer teilt Lead- und Backgroundgesang → HT-Demucs 6 trennt die Instrumente | 7, als 16-Bit-FLAC |
 | Handy | HT-Demucs in ONNX, auf dem Prozessor des Handys | 4 |
 
 Auf einer RTX 3060 braucht ein Song von 3 bis 5 Minuten 1 bis 2 Minuten. BPM und Schläge werden aus den Spuren selbst erkannt, vor allem aus Schlagzeug und Bass.
+
+Die Qualität **Turbo** braucht für einen 4-Minuten-Song etwa 12 Sekunden, mit 6 Spuren und etwas mehr Übersprechen zwischen ihnen. Ohne NVIDIA-Karte ist sie voreingestellt und braucht etwa 3 Minuten (gemessen auf einem Ryzen 5 5600X).
 
 ## Installieren
 

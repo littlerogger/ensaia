@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
@@ -180,18 +181,19 @@ private fun AudioSettingsTab() {
 
 @Composable
 private fun SeparationSettingsTab() {
+    var quality by remember { mutableStateOf(Prefs.quality) }
     Header(tr("Separação"), first = true)
-    EngineSection()
+    EngineSection(quality)
     Spacer(Modifier.height(18.dp))
     Text(tr("Qualidade da separação"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(4.dp))
     Text(
-        tr("Vale para as próximas músicas. O celular pode pedir outra qualidade para as músicas que ele manda."),
+        if (SepEngine.hasNvidia) tr("Vale para as próximas músicas. O celular pode pedir outra qualidade para as músicas que ele manda.")
+        else tr("Vale para as próximas músicas, inclusive as que o celular manda."),
         Modifier.padding(bottom = 8.dp),
         color = Muted,
         fontSize = 13.sp,
     )
-    var quality by remember { mutableStateOf(Prefs.quality) }
     for ((q, icon, title, text) in qualityOptions()) {
         Choice(icon, title, text, quality == q) { quality = q; Prefs.quality = q }
     }
@@ -283,17 +285,17 @@ private fun AboutSettingsTab() {
 
 /** Status of the separation engine, with a button to download it ahead of the first song. */
 @Composable
-private fun EngineSection() {
+private fun EngineSection(quality: String) {
     val engine = SepEngine.location
-    var installed by remember { mutableStateOf(SepEngine.installed && SepEngine.modelsReady) }
+    var installed by remember(quality) { mutableStateOf(SepEngine.installed && SepEngine.modelsReady(quality)) }
     var busy by remember { mutableStateOf<String?>(null) }
     val where = if (SepEngine.hasNvidia) tr("na placa de vídeo") else tr("no processador (sem placa NVIDIA a separação é bem mais lenta)")
     Text(
         when {
             busy != null -> busy!!
-            installed -> tr("Motor de separação pronto: 7 faixas (voz, backing vocals, bateria, baixo, guitarra, piano e outros) em FLAC, %s.", where)
+            installed -> tr("Motor de separação pronto: até 7 faixas (voz, backing vocals, bateria, baixo, guitarra, piano e outros) em FLAC, %s.", where)
             !engine.managed -> tr("Modelos ainda não baixados: são baixados na primeira separação.")
-            else -> tr("O motor de separação (cerca de 3 GB de bibliotecas e 1,6 GB de modelos) é baixado na primeira separação. Ele vai rodar %s.", where)
+            else -> tr("O motor de separação (até 3 GB de bibliotecas e 1,6 GB de modelos) é baixado na primeira separação. Ele vai rodar %s.", where)
         },
         color = Muted,
         fontSize = 13.sp,
@@ -305,9 +307,9 @@ private fun EngineSection() {
             thread(isDaemon = true) {
                 busy = runCatching {
                     SepEngine.install { stage, f -> busy = "${Worker.stageLabel(stage)}: ${(f * 100).toInt()}%" }
-                    SepEngine.downloadModels { stage, f -> busy = "${Worker.stageLabel(stage)}: ${(f * 100).toInt()}%" }
+                    SepEngine.downloadModels(quality) { stage, f -> busy = "${Worker.stageLabel(stage)}: ${(f * 100).toInt()}%" }
                 }.exceptionOrNull()?.let { tr("Não foi possível baixar: %s", it.message) }
-                installed = SepEngine.installed && SepEngine.modelsReady
+                installed = SepEngine.installed && SepEngine.modelsReady(quality)
             }
         }, icon = Icons.Rounded.Download)
     }
@@ -319,11 +321,23 @@ private fun EngineSection() {
 
 private data class QualityOption(val id: String, val icon: ImageVector, val title: String, val text: String)
 
-private fun qualityOptions() = listOf(
-    QualityOption(Quality.MAX, Icons.Rounded.HighQuality, tr("Máxima"), tr("7 faixas com o melhor resultado. Cerca de 1min30 por música de 4 minutos.")),
-    QualityOption(Quality.BALANCED, Icons.Rounded.Tune, tr("Equilibrada"), tr("7 faixas, quase igual à máxima. Cerca de 55 s por música de 4 minutos.")),
-    QualityOption(Quality.FAST, Icons.Rounded.Bolt, tr("Rápida"), tr("6 faixas: a voz não é dividida em principal e backing. Cerca de 35 s por música de 4 minutos.")),
-)
+/** Times measured on an RTX 3060 and, without an NVIDIA card, on a Ryzen 5 5600X. */
+private fun qualityOptions(): List<QualityOption> {
+    val nvidia = SepEngine.hasNvidia
+    fun text(what: String, time: String) =
+        what + " " + if (nvidia) tr("Cerca de %s por música de 4 minutos.", time) else tr("Sem placa NVIDIA, leva meia hora ou mais por música.")
+    return listOf(
+        QualityOption(Quality.MAX, Icons.Rounded.HighQuality, tr("Máxima"), text(tr("7 faixas com o melhor resultado."), "1min35")),
+        QualityOption(Quality.BALANCED, Icons.Rounded.Tune, tr("Equilibrada"), text(tr("7 faixas, quase igual à máxima."), "1min05")),
+        QualityOption(Quality.FAST, Icons.Rounded.Bolt, tr("Rápida"), text(tr("6 faixas: a voz não é dividida em principal e backing."), "40 s")),
+        QualityOption(
+            Quality.TURBO, Icons.Rounded.RocketLaunch, tr("Turbo"),
+            tr("6 faixas, com um pouco mais de som vazando de uma para a outra.") + " " +
+                if (nvidia) tr("Cerca de %s por música de 4 minutos.", "12 s")
+                else tr("Recomendada para este PC: cerca de 3 minutos por música de 4 minutos."),
+        ),
+    )
+}
 
 @Composable
 private fun Header(text: String, first: Boolean = false) {

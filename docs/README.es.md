@@ -117,10 +117,12 @@ Con los dos en el mismo Wi-Fi y Ensaia abierto en el PC:
 
 | Dónde | Modelos | Pistas |
 |---|---|---|
-| PC (GPU NVIDIA) | BS-Roformer separa la voz → Mel-Roformer divide voz principal y coros → HT-Demucs 6 separa los instrumentos | 7, en FLAC de 24 bits |
+| PC (GPU NVIDIA) | BS-Roformer separa la voz → Mel-Roformer divide voz principal y coros → HT-Demucs 6 separa los instrumentos | 7, en FLAC de 16 bits |
 | Móvil | HT-Demucs en ONNX, en el procesador del móvil | 4 |
 
 En una RTX 3060, una canción de 3 a 5 minutos tarda de 1 a 2 minutos. El BPM y los pulsos se detectan a partir de las propias pistas, sobre todo batería y bajo.
+
+La calidad **Turbo** tarda unos 12 segundos con una canción de 4 minutos, en 6 pistas y con un poco más de sonido filtrándose entre ellas. Sin tarjeta NVIDIA es la opción predeterminada y tarda unos 3 minutos (medido en un Ryzen 5 5600X).
 
 ## Instalar
 

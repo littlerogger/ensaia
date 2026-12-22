@@ -117,10 +117,12 @@ With both on the same Wi-Fi and Ensaia open on the PC:
 
 | Where | Models | Stems |
 |---|---|---|
-| PC (NVIDIA GPU) | BS-Roformer separates the vocals → Mel-Roformer splits lead and backing vocals → HT-Demucs 6 separates the instruments | 7, as 24-bit FLAC |
+| PC (NVIDIA GPU) | BS-Roformer separates the vocals → Mel-Roformer splits lead and backing vocals → HT-Demucs 6 separates the instruments | 7, as 16-bit FLAC |
 | Phone | HT-Demucs in ONNX, on the phone's processor | 4 |
 
 On an RTX 3060, a 3 to 5 minute song takes 1 to 2 minutes. BPM and beats are detected from the stems themselves, mainly drums and bass.
+
+The **Turbo** quality takes about 12 seconds for a 4-minute song, with 6 stems and a little more sound leaking between them. Without an NVIDIA card it is the default and takes about 3 minutes (measured on a Ryzen 5 5600X).
 
 ## Install
 

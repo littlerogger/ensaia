@@ -108,7 +108,7 @@ As setas trocam de música e **Esc** sai (preservando o tamanho anterior da jane
 - **Modo palco OLED** para usar ao vivo no suporte, com barra de 4 tempos, tom musical, BPM, tempo restante e próxima música.
 - Metrônomo inteligente, contagem, velocidade, tom musical detectado, loop e exportação em WAV.
 - Biblioteca, setlists com arrastar para reordenar, fila e busca no YouTube Music.
-- **Separa no próprio celular**, mesmo sem PC por perto, com aceleração **XNNPACK / NNAPI** e **benchmark integrado** em Configurações para medir o motor mais rápido para o seu aparelho.
+- **Separa no próprio celular**, mesmo sem PC por perto, usando os núcleos rápidos do processador.
 - Em português, inglês e espanhol, seguindo o idioma do celular (dá para trocar em Configurações).
 
 ## Como o PC e o celular conversam
@@ -124,10 +124,12 @@ Com os dois no mesmo Wi-Fi e o Ensaia aberto no PC:
 
 | Onde | Modelos | Faixas |
 |---|---|---|
-| PC (placa NVIDIA) | BS-Roformer separa a voz → Mel-Roformer divide a voz em principal e backing → HT-Demucs 6 separa os instrumentos | 7, em FLAC 24 bits |
+| PC (placa NVIDIA) | BS-Roformer separa a voz → Mel-Roformer divide a voz em principal e backing → HT-Demucs 6 separa os instrumentos | 7, em FLAC 16 bits |
 | Celular | HT-Demucs em ONNX, rodando no processador do celular | 4 |
 
 Numa RTX 3060, uma música de 3 a 5 minutos leva de 1 a 2 minutos. O BPM e as batidas são detectados a partir das próprias faixas, principalmente da bateria e do baixo.
+
+A qualidade **Turbo** leva cerca de 12 segundos para uma música de 4 minutos, em 6 faixas e com um pouco mais de som vazando entre elas. Sem placa NVIDIA ela é o padrão e leva cerca de 3 minutos (medido num Ryzen 5 5600X).
 
 ## Instalar
 

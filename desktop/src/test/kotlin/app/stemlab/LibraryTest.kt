@@ -82,3 +82,18 @@ class UpdatesTest {
         assertFalse(Updates.newer("0.5.5", "0.5.6"))
     }
 }
+
+class QualityTest {
+    @Test fun `sem placa NVIDIA o padrao e o turbo`() {
+        assertEquals("max", Quality.default(nvidia = true))
+        assertEquals("turbo", Quality.default(nvidia = false))
+        assertEquals("turbo", Quality.parse("turbo"))
+        assertEquals("", Quality.parse("outra"))
+    }
+
+    @Test fun `pedido do celular vale so com placa NVIDIA`() {
+        assertEquals("max", Quality.forSong("max", own = "turbo", nvidia = true))
+        assertEquals("fast", Quality.forSong("", own = "fast", nvidia = true))
+        assertEquals("turbo", Quality.forSong("max", own = "turbo", nvidia = false))
+    }
+}
