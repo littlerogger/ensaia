@@ -55,7 +55,7 @@ The PC app looks like a studio: one lane per instrument with a colored waveform,
 - **Library** as a list with BPM, number of stems, duration and a filter.
 - **Search** Songs, Albums or Videos. One click downloads and separates the song.
 - **Add a file** from your computer: MP3, M4A, WAV, FLAC, OGG, MP4 and more.
-- **Queue** with the progress of each separation. Songs are separated one at a time, on the graphics card (or on the processor if the PC has no NVIDIA card).
+- **Queue** with the progress of each separation. Songs are separated one at a time, on the graphics card (NVIDIA, or AMD/Intel on Turbo quality) or on the processor.
 
 **Export**
 
@@ -73,7 +73,7 @@ A full-screen view for playing live, with:
 - the song title in big letters;
 - the BPM (adjusted for the speed) and the time left;
 - a light that flashes on every beat, brighter on the first beat of each bar, plus the count-in numbers;
-- the next song in the setlist.
+- the whole setlist on the side, with the current song highlighted.
 
 The arrow keys change songs and Esc leaves.
 
@@ -96,7 +96,11 @@ The arrow keys change songs and Esc leaves.
 
 ## Android app
 
-<p align="center"><img src="celular-player.png" width="280" alt="Ensaia player on the phone"></p>
+<p align="center">
+  <img src="celular-player.png" width="250" alt="Ensaia player on the phone">
+  <img src="celular-palco.png" width="250" alt="Stage mode on the phone">
+  <img src="celular-biblioteca.png" width="250" alt="Library on the phone">
+</p>
 
 - Mixing desk with faders, level meters, **M** and **S** per track. With more than 4 stems the desk scrolls sideways.
 - Smart metronome, count-in, speed, pitch, loop and WAV export.
@@ -130,7 +134,7 @@ Get the latest version on the [Releases](https://github.com/littlerogger/ensaia/
 
 **Windows**
 
-Needs 64-bit Windows 10 or 11 and about 6 GB of free space. An NVIDIA graphics card is recommended but not required: without one, separation runs on the processor and is much slower.
+Needs 64-bit Windows 10 or 11 and about 6 GB of free space. An NVIDIA graphics card is recommended but not required: without one, Turbo quality takes about 3 minutes per song on a Ryzen 5 5600X.
 
 1. Download `Ensaia-Setup-x.y.z.exe` and open it.
 2. Windows will probably show the blue **"Windows protected your PC"** warning, because the installer has no paid digital signature. Click **More info** and then **Run anyway**.
@@ -180,7 +184,7 @@ On the PC, the error log is at `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## FAQ
 
-**Do I need a graphics card?** No. With an NVIDIA card the PC separates a song in 1 to 2 minutes; without one it uses the processor and takes much longer. The phone separates by itself, more slowly and into 4 stems.
+**Do I need a graphics card?** No. With an NVIDIA card the PC separates a song in 1 to 2 minutes, or about 12 seconds on Turbo; without one, Turbo takes about 3 minutes on the processor. The phone separates by itself, more slowly and into 4 stems.
 
 **Does it work with an audio interface?** Yes. Pick the output in Settings. Ensaia uses the regular Windows audio (not ASIO).
 

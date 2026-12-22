@@ -189,7 +189,7 @@ section { padding: 110px 0; }
 .clip-note { margin-top: 10px; color: var(--muted); font-size: 13px; }
 .tilt { transform-style: preserve-3d; will-change: transform; }
 .phone { width: min(300px, 70%); margin: 0 auto; border-radius: 28px; border: 6px solid #22262b; }
-.stage-light { position: absolute; left: 38.6%; top: 30.7%; width: 4.7%; aspect-ratio: 1; border-radius: 50%; background: var(--accent);
+.stage-light { position: absolute; left: 36.75%; top: 38.5%; width: 14.35%; height: 9.95%; border-radius: 9% / 23%; background: var(--accent);
   box-shadow: 0 0 40px 10px rgba(0, 216, 232, .6); animation: beat 0.42s infinite; pointer-events: none; }
 @keyframes beat { 0%, 30% { opacity: 1; transform: scale(1); } 100% { opacity: .15; transform: scale(.85); } }
 .sync { position: relative; display: grid; grid-template-columns: 1.6fr auto 1fr; align-items: center; gap: 18px; }

@@ -44,7 +44,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -88,13 +88,13 @@
 
       <div class="stage">
         <div class="screen" id="screen">
-          <img src="img/pc-player.jpg" width="1920" height="1032" alt="Ensaia no Windows: uma música separada em faixas coloridas" data-i18n-alt="hero.alt">
-          <button class="hotspot" type="button" style="left:14.7%;top:16.7%" data-tip="tip.ms" aria-expanded="false"><span>1</span></button>
-          <button class="hotspot" type="button" style="left:62%;top:40%" data-tip="tip.wave" aria-expanded="false"><span>2</span></button>
-          <button class="hotspot" type="button" style="left:47%;top:9.7%" data-tip="tip.ruler" aria-expanded="false"><span>3</span></button>
-          <button class="hotspot" type="button" style="left:7.8%;top:90.9%" data-tip="tip.metro" aria-expanded="false"><span>4</span></button>
-          <button class="hotspot" type="button" style="left:88.5%;top:96.9%" data-tip="tip.speed" aria-expanded="false"><span>5</span></button>
-          <button class="hotspot" type="button" style="left:96%;top:5.7%" data-tip="tip.stage" aria-expanded="false"><span>6</span></button>
+          <img src="img/pc-player.jpg" width="1920" height="1160" alt="Ensaia no Windows: uma música separada em faixas coloridas" data-i18n-alt="hero.alt">
+          <button class="hotspot" type="button" style="left:21.8%;top:16.9%" data-tip="tip.ms" aria-expanded="false"><span>1</span></button>
+          <button class="hotspot" type="button" style="left:64%;top:41.4%" data-tip="tip.wave" aria-expanded="false"><span>2</span></button>
+          <button class="hotspot" type="button" style="left:52.5%;top:11.9%" data-tip="tip.ruler" aria-expanded="false"><span>3</span></button>
+          <button class="hotspot" type="button" style="left:18%;top:82.2%" data-tip="tip.metro" aria-expanded="false"><span>4</span></button>
+          <button class="hotspot" type="button" style="left:79.1%;top:95.4%" data-tip="tip.speed" aria-expanded="false"><span>5</span></button>
+          <button class="hotspot" type="button" style="left:93.6%;top:8.6%" data-tip="tip.stage" aria-expanded="false"><span>6</span></button>
           <div class="tip" id="tip" role="status"><b></b><p></p></div>
         </div>
       </div>
@@ -208,7 +208,7 @@
             </ul>
           </div>
           <div class="row-media reveal from-right">
-            <video class="clip" src="img/demo.mp4" poster="img/pc-player.jpg" width="1280" height="674" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: a bateria e depois a voz saem e voltam enquanto a música toca" data-i18n-aria-label="r1.videoAlt"></video>
+            <video class="clip" src="img/demo.mp4?v=2" poster="img/pc-player.jpg" width="1280" height="774" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: a bateria e depois a voz saem e voltam enquanto a música toca" data-i18n-aria-label="r1.videoAlt"></video>
             <p class="clip-note" data-i18n="r1.clip">Vídeo real do app: a bateria sai, volta, e depois a voz.</p>
           </div>
         </div>
@@ -217,15 +217,15 @@
           <div class="row-text">
             <p class="eyebrow reveal" data-i18n="r2.eyebrow">Modo palco</p>
             <h3 class="words" data-i18n="r2.title">No show, só o que importa.</h3>
-            <p class="lead reveal" data-i18n="r2.lead">Tela cheia com o nome da música, o BPM, o tempo que falta e uma luz que pisca no tempo, mais forte na primeira batida de cada compasso.</p>
+            <p class="lead reveal" data-i18n="r2.lead">Tela cheia com a setlist ao lado, o nome da música, o BPM, o tom, o tempo que falta e uma luz que pisca no tempo, mais forte na primeira batida de cada compasso.</p>
             <ul class="reveal">
-              <li data-i18n="r2.b1">Setlists na ordem do show</li>
+              <li data-i18n="r2.b1">A setlist inteira na tela, com a música da vez em destaque</li>
               <li data-i18n="r2.b2">Contagem de 4 ou 8 antes de começar</li>
-              <li data-i18n="r2.b3">A próxima música aparece na tela</li>
+              <li data-i18n="r2.b3">Botões grandes, fáceis de acertar no meio do show</li>
             </ul>
           </div>
           <div class="row-media reveal from-left">
-            <img class="shot tilt" src="img/pc-palco.jpg" width="1920" height="750" alt="Modo palco do Ensaia" data-i18n-alt="r2.alt" tabindex="0" role="button">
+            <img class="shot tilt" src="img/pc-palco.jpg" width="1920" height="1080" alt="Modo palco do Ensaia" data-i18n-alt="r2.alt" tabindex="0" role="button">
             <div class="stage-light" aria-hidden="true"></div>
           </div>
         </div>
@@ -243,10 +243,26 @@
           </div>
           <div class="row-media reveal from-right">
             <div class="sync">
-              <img class="shot" src="img/pc-player.jpg" width="1920" height="1032" alt="" loading="lazy" tabindex="0" role="button">
+              <img class="shot" src="img/pc-player.jpg" width="1920" height="1160" alt="" loading="lazy" tabindex="0" role="button">
               <div class="wire" aria-hidden="true"></div>
-              <img class="shot phone" src="img/celular-player.png" width="540" height="1054" alt="Ensaia no celular" data-i18n-alt="r3.alt" loading="lazy" tabindex="0" role="button">
+              <img class="shot phone" src="img/celular-player.png" width="540" height="1100" alt="Ensaia no celular" data-i18n-alt="r3.alt" loading="lazy" tabindex="0" role="button">
             </div>
+          </div>
+        </div>
+
+        <div class="row flip">
+          <div class="row-text">
+            <p class="eyebrow reveal" data-i18n="r4.eyebrow">Sua biblioteca</p>
+            <h3 class="words" data-i18n="r4.title">Abra e continue de onde parou.</h3>
+            <p class="lead reveal" data-i18n="r4.lead">As últimas músicas ficam no topo, com o ponto em que você parou. Tom, BPM e duração aparecem na lista, e a fila mostra cada etapa da separação e o tempo que falta.</p>
+            <ul class="reveal">
+              <li data-i18n="r4.b1">Arraste as músicas para montar a ordem do show</li>
+              <li data-i18n="r4.b2">Busca mostra músicas e álbuns juntos; um álbum inteiro vira setlist</li>
+              <li data-i18n="r4.b3">Qualidade Turbo: uma música de 4 minutos em cerca de 12 segundos, com placa NVIDIA RTX 3060</li>
+            </ul>
+          </div>
+          <div class="row-media reveal from-left">
+            <img class="shot tilt" src="img/pc-biblioteca.jpg" width="1920" height="1160" alt="Biblioteca do Ensaia no Windows, com as músicas para continuar ensaiando no topo" data-i18n-alt="r4.alt" loading="lazy" tabindex="0" role="button">
           </div>
         </div>
       </div>
@@ -283,7 +299,7 @@
         </div>
         <div class="cell">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>
-          <h3 data-i18n="g6.t">Sua interface de áudio</h3><p data-i18n="g6.p">Escolha a saída de som no PC e use junto com o seu VST de bateria ou de guitarra.</p>
+          <h3 data-i18n="g6.t">Do seu jeito</h3><p data-i18n="g6.p">Escolha a saída de som no PC, o seu instrumento e a contagem antes de começar. Vale para todas as músicas.</p>
         </div>
       </div>
     </div>
@@ -295,14 +311,14 @@
       <div class="section-head">
         <p class="eyebrow reveal" data-i18n="dl.eyebrow">Baixar</p>
         <h2 class="words" data-i18n="dl.title">Grátis. Para sempre.</h2>
-        <p class="lead reveal" data-i18n="dl.lead">O Ensaia está em fase de teste. Se algo der errado, o botão "Copiar informações para suporte" em Configurações ajuda a corrigir rápido.</p>
+        <p class="lead reveal" data-i18n="dl.lead">O Ensaia está em fase de teste. Se algo der errado, o botão "Copiar informações para suporte", em Sobre e suporte, ajuda a corrigir rápido.</p>
       </div>
       <div class="dl">
         <div class="dl-card reveal from-left" data-os="win">
           <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.3 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg>Windows</h3>
           <ul>
             <li data-i18n="dl.w1">Windows 10 ou 11, 64 bits, uns 6 GB livres</li>
-            <li data-i18n="dl.w2">Placa NVIDIA recomendada: uma música em 1 a 2 minutos. Sem ela funciona, mais devagar</li>
+            <li data-i18n="dl.w2">Com placa NVIDIA, cerca de 1 minuto por música, ou 12 segundos na Turbo. Sem ela também funciona: cerca de 3 minutos na Turbo</li>
             <li data-i18n="dl.w3">7 faixas, modo palco e exportação</li>
           </ul>
           <div class="warn" data-i18n="dl.wwarn" data-html>Vai aparecer o aviso azul <b>"O Windows protegeu o computador"</b>. Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</div>
@@ -333,11 +349,11 @@
       </div>
       <div class="faq reveal">
         <details><summary data-i18n="q1">É grátis mesmo?</summary><p data-i18n="a1">Sim. Sem assinatura, sem anúncio e sem conta. O código é aberto e está no GitHub.</p></details>
-        <details><summary data-i18n="q2">Preciso de placa de vídeo?</summary><p data-i18n="a2">Não. Com placa NVIDIA, o PC separa uma música em 1 a 2 minutos; sem ela usa o processador e demora mais. O celular separa sozinho, em 4 faixas.</p></details>
+        <details><summary data-i18n="q2">Preciso de placa de vídeo?</summary><p data-i18n="a2">Não. Com uma placa NVIDIA RTX 3060, uma música de 4 minutos leva cerca de 1 minuto na qualidade Máxima e 12 segundos na Turbo. Sem placa NVIDIA, o Ensaia testa a placa de vídeo do PC (AMD, Intel ou outra) e o processador e usa o mais rápido: na Turbo, cerca de 3 minutos num processador Ryzen 5 5600X. O uso de placas AMD e Intel é novo e ainda não foi testado nelas. O celular separa sozinho, em 4 faixas.</p></details>
         <details><summary data-i18n="q3">Minhas músicas vão para algum servidor?</summary><p data-i18n="a3">Não. A separação acontece no seu PC ou no seu celular, e a sincronização é direta entre os dois pela sua rede.</p></details>
         <details><summary data-i18n="q4">Tem para iPhone ou Mac?</summary><p data-i18n="a4">Ainda não. Por enquanto, Android e Windows.</p></details>
         <details><summary data-i18n="q5">Dá para separar guitarra base e solo?</summary><p data-i18n="a5">Ainda não. Não há um modelo aberto confiável para isso, então a guitarra sai numa faixa só.</p></details>
-        <details><summary data-i18n="q6">Achei um problema. Como aviso?</summary><p data-i18n="a6" data-html>No app, abra Configurações › Sobre e suporte, toque em "Copiar informações para suporte" e cole num <a href="https://github.com/littlerogger/ensaia/issues/new/choose">relato no GitHub</a>.</p></details>
+        <details><summary data-i18n="q6">Achei um problema. Como aviso?</summary><p data-i18n="a6" data-html>Use o botão <a href="#sugestao" data-feedback>Mandar sugestão ou erro</a> no fim da página. Se o problema for no app, abra Sobre e suporte (em Ajustes no PC, em Configurações no celular), toque em "Copiar informações para suporte" e cole junto com a mensagem.</p></details>
       </div>
     </div>
   </section>
@@ -374,7 +390,7 @@
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <script src="stretch.js?v=8"></script>
 <script src="demo.js?v=8"></script>
 <script src="app.js?v=7"></script>

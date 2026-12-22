@@ -56,7 +56,7 @@ O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de ond
 - **Biblioteca** ordenável por Título, Tom, BPM, Faixas, Duração ou data, com filtro rápido e menu para tocar, adicionar à setlist, exportar ou abrir a pasta.
 - **Arraste e solte** arquivos de áudio (ou pastas) direto na janela para adicionar e separar na hora, ou use **Adicionar arquivo** (MP3, M4A, WAV, FLAC, OGG, MP4 e outros formatos).
 - **Buscar** em Músicas, Álbuns ou Vídeos no YouTube Music. Um clique baixa e separa a música.
-- **Fila** mostrando o andamento de cada separação. As músicas são separadas uma por vez, na placa de vídeo (ou no processador, se o PC não tiver placa NVIDIA).
+- **Fila** mostrando o andamento de cada separação. As músicas são separadas uma por vez, na placa de vídeo (NVIDIA, ou AMD/Intel na qualidade Turbo) ou no processador.
 
 **Exportar**
 
@@ -71,7 +71,7 @@ O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de ond
 <p align="center"><img src="docs/pc-palco.jpg" alt="Modo palco em tela cheia"></p>
 
 Tela cheia OLED de alto contraste para usar ao vivo, com:
-- o nome da música bem grande e o título da próxima música da setlist;
+- a setlist inteira ao lado, com a música da vez em destaque, e o nome da música bem grande;
 - barra visual de **4 tempos** que acende a cada batida (destacando o tempo 1) e números da contagem;
 - **BPM**, **tom musical** (já ajustado pela transposição) e tempo restante;
 - barra de progresso clicável com região de loop e botões rápidos para **Metrônomo**, **Loop** e o instrumento do seu modo.
@@ -102,7 +102,11 @@ As setas trocam de música e **Esc** sai (preservando o tamanho anterior da jane
 
 ## App do Android
 
-<p align="center"><img src="docs/celular-player.png" width="280" alt="Player do Ensaia no celular"></p>
+<p align="center">
+  <img src="docs/celular-player.png" width="250" alt="Player do Ensaia no celular">
+  <img src="docs/celular-palco.png" width="250" alt="Modo palco no celular">
+  <img src="docs/celular-biblioteca.png" width="250" alt="Biblioteca no celular">
+</p>
 
 - **Player de estúdio** com faders, medidores de nível, formas de onda, **M** e **S** por faixa e **modo paisagem estilo DAW**.
 - **Modo palco OLED** para usar ao vivo no suporte, com barra de 4 tempos, tom musical, BPM, tempo restante e próxima música.
@@ -137,7 +141,7 @@ Baixe a última versão na página de [Releases](https://github.com/littlerogger
 
 **Windows**
 
-Precisa de Windows 10 ou 11 de 64 bits e uns 6 GB livres. Placa de vídeo NVIDIA é recomendada, mas não obrigatória: sem ela a separação usa o processador e fica bem mais lenta.
+Precisa de Windows 10 ou 11 de 64 bits e uns 6 GB livres. Placa de vídeo NVIDIA é recomendada, mas não obrigatória: sem ela, a qualidade Turbo leva cerca de 3 minutos por música num Ryzen 5 5600X.
 
 1. Baixe o `Ensaia-Setup-x.y.z.exe` e abra.
 2. O Windows deve mostrar o aviso azul **"O Windows protegeu o computador"**, porque o instalador não tem uma assinatura digital paga. Clique em **Mais informações** e depois em **Executar assim mesmo**.
@@ -189,7 +193,7 @@ No PC, o registro de erros fica em `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## Perguntas frequentes
 
-**Preciso de placa de vídeo?** Não. Com uma placa NVIDIA, o PC separa uma música em 1 a 2 minutos; sem ela, usa o processador e demora bem mais. O celular separa sozinho, mais devagar e em 4 faixas.
+**Preciso de placa de vídeo?** Não. Com uma placa NVIDIA, o PC separa uma música em 1 a 2 minutos, ou uns 12 segundos na Turbo; sem ela, a Turbo leva cerca de 3 minutos no processador. O celular separa sozinho, mais devagar e em 4 faixas.
 
 **Funciona com interface de áudio?** Funciona. Escolha a saída em Ajustes > Áudio. O Ensaia usa o som normal do Windows (não o ASIO).
 

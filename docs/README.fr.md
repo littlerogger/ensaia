@@ -55,7 +55,7 @@ L'application PC ressemble à un studio : une piste par instrument avec sa forme
 - **Bibliothèque** en liste, avec BPM, nombre de pistes, durée et filtre.
 - **Recherche** de Morceaux, Albums ou Vidéos. Un clic télécharge et sépare le morceau.
 - **Ajout de fichiers** depuis l'ordinateur : MP3, M4A, WAV, FLAC, OGG, MP4 et d'autres.
-- **File d'attente** avec l'avancement de chaque séparation. Les morceaux sont séparés un par un, sur la carte graphique (ou sur le processeur si le PC n'a pas de carte NVIDIA).
+- **File d'attente** avec l'avancement de chaque séparation. Les morceaux sont séparés un par un, sur la carte graphique (NVIDIA, ou AMD/Intel en qualité Turbo) ou sur le processeur.
 
 **Exporter**
 
@@ -73,7 +73,7 @@ Un plein écran pour jouer en live, avec :
 - le titre du morceau en grand ;
 - le BPM (ajusté à la vitesse) et le temps restant ;
 - une lumière qui clignote à chaque temps, plus forte sur le premier temps de la mesure, avec les chiffres du décompte ;
-- le morceau suivant de la setlist.
+- toute la setlist sur le côté, avec le morceau en cours mis en évidence.
 
 Les flèches changent de morceau et Échap quitte.
 
@@ -96,7 +96,11 @@ Les flèches changent de morceau et Échap quitte.
 
 ## Application Android
 
-<p align="center"><img src="celular-player.png" width="280" alt="Lecteur Ensaia sur le téléphone"></p>
+<p align="center">
+  <img src="celular-player.png" width="250" alt="Lecteur Ensaia sur le téléphone">
+  <img src="celular-palco.png" width="250" alt="Mode scène sur le téléphone">
+  <img src="celular-biblioteca.png" width="250" alt="Bibliothèque sur le téléphone">
+</p>
 
 - Table de mixage avec faders, vumètres, **M** et **S** par piste. Avec plus de 4 pistes, la table défile sur le côté.
 - Métronome intelligent, décompte, vitesse, tonalité, boucle et export en WAV.
@@ -130,7 +134,7 @@ Téléchargez la dernière version sur la page [Releases](https://github.com/lit
 
 **Windows**
 
-Il faut Windows 10 ou 11 en 64 bits et environ 6 Go libres. Une carte graphique NVIDIA est recommandée mais pas obligatoire : sans elle, la séparation utilise le processeur et prend beaucoup plus de temps.
+Il faut Windows 10 ou 11 en 64 bits et environ 6 Go libres. Une carte graphique NVIDIA est recommandée mais pas obligatoire : sans elle, la qualité Turbo prend environ 3 minutes par morceau sur un Ryzen 5 5600X.
 
 1. Téléchargez `Ensaia-Setup-x.y.z.exe` et ouvrez-le.
 2. Windows affichera sans doute l'avertissement bleu **« Windows a protégé votre ordinateur »**, car l'installateur n'a pas de signature numérique payante. Cliquez sur **Informations complémentaires** puis sur **Exécuter quand même**.
@@ -182,7 +186,7 @@ Sur le PC, le journal des erreurs se trouve dans `%USERPROFILE%\Ensaia\ensaia.lo
 
 ## Questions fréquentes
 
-**Faut-il une carte graphique ?** Non. Avec une carte NVIDIA, le PC sépare un morceau en 1 à 2 minutes ; sans elle, il utilise le processeur et c'est bien plus long. Le téléphone sépare tout seul, plus lentement et en 4 pistes.
+**Faut-il une carte graphique ?** Non. Avec une carte NVIDIA, le PC sépare un morceau en 1 à 2 minutes, ou environ 12 secondes en Turbo ; sans elle, Turbo prend environ 3 minutes sur le processeur. Le téléphone sépare tout seul, plus lentement et en 4 pistes.
 
 **Ça marche avec une interface audio ?** Oui. Choisissez la sortie dans les Réglages. Ensaia utilise l'audio normal de Windows (pas l'ASIO).
 

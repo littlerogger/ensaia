@@ -55,7 +55,7 @@ Die PC-App sieht aus wie ein Studio: eine Spur pro Instrument mit farbiger Welle
 - **Bibliothek** als Liste mit BPM, Anzahl der Spuren, Dauer und Filter.
 - **Suche** nach Songs, Alben oder Videos. Ein Klick lädt den Song herunter und trennt ihn.
 - **Datei hinzufügen** vom Computer: MP3, M4A, WAV, FLAC, OGG, MP4 und mehr.
-- **Warteschlange** mit dem Fortschritt jeder Trennung. Die Songs werden nacheinander auf der Grafikkarte getrennt (oder auf dem Prozessor, wenn der PC keine NVIDIA-Karte hat).
+- **Warteschlange** mit dem Fortschritt jeder Trennung. Die Songs werden nacheinander auf der Grafikkarte (NVIDIA, oder AMD/Intel in der Qualität Turbo) oder auf dem Prozessor getrennt.
 
 **Export**
 
@@ -73,7 +73,7 @@ Vollbild für den Live-Einsatz, mit:
 - dem Songtitel in großer Schrift;
 - dem BPM (an das Tempo angepasst) und der Restzeit;
 - einem Licht, das auf jedem Schlag blinkt, stärker auf der Eins jedes Takts, dazu die Zahlen des Einzählers;
-- dem nächsten Song der Setlist.
+- der ganzen Setlist an der Seite, mit dem aktuellen Song hervorgehoben.
 
 Die Pfeiltasten wechseln den Song, Esc beendet den Modus.
 
@@ -96,7 +96,11 @@ Die Pfeiltasten wechseln den Song, Esc beendet den Modus.
 
 ## Android-App
 
-<p align="center"><img src="celular-player.png" width="280" alt="Ensaia-Player auf dem Handy"></p>
+<p align="center">
+  <img src="celular-player.png" width="250" alt="Ensaia-Player auf dem Handy">
+  <img src="celular-palco.png" width="250" alt="Bühnenmodus auf dem Handy">
+  <img src="celular-biblioteca.png" width="250" alt="Bibliothek auf dem Handy">
+</p>
 
 - Mischpult mit Fadern, Pegelanzeigen, **M** und **S** pro Spur. Bei mehr als 4 Spuren lässt sich das Pult seitlich scrollen.
 - Intelligentes Metronom, Einzähler, Tempo, Tonhöhe, Loop und WAV-Export.
@@ -130,7 +134,7 @@ Die neueste Version gibt es auf der Seite [Releases](https://github.com/littlero
 
 **Windows**
 
-Nötig sind Windows 10 oder 11 (64 Bit) und etwa 6 GB freier Speicher. Eine NVIDIA-Grafikkarte wird empfohlen, ist aber kein Muss: ohne sie trennt der Prozessor, und das dauert deutlich länger.
+Nötig sind Windows 10 oder 11 (64 Bit) und etwa 6 GB freier Speicher. Eine NVIDIA-Grafikkarte wird empfohlen, ist aber kein Muss: ohne sie braucht die Qualität Turbo auf einem Ryzen 5 5600X etwa 3 Minuten pro Song.
 
 1. Lade `Ensaia-Setup-x.y.z.exe` herunter und öffne die Datei.
 2. Windows zeigt vermutlich die blaue Warnung **„Der Computer wurde durch Windows geschützt“**, weil das Installationsprogramm keine kostenpflichtige digitale Signatur hat. Klicke auf **Weitere Informationen** und dann auf **Trotzdem ausführen**.
@@ -182,7 +186,7 @@ Am PC liegt das Fehlerprotokoll unter `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## Häufige Fragen
 
-**Brauche ich eine Grafikkarte?** Nein. Mit einer NVIDIA-Karte trennt der PC einen Song in 1 bis 2 Minuten; ohne sie nutzt er den Prozessor und braucht deutlich länger. Das Handy trennt selbst, langsamer und in 4 Spuren.
+**Brauche ich eine Grafikkarte?** Nein. Mit einer NVIDIA-Karte trennt der PC einen Song in 1 bis 2 Minuten, mit Turbo in etwa 12 Sekunden; ohne sie braucht Turbo auf dem Prozessor etwa 3 Minuten. Das Handy trennt selbst, langsamer und in 4 Spuren.
 
 **Funktioniert es mit einem Audio-Interface?** Ja. Wähle den Ausgang in den Einstellungen. Ensaia nutzt das normale Windows-Audio (nicht ASIO).
 

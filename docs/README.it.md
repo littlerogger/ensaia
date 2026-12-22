@@ -55,7 +55,7 @@ L'app per PC sembra uno studio: una traccia per strumento con la forma d'onda co
 - **Libreria** in elenco, con BPM, numero di tracce, durata e filtro.
 - **Cerca** Brani, Album o Video. Un clic scarica e separa il brano.
 - **Aggiungi un file** dal computer: MP3, M4A, WAV, FLAC, OGG, MP4 e altri.
-- **Coda** con l'avanzamento di ogni separazione. I brani vengono separati uno alla volta, sulla scheda video (o sul processore se il PC non ha una scheda NVIDIA).
+- **Coda** con l'avanzamento di ogni separazione. I brani vengono separati uno alla volta, sulla scheda video (NVIDIA, o AMD/Intel in qualità Turbo) o sul processore.
 
 **Esportare**
 
@@ -73,7 +73,7 @@ Schermo intero per suonare dal vivo, con:
 - il titolo del brano in grande;
 - i BPM (adattati alla velocità) e il tempo rimanente;
 - una luce che lampeggia a ogni battito, più forte sul primo battito della battuta, con i numeri del conteggio;
-- il brano successivo della setlist.
+- l'intera setlist a lato, con il brano in corso evidenziato.
 
 Le frecce cambiano brano ed Esc esce.
 
@@ -96,7 +96,11 @@ Le frecce cambiano brano ed Esc esce.
 
 ## App per Android
 
-<p align="center"><img src="celular-player.png" width="280" alt="Player di Ensaia sul telefono"></p>
+<p align="center">
+  <img src="celular-player.png" width="250" alt="Player di Ensaia sul telefono">
+  <img src="celular-palco.png" width="250" alt="Modalità palco sul telefono">
+  <img src="celular-biblioteca.png" width="250" alt="Libreria sul telefono">
+</p>
 
 - Mixer con fader, indicatori di livello, **M** e **S** per traccia. Con più di 4 tracce il mixer scorre di lato.
 - Metronomo intelligente, conteggio, velocità, tonalità, loop ed esportazione in WAV.
@@ -130,7 +134,7 @@ Scarica l'ultima versione dalla pagina [Releases](https://github.com/littlerogge
 
 **Windows**
 
-Servono Windows 10 o 11 a 64 bit e circa 6 GB liberi. Una scheda video NVIDIA è consigliata ma non obbligatoria: senza, la separazione usa il processore ed è molto più lenta.
+Servono Windows 10 o 11 a 64 bit e circa 6 GB liberi. Una scheda video NVIDIA è consigliata ma non obbligatoria: senza, la qualità Turbo impiega circa 3 minuti per brano su un Ryzen 5 5600X.
 
 1. Scarica `Ensaia-Setup-x.y.z.exe` e aprilo.
 2. Probabilmente Windows mostrerà l'avviso blu **"PC protetto da Windows"**, perché l'installer non ha una firma digitale a pagamento. Clicca su **Ulteriori informazioni** e poi su **Esegui comunque**.
@@ -182,7 +186,7 @@ Sul PC il registro degli errori si trova in `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## Domande frequenti
 
-**Serve una scheda video?** No. Con una scheda NVIDIA il PC separa un brano in 1-2 minuti; senza usa il processore e ci mette molto di più. Il telefono separa da solo, più lentamente e in 4 tracce.
+**Serve una scheda video?** No. Con una scheda NVIDIA il PC separa un brano in 1-2 minuti, o circa 12 secondi in Turbo; senza, Turbo impiega circa 3 minuti sul processore. Il telefono separa da solo, più lentamente e in 4 tracce.
 
 **Funziona con un'interfaccia audio?** Sì. Scegli l'uscita nelle Impostazioni. Ensaia usa l'audio normale di Windows (non ASIO).
 

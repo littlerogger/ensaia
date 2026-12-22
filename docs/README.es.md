@@ -55,7 +55,7 @@ La app del PC parece un estudio: una pista por instrumento con la forma de onda 
 - **Biblioteca** en lista, con BPM, número de pistas, duración y filtro.
 - **Busca** Canciones, Álbumes o Vídeos. Un clic descarga y separa la canción.
 - **Añade un archivo** del ordenador: MP3, M4A, WAV, FLAC, OGG, MP4 y más.
-- **Cola** con el progreso de cada separación. Las canciones se separan de una en una, en la tarjeta gráfica (o en el procesador si el PC no tiene tarjeta NVIDIA).
+- **Cola** con el progreso de cada separación. Las canciones se separan de una en una, en la tarjeta gráfica (NVIDIA, o AMD/Intel en calidad Turbo) o en el procesador.
 
 **Exportar**
 
@@ -73,7 +73,7 @@ Pantalla completa para tocar en directo, con:
 - el título de la canción en grande;
 - el BPM (ajustado a la velocidad) y el tiempo restante;
 - una luz que parpadea en cada pulso, más fuerte en el primero de cada compás, y los números de la cuenta;
-- la siguiente canción del setlist.
+- la setlist entera al lado, con la canción actual destacada.
 
 Las flechas cambian de canción y Esc sale.
 
@@ -96,7 +96,11 @@ Las flechas cambian de canción y Esc sale.
 
 ## App de Android
 
-<p align="center"><img src="celular-player.png" width="280" alt="Reproductor de Ensaia en el móvil"></p>
+<p align="center">
+  <img src="celular-player.png" width="250" alt="Reproductor de Ensaia en el móvil">
+  <img src="celular-palco.png" width="250" alt="Modo escenario en el móvil">
+  <img src="celular-biblioteca.png" width="250" alt="Biblioteca en el móvil">
+</p>
 
 - Mesa de mezclas con faders, medidores de nivel, **M** y **S** por pista. Con más de 4 pistas, la mesa se desplaza hacia el lado.
 - Metrónomo inteligente, cuenta, velocidad, tono, bucle y exportación en WAV.
@@ -130,7 +134,7 @@ Descarga la última versión en la página de [Releases](https://github.com/litt
 
 **Windows**
 
-Necesita Windows 10 u 11 de 64 bits y unos 6 GB libres. Se recomienda una tarjeta gráfica NVIDIA, pero no es obligatoria: sin ella la separación usa el procesador y es mucho más lenta.
+Necesita Windows 10 u 11 de 64 bits y unos 6 GB libres. Se recomienda una tarjeta gráfica NVIDIA, pero no es obligatoria: sin ella, la calidad Turbo tarda unos 3 minutos por canción en un Ryzen 5 5600X.
 
 1. Descarga `Ensaia-Setup-x.y.z.exe` y ábrelo.
 2. Es probable que Windows muestre el aviso azul **"Windows protegió su PC"**, porque el instalador no tiene una firma digital de pago. Haz clic en **Más información** y luego en **Ejecutar de todas formas**.
@@ -180,7 +184,7 @@ En el PC, el registro de errores está en `%USERPROFILE%\Ensaia\ensaia.log`.
 
 ## Preguntas frecuentes
 
-**¿Necesito tarjeta gráfica?** No. Con una tarjeta NVIDIA, el PC separa una canción en 1 a 2 minutos; sin ella usa el procesador y tarda bastante más. El móvil separa por sí solo, más despacio y en 4 pistas.
+**¿Necesito tarjeta gráfica?** No. Con una tarjeta NVIDIA, el PC separa una canción en 1 a 2 minutos, o unos 12 segundos en Turbo; sin ella, Turbo tarda unos 3 minutos en el procesador. El móvil separa por sí solo, más despacio y en 4 pistas.
 
 **¿Funciona con interfaz de audio?** Sí. Elige la salida en Configuración. Ensaia usa el audio normal de Windows (no ASIO).
 
