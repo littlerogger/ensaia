@@ -46,7 +46,7 @@ L'application PC ressemble à un studio : une piste par instrument avec sa forme
 - Chaque piste a un volume, **M** (muet), **S** (solo), un **panoramique** et un vumètre.
 - Cliquez sur la forme d'onde ou la règle pour y aller. Glissez sur la règle pour poser une boucle.
 - La barre du bas contient lecture, morceau précédent et suivant, boucle, métronome, tonalité, vitesse et volume général.
-- Choisissez la sortie audio dans les Réglages, avec un bouton **Tester** qui y joue un bip. Ensaia utilise l'audio normal de Windows, il peut donc passer par la même interface audio que Superior Drummer, Addictive Drums ou un autre VST en ASIO.
+- Choisissez la sortie audio dans les Réglages, avec un bouton **Tester** qui y joue un bip.
 
 **Bibliothèque, recherche et file d'attente**
 
@@ -122,7 +122,7 @@ Avec les deux sur le même Wi-Fi et Ensaia ouvert sur le PC :
 
 Sur une RTX 3060, un morceau de 3 à 5 minutes prend 1 à 2 minutes. Le BPM et les temps sont détectés à partir des pistes elles-mêmes, surtout la batterie et la basse.
 
-La qualité **Turbo** prend environ 12 secondes pour un morceau de 4 minutes, en 6 pistes et avec un peu plus de son qui déborde de l'une à l'autre. Sans carte NVIDIA, c'est le réglage par défaut et il faut environ 3 minutes (mesuré sur un Ryzen 5 5600X).
+La qualité **Turbo** prend environ 12 secondes pour un morceau de 4 minutes, en 6 pistes et avec un peu plus de son qui déborde de l'une à l'autre. Sans carte NVIDIA, c'est le réglage par défaut : Ensaia essaie la carte graphique du PC (AMD, Intel ou autre, via DirectX 12) et l'utilise si elle est plus rapide ; sinon il utilise le processeur, en environ 3 minutes (mesuré sur un Ryzen 5 5600X). La prise en charge d'AMD et d'Intel est nouvelle et n'a pas encore été testée sur une de ces cartes.
 
 ## Installer
 
@@ -184,7 +184,7 @@ Sur le PC, le journal des erreurs se trouve dans `%USERPROFILE%\Ensaia\ensaia.lo
 
 **Faut-il une carte graphique ?** Non. Avec une carte NVIDIA, le PC sépare un morceau en 1 à 2 minutes ; sans elle, il utilise le processeur et c'est bien plus long. Le téléphone sépare tout seul, plus lentement et en 4 pistes.
 
-**Ça marche avec une interface audio ?** Oui. Choisissez la sortie dans les Réglages. Ensaia utilise l'audio normal de Windows (pas l'ASIO), il peut donc partager l'interface avec un VST de batterie en ASIO.
+**Ça marche avec une interface audio ?** Oui. Choisissez la sortie dans les Réglages. Ensaia utilise l'audio normal de Windows (pas l'ASIO).
 
 **Peut-il séparer guitare rythmique et guitare solo ?** Pas encore. Il n'existe pas de modèle ouvert fiable pour cela, la guitare sort donc sur une seule piste.
 

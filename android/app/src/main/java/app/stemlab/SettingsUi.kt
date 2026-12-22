@@ -187,12 +187,12 @@ fun SettingsScreen(onClose: () -> Unit) {
                 fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Medium,
             )
             Segmented(
-                listOf("max" to tr("Máxima"), "balanced" to tr("Equilibrada"), "fast" to tr("Rápida")), quality,
+                listOf("max" to tr("Máxima"), "fast" to tr("Rápida"), "turbo" to tr("Turbo")), quality,
             ) { quality = it; Prefs.setPcQuality(ctx, it) }
             Text(
                 when (quality) {
-                    "balanced" -> tr("7 faixas, quase igual à máxima e cerca de 40% mais rápida.")
-                    "fast" -> tr("6 faixas (a voz não é dividida em principal e backing), cerca de 60% mais rápida.")
+                    "fast" -> tr("6 faixas (a voz não é dividida em principal e backing), cerca de 40% mais rápida.")
+                    "turbo" -> tr("6 faixas, bem mais rápida, com um pouco mais de som vazando de uma para a outra.")
                     else -> tr("7 faixas com o melhor resultado.")
                 },
                 Modifier.padding(horizontal = 24.dp), fontSize = 13.sp, color = Muted, lineHeight = 18.sp,

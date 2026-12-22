@@ -46,7 +46,7 @@ The PC app looks like a studio: one lane per instrument with a colored waveform,
 - Each track has volume, **M** (mute), **S** (solo), **pan** and a level meter.
 - Click the waveform or the ruler to jump there. Drag on the ruler to set a loop.
 - The bottom bar has play, previous and next song, loop, metronome, pitch, speed and master volume.
-- Pick the audio output in Settings, with a **Test** button that plays a beep on it. Ensaia uses the regular Windows audio, so it can play through the same audio interface that Superior Drummer, Addictive Drums or any other VST uses through ASIO.
+- Pick the audio output in Settings, with a **Test** button that plays a beep on it.
 
 **Library, search and queue**
 
@@ -122,7 +122,7 @@ With both on the same Wi-Fi and Ensaia open on the PC:
 
 On an RTX 3060, a 3 to 5 minute song takes 1 to 2 minutes. BPM and beats are detected from the stems themselves, mainly drums and bass.
 
-The **Turbo** quality takes about 12 seconds for a 4-minute song, with 6 stems and a little more sound leaking between them. Without an NVIDIA card it is the default and takes about 3 minutes (measured on a Ryzen 5 5600X).
+The **Turbo** quality takes about 12 seconds for a 4-minute song, with 6 stems and a little more sound leaking between them. Without an NVIDIA card it is the default: Ensaia tries the PC's graphics card (AMD, Intel or other, through DirectX 12) and uses it if it is faster; otherwise it uses the processor, in about 3 minutes (measured on a Ryzen 5 5600X). AMD and Intel support is new and has not been tested on one of those cards yet.
 
 ## Install
 
@@ -182,7 +182,7 @@ On the PC, the error log is at `%USERPROFILE%\Ensaia\ensaia.log`.
 
 **Do I need a graphics card?** No. With an NVIDIA card the PC separates a song in 1 to 2 minutes; without one it uses the processor and takes much longer. The phone separates by itself, more slowly and into 4 stems.
 
-**Does it work with an audio interface?** Yes. Pick the output in Settings. Ensaia uses the regular Windows audio (not ASIO), so it can share the interface with a drum VST running on ASIO.
+**Does it work with an audio interface?** Yes. Pick the output in Settings. Ensaia uses the regular Windows audio (not ASIO).
 
 **Can it split rhythm and lead guitar?** Not yet. There is no reliable open model for that, so guitar comes out as one stem.
 

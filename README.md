@@ -47,7 +47,7 @@ O app do PC tem cara de estúdio: uma trilha por instrumento, com a forma de ond
 - Clique na forma de onda, na faixa do metrônomo, na régua ou na barra de progresso inferior para pular para qualquer ponto.
 - Use **Ctrl + scroll** (ou os botões da régua) para aproximar a linha do tempo, arraste na régua para criar um loop e ajuste as bordas **A/B** direto nela.
 - O cabeçalho e a barra inferior mostram o **tom musical** detectado, o **BPM** (ajustado pela velocidade), transposição e controle de velocidade.
-- Escolha a saída de som em **Configurações > Áudio**, com um botão **Testar** que toca um bipe nela. O Ensaia usa o som normal do Windows, então pode tocar na mesma interface de áudio que o Superior Drummer, o Addictive Drums ou outro VST usa pelo ASIO.
+- Escolha a saída de som em **Configurações > Áudio**, com um botão **Testar** que toca um bipe nela.
 
 **Biblioteca, busca e fila**
 
@@ -129,7 +129,7 @@ Com os dois no mesmo Wi-Fi e o Ensaia aberto no PC:
 
 Numa RTX 3060, uma música de 3 a 5 minutos leva de 1 a 2 minutos. O BPM e as batidas são detectados a partir das próprias faixas, principalmente da bateria e do baixo.
 
-A qualidade **Turbo** leva cerca de 12 segundos para uma música de 4 minutos, em 6 faixas e com um pouco mais de som vazando entre elas. Sem placa NVIDIA ela é o padrão e leva cerca de 3 minutos (medido num Ryzen 5 5600X).
+A qualidade **Turbo** leva cerca de 12 segundos para uma música de 4 minutos, em 6 faixas e com um pouco mais de som vazando entre elas. Sem placa NVIDIA ela é o padrão: o Ensaia testa a placa de vídeo do PC (AMD, Intel ou outra, pelo DirectX 12) e a usa se ela for mais rápida; senão usa o processador, em cerca de 3 minutos (medido num Ryzen 5 5600X). O uso de placas AMD e Intel é novo e ainda não foi testado numa delas.
 
 ## Instalar
 
@@ -191,7 +191,7 @@ No PC, o registro de erros fica em `%USERPROFILE%\Ensaia\ensaia.log`.
 
 **Preciso de placa de vídeo?** Não. Com uma placa NVIDIA, o PC separa uma música em 1 a 2 minutos; sem ela, usa o processador e demora bem mais. O celular separa sozinho, mais devagar e em 4 faixas.
 
-**Funciona com interface de áudio?** Funciona. Escolha a saída em Configurações. O Ensaia usa o som normal do Windows (não o ASIO), então dá para usar junto com um VST de bateria no ASIO na mesma interface.
+**Funciona com interface de áudio?** Funciona. Escolha a saída em Configurações. O Ensaia usa o som normal do Windows (não o ASIO).
 
 **Dá para separar guitarra base e guitarra solo?** Ainda não. Não há um modelo aberto confiável para isso. A guitarra sai numa faixa só.
 

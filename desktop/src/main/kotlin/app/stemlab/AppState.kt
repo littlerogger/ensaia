@@ -35,10 +35,15 @@ object Prefs {
         get() = json.optInt("countIn", 0).coerceIn(0, 2)
         set(v) { json.put("countIn", v.coerceIn(0, 2)); write() }
 
-    /** Separation preset for new songs: max, balanced, fast or turbo (see engine.py). */
+    /** Separation preset for new songs: max, fast or turbo (see engine.py). */
     var quality: String
         get() = Quality.parse(json.optString("quality")).ifEmpty { Quality.default(SepEngine.hasNvidia) }
         set(v) { json.put("quality", v); write() }
+
+    /** Where the engine ran last time: cuda, directml (any other card), cpu, or empty before the first run. */
+    var engineDevice: String
+        get() = json.optString("engineDevice")
+        set(v) { if (v != engineDevice) { json.put("engineDevice", v); write() } }
 
     /** Chosen language, or null to follow Windows. */
     var language: Lang?
@@ -188,12 +193,15 @@ object Playback {
 /** Separation presets understood by engine.py. */
 object Quality {
     const val MAX = "max"
-    const val BALANCED = "balanced"
     const val FAST = "fast"
     const val TURBO = "turbo"
 
-    /** A known preset, or empty for anything else. */
-    fun parse(v: String?): String = v?.takeIf { it == MAX || it == BALANCED || it == FAST || it == TURBO } ?: ""
+    /** A known preset, or empty for anything else. "balanced" (up to 0.5.7) became today's max. */
+    fun parse(v: String?): String = when (v) {
+        MAX, FAST, TURBO -> v
+        "balanced" -> MAX
+        else -> ""
+    }
 
     /** Without an NVIDIA card every other preset takes half an hour or more per song. */
     fun default(nvidia: Boolean): String = if (nvidia) MAX else TURBO

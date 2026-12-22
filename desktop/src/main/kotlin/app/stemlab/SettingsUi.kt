@@ -100,12 +100,6 @@ private fun AudioSettingsTab() {
     val devices = remember { AudioOut.devices() }
 
     Header(tr("Saída de som"), first = true)
-    Text(
-        tr("Escolha onde o Ensaia toca. Ele usa o som normal do Windows, então pode tocar na mesma interface que o Superior Drummer usa pelo ASIO. Toque em \"Testar\" para ouvir um bipe na saída escolhida."),
-        color = Muted,
-        fontSize = 13.sp,
-    )
-    Spacer(Modifier.height(10.dp))
     (listOf<String?>(null) + devices).forEach { d ->
         Row(
             Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(10.dp)).background(CardBg)
@@ -289,7 +283,11 @@ private fun EngineSection(quality: String) {
     val engine = SepEngine.location
     var installed by remember(quality) { mutableStateOf(SepEngine.installed && SepEngine.modelsReady(quality)) }
     var busy by remember { mutableStateOf<String?>(null) }
-    val where = if (SepEngine.hasNvidia) tr("na placa de vídeo") else tr("no processador (sem placa NVIDIA a separação é bem mais lenta)")
+    val where = when {
+        SepEngine.hasNvidia || Prefs.engineDevice == "directml" -> tr("na placa de vídeo")
+        Prefs.engineDevice == "cpu" -> tr("no processador")
+        else -> tr("na placa de vídeo ou no processador, o que for mais rápido neste PC")
+    }
     Text(
         when {
             busy != null -> busy!!
@@ -327,14 +325,14 @@ private fun qualityOptions(): List<QualityOption> {
     fun text(what: String, time: String) =
         what + " " + if (nvidia) tr("Cerca de %s por música de 4 minutos.", time) else tr("Sem placa NVIDIA, leva meia hora ou mais por música.")
     return listOf(
-        QualityOption(Quality.MAX, Icons.Rounded.HighQuality, tr("Máxima"), text(tr("7 faixas com o melhor resultado."), "1min35")),
-        QualityOption(Quality.BALANCED, Icons.Rounded.Tune, tr("Equilibrada"), text(tr("7 faixas, quase igual à máxima."), "1min05")),
+        QualityOption(Quality.MAX, Icons.Rounded.HighQuality, tr("Máxima"), text(tr("7 faixas com o melhor resultado."), "1min05")),
         QualityOption(Quality.FAST, Icons.Rounded.Bolt, tr("Rápida"), text(tr("6 faixas: a voz não é dividida em principal e backing."), "40 s")),
         QualityOption(
             Quality.TURBO, Icons.Rounded.RocketLaunch, tr("Turbo"),
             tr("6 faixas, com um pouco mais de som vazando de uma para a outra.") + " " +
                 if (nvidia) tr("Cerca de %s por música de 4 minutos.", "12 s")
-                else tr("Recomendada para este PC: cerca de 3 minutos por música de 4 minutos."),
+                else if (Prefs.engineDevice == "cpu") tr("Recomendada para este PC: cerca de 3 minutos por música de 4 minutos.")
+                else tr("Recomendada para este PC: usa a placa de vídeo quando ela é mais rápida que o processador."),
         ),
     )
 }

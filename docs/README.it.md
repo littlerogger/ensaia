@@ -46,7 +46,7 @@ L'app per PC sembra uno studio: una traccia per strumento con la forma d'onda co
 - Ogni traccia ha volume, **M** (mute), **S** (solo), **pan** e indicatore di livello.
 - Clicca sulla forma d'onda o sul righello per saltare in quel punto. Trascina sul righello per impostare un loop.
 - La barra in basso ha riproduzione, brano precedente e successivo, loop, metronomo, tonalità, velocità e volume generale.
-- Scegli l'uscita audio nelle Impostazioni, con un pulsante **Prova** che emette un bip. Ensaia usa l'audio normale di Windows, quindi può suonare sulla stessa interfaccia audio che Superior Drummer, Addictive Drums o un altro VST usa tramite ASIO.
+- Scegli l'uscita audio nelle Impostazioni, con un pulsante **Prova** che emette un bip.
 
 **Libreria, ricerca e coda**
 
@@ -122,7 +122,7 @@ Con entrambi sullo stesso Wi-Fi ed Ensaia aperto sul PC:
 
 Su una RTX 3060, un brano da 3 a 5 minuti richiede da 1 a 2 minuti. BPM e battiti vengono rilevati dalle tracce stesse, soprattutto batteria e basso.
 
-La qualità **Turbo** impiega circa 12 secondi per un brano di 4 minuti, con 6 tracce e un po' più di suono che passa dall'una all'altra. Senza scheda NVIDIA è l'impostazione predefinita e impiega circa 3 minuti (misurato su un Ryzen 5 5600X).
+La qualità **Turbo** impiega circa 12 secondi per un brano di 4 minuti, con 6 tracce e un po' più di suono che passa dall'una all'altra. Senza scheda NVIDIA è l'impostazione predefinita: Ensaia prova la scheda video del PC (AMD, Intel o altra, tramite DirectX 12) e la usa se è più veloce; altrimenti usa il processore, in circa 3 minuti (misurato su un Ryzen 5 5600X). Il supporto per AMD e Intel è nuovo e non è ancora stato provato su una di queste schede.
 
 ## Installare
 
@@ -184,7 +184,7 @@ Sul PC il registro degli errori si trova in `%USERPROFILE%\Ensaia\ensaia.log`.
 
 **Serve una scheda video?** No. Con una scheda NVIDIA il PC separa un brano in 1-2 minuti; senza usa il processore e ci mette molto di più. Il telefono separa da solo, più lentamente e in 4 tracce.
 
-**Funziona con un'interfaccia audio?** Sì. Scegli l'uscita nelle Impostazioni. Ensaia usa l'audio normale di Windows (non ASIO), quindi può condividere l'interfaccia con un VST di batteria in ASIO.
+**Funziona con un'interfaccia audio?** Sì. Scegli l'uscita nelle Impostazioni. Ensaia usa l'audio normale di Windows (non ASIO).
 
 **Può separare chitarra ritmica e solista?** Non ancora. Non esiste un modello aperto affidabile per farlo, quindi la chitarra esce in un'unica traccia.
 

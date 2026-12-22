@@ -46,7 +46,7 @@ Die PC-App sieht aus wie ein Studio: eine Spur pro Instrument mit farbiger Welle
 - Jede Spur hat Lautstärke, **M** (Mute), **S** (Solo), **Panorama** und Pegelanzeige.
 - Klick auf die Wellenform oder das Lineal springt an diese Stelle. Ziehen auf dem Lineal setzt einen Loop.
 - Die untere Leiste hat Play, vorheriger und nächster Song, Loop, Metronom, Tonhöhe, Tempo und Gesamtlautstärke.
-- Den Audioausgang wählst du in den Einstellungen, mit einem **Testen**-Knopf, der dort einen Piepton abspielt. Ensaia nutzt das normale Windows-Audio und kann daher über dasselbe Audio-Interface laufen, das Superior Drummer, Addictive Drums oder ein anderes VST per ASIO nutzt.
+- Den Audioausgang wählst du in den Einstellungen, mit einem **Testen**-Knopf, der dort einen Piepton abspielt.
 
 **Bibliothek, Suche und Warteschlange**
 
@@ -122,7 +122,7 @@ Wenn beide im selben WLAN sind und Ensaia auf dem PC läuft:
 
 Auf einer RTX 3060 braucht ein Song von 3 bis 5 Minuten 1 bis 2 Minuten. BPM und Schläge werden aus den Spuren selbst erkannt, vor allem aus Schlagzeug und Bass.
 
-Die Qualität **Turbo** braucht für einen 4-Minuten-Song etwa 12 Sekunden, mit 6 Spuren und etwas mehr Übersprechen zwischen ihnen. Ohne NVIDIA-Karte ist sie voreingestellt und braucht etwa 3 Minuten (gemessen auf einem Ryzen 5 5600X).
+Die Qualität **Turbo** braucht für einen 4-Minuten-Song etwa 12 Sekunden, mit 6 Spuren und etwas mehr Übersprechen zwischen ihnen. Ohne NVIDIA-Karte ist sie voreingestellt: Ensaia probiert die Grafikkarte des PCs (AMD, Intel oder andere, über DirectX 12) und nutzt sie, wenn sie schneller ist; sonst den Prozessor, in etwa 3 Minuten (gemessen auf einem Ryzen 5 5600X). Die Unterstützung für AMD und Intel ist neu und wurde auf einer solchen Karte noch nicht getestet.
 
 ## Installieren
 
@@ -184,7 +184,7 @@ Am PC liegt das Fehlerprotokoll unter `%USERPROFILE%\Ensaia\ensaia.log`.
 
 **Brauche ich eine Grafikkarte?** Nein. Mit einer NVIDIA-Karte trennt der PC einen Song in 1 bis 2 Minuten; ohne sie nutzt er den Prozessor und braucht deutlich länger. Das Handy trennt selbst, langsamer und in 4 Spuren.
 
-**Funktioniert es mit einem Audio-Interface?** Ja. Wähle den Ausgang in den Einstellungen. Ensaia nutzt das normale Windows-Audio (nicht ASIO) und kann sich das Interface daher mit einem Schlagzeug-VST unter ASIO teilen.
+**Funktioniert es mit einem Audio-Interface?** Ja. Wähle den Ausgang in den Einstellungen. Ensaia nutzt das normale Windows-Audio (nicht ASIO).
 
 **Kann es Rhythmus- und Leadgitarre trennen?** Noch nicht. Dafür gibt es kein verlässliches offenes Modell, die Gitarre kommt daher als eine Spur.
 

@@ -19,7 +19,7 @@ object Prefs {
     fun setUsePc(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("usePc", v).apply()
 
     /** Separation preset asked of the PC for songs sent from here: max, balanced or fast. */
-    fun pcQuality(ctx: Context) = sp(ctx).getString("pcQuality", "max") ?: "max"
+    fun pcQuality(ctx: Context) = sp(ctx).getString("pcQuality", "max")?.takeIf { it == "fast" || it == "turbo" } ?: "max"
     fun setPcQuality(ctx: Context, v: String) = sp(ctx).edit().putString("pcQuality", v).apply()
 
     /** Separation preset when the phone separates by itself: max or fast. */

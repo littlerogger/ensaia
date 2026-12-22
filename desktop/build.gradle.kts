@@ -43,7 +43,7 @@ val collectEngineFiles by tasks.registering(Sync::class) {
     inputs.property("appVersion", appVersion)
     doLast { appResources.get().file("common/version.txt").asFile.writeText(appVersion) }
     from(rootDir.resolve("../engine")) {
-        include("engine.py", "export.py", "requirements.txt", "requirements-lock.txt")
+        include("engine.py", "card.py", "export.py", "requirements.txt", "requirements-lock.txt")
         into("common/engine")
     }
     from(rootDir.resolve("../.tools/uv")) {

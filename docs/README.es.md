@@ -46,7 +46,7 @@ La app del PC parece un estudio: una pista por instrumento con la forma de onda 
 - Cada pista tiene volumen, **M** (silencio), **S** (solo), **panorama** y medidor de nivel.
 - Haz clic en la forma de onda o en la regla para saltar a ese punto. Arrastra sobre la regla para marcar un bucle.
 - La barra inferior tiene reproducir, canción anterior y siguiente, bucle, metrónomo, tono, velocidad y volumen general.
-- Elige la salida de audio en Configuración, con un botón **Probar** que suena un pitido en ella. Ensaia usa el audio normal de Windows, así que puede sonar por la misma interfaz de audio que Superior Drummer, Addictive Drums u otro VST usa por ASIO.
+- Elige la salida de audio en Configuración, con un botón **Probar** que suena un pitido en ella.
 
 **Biblioteca, búsqueda y cola**
 
@@ -122,7 +122,7 @@ Con los dos en el mismo Wi-Fi y Ensaia abierto en el PC:
 
 En una RTX 3060, una canción de 3 a 5 minutos tarda de 1 a 2 minutos. El BPM y los pulsos se detectan a partir de las propias pistas, sobre todo batería y bajo.
 
-La calidad **Turbo** tarda unos 12 segundos con una canción de 4 minutos, en 6 pistas y con un poco más de sonido filtrándose entre ellas. Sin tarjeta NVIDIA es la opción predeterminada y tarda unos 3 minutos (medido en un Ryzen 5 5600X).
+La calidad **Turbo** tarda unos 12 segundos con una canción de 4 minutos, en 6 pistas y con un poco más de sonido filtrándose entre ellas. Sin tarjeta NVIDIA es la opción predeterminada: Ensaia prueba la tarjeta gráfica del PC (AMD, Intel u otra, por DirectX 12) y la usa si es más rápida; si no, usa el procesador, en unos 3 minutos (medido en un Ryzen 5 5600X). El uso de tarjetas AMD e Intel es nuevo y aún no se ha probado en una de ellas.
 
 ## Instalar
 
@@ -182,7 +182,7 @@ En el PC, el registro de errores está en `%USERPROFILE%\Ensaia\ensaia.log`.
 
 **¿Necesito tarjeta gráfica?** No. Con una tarjeta NVIDIA, el PC separa una canción en 1 a 2 minutos; sin ella usa el procesador y tarda bastante más. El móvil separa por sí solo, más despacio y en 4 pistas.
 
-**¿Funciona con interfaz de audio?** Sí. Elige la salida en Configuración. Ensaia usa el audio normal de Windows (no ASIO), así que puede compartir la interfaz con un VST de batería en ASIO.
+**¿Funciona con interfaz de audio?** Sí. Elige la salida en Configuración. Ensaia usa el audio normal de Windows (no ASIO).
 
 **¿Puede separar guitarra rítmica y solista?** Todavía no. No hay un modelo abierto fiable para eso, así que la guitarra sale en una sola pista.
 

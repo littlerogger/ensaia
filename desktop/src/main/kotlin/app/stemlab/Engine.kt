@@ -29,6 +29,8 @@ object SepEngine {
     /** Exact versions of every library (pip freeze of a working setup), installed without resolving anything. */
     private const val LOCK = "requirements-lock.txt"
 
+    private const val DIRECTML = "onnxruntime-directml==1.24.4"
+
     class Location(val python: File, val scripts: File, val models: File, val managed: Boolean)
 
     /** Folder with the app's bundled files (engine scripts, uv.exe), set by the packaged app. */
@@ -65,7 +67,7 @@ object SepEngine {
         add("htdemucs_6s.yaml")
         add("5c90dfd2-34c22ccb.th")
         if (quality != Quality.TURBO) add("model_bs_roformer_ep_317_sdr_12.9755.ckpt")
-        if (quality == Quality.MAX || quality == Quality.BALANCED) add("mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt")
+        if (quality == Quality.MAX) add("mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt")
     }.all { File(location.models, it).exists() }
 
     val hasNvidia: Boolean by lazy {
@@ -79,7 +81,7 @@ object SepEngine {
     /** Changes when the libraries to install change, so an app update reinstalls only when needed. */
     private fun wantedVersion(): String {
         val req = File(location.scripts, LOCK).takeIf { it.exists() }?.readText() ?: ""
-        val text = "$PYTHON|${if (hasNvidia) "cuda" else "cpu"}|$req"
+        val text = "$PYTHON|${if (hasNvidia) "cuda" else "directml"}|$req"
         return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
     }
 
@@ -116,9 +118,10 @@ object SepEngine {
         val lock = File(l.scripts, LOCK)
         if (!lock.exists()) error(tr("Arquivo não encontrado: %s", lock.path))
         // The lock has the CUDA build of PyTorch (torch==x+cu128, from PyTorch's index). Without an NVIDIA
-        // card the same versions come from PyPI, where the Windows builds run on the processor.
+        // card the same versions come from PyPI, where the Windows builds run on the processor, and ONNX Runtime
+        // is the DirectML build, which runs Demucs on AMD, Intel and other cards (see use_directml in engine.py).
         val req = File(managedDir, LOCK)
-        req.writeText(if (hasNvidia) lock.readText() else lock.readText().replace("+cu128", ""))
+        req.writeText(if (hasNvidia) lock.readText() else lock.readText().replace("+cu128", "").replace(Regex("onnxruntime-gpu==\\S+"), DIRECTML))
         val torchIndex = if (hasNvidia) listOf("--extra-index-url", TORCH_CUDA_INDEX, "--index-strategy", "unsafe-best-match") else emptyList()
         // Rough sizes on disk while downloading, to show progress (uv itself prints no percentages).
         val expected = if (hasNvidia) 5_400_000_000L else 1_900_000_000L
@@ -174,6 +177,8 @@ object SepEngine {
             if (line.startsWith("DOWNLOAD ")) {
                 val (done, total) = line.removePrefix("DOWNLOAD ").split(" ").map { it.toLongOrNull() ?: 0L }
                 onProgress("download", if (total > 0) done.toFloat() / total else 0f)
+            } else if (line.startsWith("DEVICE ")) {
+                Prefs.engineDevice = line.removePrefix("DEVICE ").trim()
             } else if (line.isNotBlank() && !line.startsWith("PROGRESS")) {
                 tail.addLast(line); if (tail.size > 6) tail.removeFirst()
             }
@@ -254,6 +259,7 @@ object SepEngine {
                         val (done, total) = line.removePrefix("DOWNLOAD ").split(" ").map { it.toLongOrNull() ?: 0L }
                         onProgress("download", if (total > 0) done.toFloat() / total else 0f)
                     }
+                    line.startsWith("DEVICE ") -> Prefs.engineDevice = line.removePrefix("DEVICE ").trim()
                     line.startsWith("DONE") -> return
                     line.startsWith("ERROR ") -> {
                         Log.error("Motor: $line\n" + tail.joinToString("\n"))

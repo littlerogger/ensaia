@@ -88,6 +88,7 @@ class QualityTest {
         assertEquals("max", Quality.default(nvidia = true))
         assertEquals("turbo", Quality.default(nvidia = false))
         assertEquals("turbo", Quality.parse("turbo"))
+        assertEquals("max", Quality.parse("balanced"))
         assertEquals("", Quality.parse("outra"))
     }
 

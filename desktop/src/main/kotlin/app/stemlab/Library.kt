@@ -57,7 +57,7 @@ object Library {
             j.getString("id"), j.getString("title"), j.optLong("durationMs"),
             j.getString("status"), j.optString("error").ifEmpty { null }, j.optLong("createdAt"),
             j.optString("artist"), j.optString("url").ifEmpty { null }, stems, j.optDouble("bpm", 0.0).toFloat(),
-            j.optString("quality"), j.optString("key"),
+            Quality.parse(j.optString("quality")), j.optString("key"),
         )
     }
 
